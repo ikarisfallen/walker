@@ -693,7 +693,20 @@
     list.textContent = '';
     EXERCISES.forEach((e) => {
       const b = el('button', 'pick' + (e.id === exercise().id ? ' on' : ''));
-      b.append(el('strong', '', e.label), el('span', 'play', e.play));
+      // Top right: how many of the 60 chords are mastered (every stage passed) and how many are started but not there yet.
+      const pre = ({ tones: 'g', triad: 'g3' }[e.id] || e.id) + ':', st = el('div', 'pick-stats');
+      let done = 0, going = 0;
+      ROOTS.forEach((_, root) => TYPES.forEach((type) => {
+        const p = progress[pre + root + '-' + type.id];
+        if (!p) return;
+        if (STAGES.every((stage) => p[stage] >= passOf(e))) done++; else going++;
+      }));
+      if (done) st.append(el('b', 'done', done + ' mastered'));
+      if (going) st.append(el('b', 'going', going + ' in progress'));
+      if (!done && !going) st.append(el('b', '', 'not started'));
+      const head = el('div', 'pick-top');
+      head.append(el('strong', '', e.label), st);
+      b.append(head, el('span', 'play', e.play));
       if (e.demo) b.append(el('span', '', 'Example in C△7:'), demo(e.demo));
       b.onclick = () => { prefs.exercise = e.id; save('walker-prefs', prefs); if (cur) { renderPrefs(); buildBars(); $('score').hidden = true; say(''); } renderHome(); history.back(); };
       list.append(b);

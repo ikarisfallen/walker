@@ -48,6 +48,11 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 #picker-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-bottom: 12px; }
 .pick { display: flex; flex-direction: column; gap: 5px; padding: 12px; text-align: left; flex: none; }
 .pick strong { font-size: 17px; }
+.pick-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.pick-stats { display: flex; gap: 8px; flex: none; font-size: 12px; }
+.pick-stats b { font-weight: 500; color: var(--dim); }
+.pick-stats .done { color: var(--good); }
+.pick-stats .going { color: var(--warn); }
 .pick span { font-size: 13px; line-height: 1.35; color: var(--dim); }
 .pick .play { color: var(--text); }
 .demo { display: flex; gap: 6px; }
