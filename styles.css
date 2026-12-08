@@ -18,7 +18,7 @@ h1 { flex: 1; min-width: 0; margin: 0; font-size: 24px; font-weight: 650; white-
 .meter { height: 8px; border-radius: 4px; background: #0a0e13; overflow: hidden; }
 #level { display: block; height: 100%; width: 0; background: var(--good); }
 
-main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0 12px; min-height: 0; }
+main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0 12px; min-height: 0; overflow-y: auto; }
 
 /* Start screen: chords across, notes down. */
 #grid { display: grid; grid-template-columns: 34px repeat(5, 1fr); gap: 4px; }
@@ -49,9 +49,9 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 .pick { display: flex; flex-direction: column; gap: 5px; padding: 12px; text-align: left; flex: none; }
 .pick strong { font-size: 17px; }
 .pick span { font-size: 13px; line-height: 1.35; color: var(--dim); }
-.pick span:nth-of-type(1) { color: #6fdc92; }
-.pick span:nth-of-type(2) { color: #ff8a8a; }
-.pick span:nth-of-type(3) { color: var(--warn); }
+.pick .play { color: #6fdc92; }
+.pick .no { color: #ff8a8a; }
+.pick .half { color: var(--warn); }
 .pick.on { border-color: var(--accent); background: #1b2740; }
 .seg { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .seg button { flex: 1; height: 44px; border: 0; border-radius: 0; background: transparent; color: var(--dim); }
@@ -72,6 +72,7 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 .slot { display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 14px; line-height: 1.15; font-weight: 600; min-width: 0; border-radius: 5px; }
 .slot small { font-size: 11px; font-weight: 500; opacity: 0.8; }
 .slot.ok { color: #6fdc92; }
+.slot.over { color: var(--dim); }
 .slot.rep { color: #1a1206; background: var(--warn); }
 .slot.no { color: #fff; background: var(--bad); }
 .slot.now { box-shadow: inset 0 -3px 0 var(--accent); }
@@ -88,6 +89,13 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 .scorebar b { position: absolute; top: 0; bottom: 0; left: 87.5%; width: 2px; background: var(--text); opacity: 0.6; } /* the pass mark, 14 of 16 */
 .actions { display: flex; gap: 8px; margin-top: auto; }
 #score:not([hidden]) + .actions { margin-top: 0; }
+#tone-grid { flex: 1; display: grid; grid-template-columns: 30px repeat(4, 1fr); gap: 4px 8px; align-items: center; font-size: 12px; color: var(--dim); }
+.tg-head { text-align: center; line-height: 1; }
+.tg-name { font-weight: 600; color: var(--text); }
+.tg-cell { display: flex; gap: 2px; height: 14px; }
+.tg-cell i { flex: 1; border-radius: 2px; background: var(--panel); }
+.tg-cell i.on { background: var(--good); }
+.tg-cell.full i.on { background: #6fdc92; }
 .actions button { height: 56px; }
 #show-notes { flex: none; height: 44px; padding: 0 10px; font-size: 13px; }
 #undo { flex: none; width: 76px; font-size: 24px; }

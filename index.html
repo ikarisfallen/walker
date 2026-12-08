@@ -27,7 +27,7 @@
     <div class="legend">
       <span class="cell new"></span><span class="cell lv0"></span><span class="cell lv1"></span><span class="cell lv2"></span><span class="cell lv3"></span><span class="cell lv4"></span><span class="cell lv5"></span>
     </div>
-    <p class="hint">Grey is new, red is tried. Each step greener is one more passed: stepped, 80, 100, 120, 160. A dot means stepped is passed; the number is the fastest tempo passed. A pass is 14 of 16 bars.</p>
+    <p class="hint">Grey is new, red is tried. Each step greener is one more passed: stepped, 80, 100, 120, 160. A dot means stepped is passed; the number is the fastest tempo passed. <span id="pass-hint"></span></p>
   </main>
 
   <main id="chord" hidden>
@@ -52,7 +52,8 @@
     <p id="status"></p>
     <div id="score" hidden>
       <span id="score-text"></span>
-      <div class="scorebar"><i id="score-fill"></i><b></b></div>
+      <div class="scorebar" id="scorebar"><i id="score-fill"></i><b></b></div>
+      <div id="tone-grid" hidden></div>
     </div>
     <div class="actions">
       <button id="undo" hidden aria-label="Delete the last note">⌫</button>
