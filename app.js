@@ -150,8 +150,11 @@
   // order played again with a note in another octave is { kind: 'octaves' }: allowed, but not ideal.
   function banned(b) {
     const bar = run.bars[b], order = orderOf(bar), pitches = pitchesOf(bar);
-    if (order === '1357') return { kind: 'up' };
-    if (order === '7531') return { kind: 'down' };
+    // 1 3 5 7 is only "straight up" when each note is higher than the last (and 7 5 3 1 when each is lower): with a
+    // note moved to another octave it is a line like any other.
+    const m = bar.notes.map((n) => n.midi);
+    if (order === '1357' && m.every((v, i) => !i || v > m[i - 1])) return { kind: 'up' };
+    if (order === '7531' && m.every((v, i) => !i || v < m[i - 1])) return { kind: 'down' };
     let soft = null;
     for (let j = b - 1; j >= Math.max(0, b - NO_REPEAT); j--) {
       if (run.bars[j].order !== order) continue;
