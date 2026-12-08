@@ -36,7 +36,7 @@
     { id: 'arpexit', demo: 'C2:1 E2:3 G2:5 B2:7 | A2:any G2:any D2:any E♭2:½ | E2:3 G2:5 B2:7 C3:1', label: 'Arpeggio, then exit', tones: 4, first: null, noRepeat: 0, join: true, two: true, units: [0, 1, 2, 3, 3, 2, 1, 0], max: 8, pass: 7,
       play: 'Two bars at a time. Bar one is the arpeggio going up, starting one chord tone higher each time and then coming back down: 1 3 5 7, 3 5 7 1, 5 7 1 3, 7 1 3 5, then 7 1 3 5, 5 7 1 3, 3 5 7 1, 1 3 5 7. Bar two is the way out: beats 1 to 3 are free, and beat 4 is an approach note, a half step above or below the note that starts the next arpeggio. Then you land on that very note. The last bar leads back to the 1. Every landing after a clean arpeggio adds a mark. Fill the grid: land on each of the four notes once from below and once from above.' },
     { id: 'called', demo: 'C2:1 D2:any F2:½ E♭2:½ | E2:3 G2:any C3:½ B♭2:½ | B2:7', label: 'Called tones', tones: 4, first: null, noRepeat: 0, join: true, called: true, max: 16, pass: 14,
-      play: 'The app calls the notes. Beat 1 of every bar shows a chord tone, in a new random order each run, and you have to find it. Beat 2 is free. Beats 3 and 4 surround the called note of the next bar: a half step above it and a half step below it, in either order. Then you land on that very note. The last bar leads back to the 1. Every called note you land on after surrounding it adds a mark. In stepped mode it only counts if you find the called note on the first try.' },
+      play: 'The app calls the notes. Beat 1 of every bar is a chord tone the app picks, in a new random order each run, and you have to find it. Each note stays hidden ("?") until you are in the bar before it. Beat 2 is free. Beats 3 and 4 surround the called note of the next bar: a half step above it and a half step below it, in either order. Then you land on that very note. The last bar leads back to the 1. Every called note you land on after surrounding it adds a mark. In stepped mode it only counts if you find the called note on the first try.' },
   ];
   const LOW = 29, HIGH = 69; // notes taken: F1 to A4
   const STAGES = ['s', '80', '100', '120', '160']; // stepped, then each tempo
@@ -235,7 +235,8 @@
   let slots = [], barEls = [], labels = [], showNotes = false;
   // Called tones: the chord tone each bar starts on. Bar 1 is the root; the other fifteen are each tone four times
   // (the root three times, since the last bar leads back to it), shuffled so that no note is called twice running.
-  let calls = [];
+  // seen = the last bar whose called note is showing: a bar's note is revealed when the bar before it begins.
+  let calls = [], seen = 0;
   function newCalls() {
     do {
       calls = [0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3];
@@ -246,7 +247,7 @@
   function buildBars() {
     const box = $('bars');
     box.textContent = ''; slots = []; barEls = []; labels = [];
-    newCalls();
+    newCalls(); seen = 0;
     for (let b = 0; b < BARS; b++) {
       const bar = el('div', 'bar');
       for (let i = 0; i < 4; i++) { const s = el('div', 'slot'); slots.push(s); bar.append(s); }
@@ -267,6 +268,9 @@
     if (slots[nowSlot]) slots[nowSlot].classList.remove('now');
     if (slots[i]) slots[i].classList.add('now');
     nowSlot = i;
+    if (i >= 0 && (run ? run.ex : exercise()).called) {
+      while (seen < Math.min((i >> 2) + 1, BARS - 1)) { seen++; if (!run || !run.bars[seen].notes[0]) show(seen * 4); }
+    }
     labelBars();
   }
   // Above each bar: its chord. With Show notes on, the bar being played shows the chord's notes there.
@@ -295,7 +299,8 @@
     if (!cls && !name && cur && ex.join) {
       const slot = i & 3, st = startOf(i >> 2);
       const arp = ex.two && !((i >> 2) & 1), exit = ex.two && !arp; // Arpeggio, then exit: which of the two bars this is
-      if (arp || (!exit && (slot === 0 || (ex.climb && slot < 3)))) s.append(el('span', 'ghost', cur.degs[(st + slot) % 4]));
+      if (ex.called && slot === 0 && (i >> 2) > seen) s.append(el('span', 'ghost', '?')); // not called yet
+      else if (arp || (!exit && (slot === 0 || (ex.climb && slot < 3)))) s.append(el('span', 'ghost', cur.degs[(st + slot) % 4]));
       if (ex.called && slot === 2) s.append(el('span', 'ghost', '½'));
       if (ex.beat3 && slot === 2) s.append(el('span', 'ghost', 'ct')); // any chord tone but the one on beat 1
       if (slot === 3 && !arp) s.append(el('span', 'ghost', '½'));
