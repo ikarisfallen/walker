@@ -15,6 +15,7 @@
   const BARS = 16;
   const PASS = 14;      // bars out of 16 that count as a pass
   const NO_REPEAT = 4;  // an order can't come back within this many bars
+  const LOW = 29, HIGH = 69; // notes taken: F1 to A4
   const STAGES = ['s', '80', '100', '120', '160']; // stepped, then each tempo
   // The drum loops are four bars of 4/4 each. There is no 160 loop, so 160 plays the 180 one slowed down.
   const LOOPS = { 80: 'ballad-4-4-80bpm', 100: 'medium-4-4-100bpm', 120: 'medium-4-4-120bpm', 160: 'up-4-4-180bpm' };
@@ -125,28 +126,47 @@
 
   /* ---------------- the exercise ---------------- */
 
-  // A note heard for slot i (0..63).
-  function place(i, pc) {
-    const bar = run.bars[i >> 2], k = cur.pcs.indexOf(pc);
-    const ok = k >= 0 && !bar.notes.some((n) => n && n.pc === pc); // a chord tone, and not one already played this bar
-    bar.notes[i & 3] = { pc, k, ok };
-    slots[i].textContent = k >= 0 ? cur.names[k] : ROOTS[pc];
-    slots[i].className = 'slot ' + (ok ? 'ok' : 'no');
+  // What a slot shows: the note's letter over its octave number.
+  function show(i, cls, name, octave) {
+    const s = slots[i];
+    s.textContent = ''; s.className = 'slot' + (cls ? ' ' + cls : '');
+    if (name) s.append(el('span', '', name));
+    if (octave !== undefined) s.append(el('small', '', String(octave)));
   }
 
-  // The bar is over: was it four chord tones, in an order that is allowed?
+  // A note heard for slot i (0..63). It is 'ok' (a chord tone not yet played this bar), 'rep' (a chord tone already
+  // played this bar, in another octave: allowed, but not ideal) or 'no' (not in the chord, or the very same note again).
+  function place(i, midi) {
+    const bar = run.bars[i >> 2], pc = midi % 12, k = cur.pcs.indexOf(pc);
+    const state = k < 0 ? 'no' : !bar.notes.some((n) => n && n.pc === pc) ? 'ok' : bar.notes.some((n) => n && n.midi === midi) ? 'no' : 'rep';
+    const name = k >= 0 ? cur.names[k] : ROOTS[pc];
+    bar.notes[i & 3] = { pc, midi, k, state };
+    show(i, state, name, Math.floor(midi / 12) - 1 + (name[0] === 'C' && pc === 11 ? 1 : 0)); // C♭2 is the note below C2
+  }
+
+  // Is this order of chord tones one that is not allowed in bar b? Returns { kind, from } or null.
+  function banned(b, order) {
+    if (order === '1357') return { kind: 'up' };
+    if (order === '7531') return { kind: 'down' };
+    for (let j = b - 1; j >= Math.max(0, b - NO_REPEAT); j--) if (run.bars[j].order === order) return { kind: 'repeat', from: j };
+    return null;
+  }
+
+  // The bar is over: was it four chord tones, in an order that is allowed? A full point for all four tones, half a
+  // point when one of them was played twice (in two octaves), nothing otherwise.
   function judge(b) {
     const bar = run.bars[b];
     let why = '';
-    bar.notes.forEach((n, i) => { if (!n) { slots[b * 4 + i].textContent = '–'; slots[b * 4 + i].className = 'slot no'; } });
-    if (bar.notes.every((n) => n && n.ok)) {
-      bar.order = bar.notes.map((n) => '1357'[n.k]).join('');
-      if (bar.order === '1357') why = 'straight up (1 3 5 7)';
-      else if (bar.order === '7531') why = 'straight down (7 5 3 1)';
-      else for (let j = Math.max(0, b - NO_REPEAT); j < b; j++) if (run.bars[j].order === bar.order) why = 'same order as bar ' + (j + 1);
+    bar.notes.forEach((n, i) => { if (!n) show(b * 4 + i, 'no', '–'); });
+    if (bar.notes.every((n) => n && n.state !== 'no')) {
+      const order = bar.notes.map((n) => '1357'[n.k]).join(''), ban = banned(b, order);
+      bar.order = order;
+      if (ban) why = ban.kind === 'up' ? 'straight up (1 3 5 7)' : ban.kind === 'down' ? 'straight down (7 5 3 1)' : 'same order as bar ' + (ban.from + 1);
     } else why = bar.notes.some((n) => !n) ? 'missed a beat' : bar.notes.some((n) => n && n.k < 0) ? 'wrong note' : 'same note twice';
-    barEls[b].classList.add(why || bar.flawed ? 'bad' : 'good'); // stepped: a bar that needed a second try is not a clean bar
-    if (!why && !bar.flawed) run.good++;
+    // Stepped: a bar that needed a second try is not a clean bar.
+    const points = why || bar.flawed ? 0 : bar.notes.some((n) => n.state === 'rep') ? 0.5 : 1;
+    barEls[b].classList.add(points === 1 ? 'good' : points ? 'part' : 'bad');
+    run.good += points;
     say(why ? 'Bar ' + (b + 1) + ': ' + why : '', 'bad');
     run.judged = b + 1;
     if (run.judged === BARS) finish();
@@ -154,31 +174,29 @@
 
   function heard(note) {
     if (!run) return;
-    const pc = ((Math.round(note.midi) % 12) + 12) % 12;
-    // The same note twice in a row is never taken. That also covers the usual false reading: the note just played,
-    // still ringing, heard as a new one. (After a bar is cleared the same note is allowed again once the ring from
-    // the last one has had time to be heard and thrown away.)
-    if (pc === run.lastPc && !(run.sameOkAfter && note.t > run.sameOkAfter)) return;
-    run.lastPc = pc; run.sameOkAfter = 0;
+    const midi = Math.round(note.midi);
+    if (midi < LOW || midi > HIGH) return;
+    // The very same note twice in a row is never taken: that is how the note just played, still ringing, shows up
+    // when it is heard as a new one. (After a bar is cleared the same note is allowed again once the ring from the
+    // last one has had time to be heard and thrown away.)
+    if (midi === run.last && !(run.sameOkAfter && note.t > run.sameOkAfter)) return;
+    run.last = midi; run.sameOkAfter = 0;
     if (!run.rt) {
       const b = run.pos >> 2, bar = run.bars[b], slot = run.pos & 3;
-      place(run.pos, pc);
-      if (!bar.notes[slot].ok) { bar.notes[slot] = null; bar.flawed = true; return; } // stays red until the right note comes
+      place(run.pos, midi);
+      if (bar.notes[slot].state === 'no') { bar.notes[slot] = null; bar.flawed = true; return; } // stays red until a right note comes
       run.pos++;
-      if (slot === 2) { // three notes fix the order: stop a banned one here
-        const order = bar.notes.slice(0, 3).map((n) => '1357'[n.k]).join(''), full = order + '1357'.replace(new RegExp('[' + order + ']', 'g'), '');
-        let why = full === '1357' ? 'Straight up (1 3 5 7). Play another order.' : full === '7531' ? 'Straight down (7 5 3 1). Play another order.' : '', from = -1;
-        for (let j = Math.max(0, b - NO_REPEAT); j < b; j++) if (run.bars[j].order === full) from = j;
-        if (from >= 0) why = 'Same order as ' + (b - from === 1 ? 'the last bar' : (b - from) + ' bars ago') + '. Play another order.';
-        if (why) {
+      if (slot === 3) {
+        const ban = banned(b, bar.notes.map((n) => '1357'[n.k]).join(''));
+        if (ban) { // not an order that counts: clear the bar and play it again
           bar.flawed = true; bar.notes = [null, null, null, null];
-          for (let i = b * 4; i < b * 4 + 4; i++) { slots[i].textContent = ''; slots[i].className = 'slot'; }
+          for (let i = b * 4; i < b * 4 + 4; i++) show(i);
           run.pos = b * 4; run.sameOkAfter = note.t + 1.2;
-          say(why, 'bad');
-          if (from >= 0) flash(barEls[from]);
-        }
+          const ago = b - ban.from;
+          say((ban.kind === 'up' ? 'Straight up (1 3 5 7)' : ban.kind === 'down' ? 'Straight down (7 5 3 1)' : 'Same order as ' + (ago === 1 ? 'the last bar' : ago + ' bars ago')) + '. Play another order.', 'bad');
+          if (ban.kind === 'repeat') flash(barEls[ban.from]);
+        } else judge(b);
       }
-      if (slot === 3) judge(b);
       if (run) markNow(run.pos);
       return;
     }
@@ -187,7 +205,7 @@
     const at = note.t - latency, i = Math.round((at - run.start) / run.spb);
     if (i < 0 || i >= BARS * 4 || i < run.judged * 4 || run.bars[i >> 2].notes[i & 3]) return;
     latency = Math.max(0, Math.min(0.4, latency + 0.15 * (at - (run.start + i * run.spb))));
-    place(i, pc);
+    place(i, midi);
   }
 
   async function start() {
