@@ -28,10 +28,12 @@
       <span class="cell new"></span><span class="cell lv0"></span><span class="cell lv1"></span><span class="cell lv2"></span><span class="cell lv3"></span><span class="cell lv4"></span><span class="cell lv5"></span>
     </div>
     <p class="hint">Grey is new, red is tried. Each step greener is one more passed: stepped, 80, 100, 120, 160. A dot means stepped is passed; the number is the fastest tempo passed. <span id="pass-hint"></span></p>
+    <p class="hint">A ★ chord is known: Chord tones, Approach notes (up or down) and Called tones each passed at 100 or faster on two different days. Knowing a chord opens the next chord to its right and the same chord type a fourth up.</p>
   </main>
 
   <main id="chord" hidden>
     <button id="exercise" aria-label="Choose exercise"><span id="exercise-name"></span><span aria-hidden="true">▾</span></button>
+    <p class="hint" id="know"></p>
     <div class="seg" data-pref="mode">
       <button data-v="step">Stepped</button>
       <button data-v="rt">Real-Time</button>
@@ -68,6 +70,8 @@
     </div>
     <div id="picker-list"></div>
   </div>
+
+  <p id="toast" hidden></p>
 
   <script src="listen.js"></script>
   <script src="app.js"></script>

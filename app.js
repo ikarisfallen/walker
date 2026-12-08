@@ -51,10 +51,45 @@
   const exercise = () => EXERCISES.find((e) => e.id === prefs.exercise) || EXERCISES[0];
   // Each exercise keeps its own progress for a chord. (Chord tones has the bare chord key, as it always had.)
   // (Chord tones is 'g:' since it went to grid scoring; its old bar scores sit under the bare chord key, unused.)
-  const pkey = (chord) => ({ tones: 'g', triad: 'g3' }[exercise().id] || exercise().id) + ':' + chord;
+  const pkey = (chord) => pre(exercise().id) + ':' + chord;
   const cellOf = (ex) => ex.cell || CELL;
   const marks = (ex) => !!(ex.grid || ex.join); // scored by marks in a grid drawn at the bottom, not by bars
   const maxOf = (ex) => ex.max || BARS, passOf = (ex) => ex.pass || 14; // bar-scored exercises: 14 of 16 bars
+  // Knowing a chord. A chord is known when each of three exercises (the tones, an approach exercise, the called
+  // tones) has been passed in real time at 100 or faster on two different days. 'walker-days' keeps the days of
+  // those passes per exercise and chord. A pass from before the days were kept counts as one day.
+  // The matrix opens outward from C△7: a known chord opens the next chord type on its root, and the same type on
+  // the next root round the cycle of fourths. ?all opens everything.
+  const days = load('walker-days', {});
+  const FAST = ['100', '120', '160'], NEED = 2;
+  const pre = (id) => ({ tones: 'g', triad: 'g3' }[id] || id);
+  const GATES = [{ label: 'Chord tones', ids: ['tones'] }, { label: 'Approach notes', ids: ['approach', 'approachdown'] }, { label: 'Called tones', ids: ['called'] }];
+  const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+  function gateDays(gate, chord) {
+    const set = new Set();
+    let old = 0;
+    gate.ids.forEach((id) => {
+      const key = pre(id) + ':' + chord, p = progress[key], pass = passOf(EXERCISES.find((e) => e.id === id));
+      (days[key] || []).forEach((d) => set.add(d));
+      if (p && FAST.some((st) => p[st] >= pass)) old = 1;
+    });
+    return Math.min(NEED, Math.max(set.size, old));
+  }
+  const known = (chord) => GATES.every((g) => gateDays(g, chord) >= NEED);
+  const OPEN_ALL = new URLSearchParams(location.search).has('all');
+  const before = (root, t) => (t ? [[root, t - 1]] : []).concat(root ? [[(root + 7) % 12, t]] : []); // the chords that open this one
+  const isOpen = (root, t) => OPEN_ALL || (!root && !t) || before(root, t).some(([r, k]) => known(r + '-' + TYPES[k].id));
+  const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="10.5" width="13" height="10" rx="2" fill="currentColor"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+  let toastT = 0;
+  function toast(text) {
+    $('toast').textContent = text; $('toast').hidden = false;
+    clearTimeout(toastT); toastT = setTimeout(() => { $('toast').hidden = true; }, 6000);
+  }
+  function renderKnow() {
+    if (!cur) return;
+    $('know').textContent = known(cur.key) ? '★ You know this chord.'
+      : 'To know this chord, pass each at 100 or faster on two different days: ' + GATES.map((g) => g.label + ' ' + gateDays(g, cur.key) + '/' + NEED).join(' · ');
+  }
   let latency = load('walker-latency', null);   // seconds from a scheduled beat to that beat's note arriving at the input
 
   /* ---------------- chords ---------------- */
@@ -81,10 +116,18 @@
     TYPES.forEach((type) => g.append(el('div', 'colhead', type.label)));
     ROOTS.forEach((r, root) => {
       g.append(el('div', 'rowhead', r));
-      TYPES.forEach((type) => {
+      TYPES.forEach((type, t) => {
+        if (!isOpen(root, t)) {
+          const b = el('button', 'cell locked');
+          b.innerHTML = LOCK;
+          b.setAttribute('aria-label', r + type.label + ', locked');
+          b.onclick = () => toast(r + type.label + ' is locked. It opens when you know ' + before(root, t).map(([x, k]) => ROOTS[x] + TYPES[k].label).join(' or ') + '.');
+          g.append(b);
+          return;
+        }
         const key = pkey(root + '-' + type.id), done = STAGES.filter((s) => passed(key, s));
         const fastest = done.filter((s) => s !== 's').pop();
-        const b = el('button', 'cell ' + (progress[key] ? 'lv' + done.length : 'new') + (passed(key, 's') ? ' dot' : ''), fastest || '');
+        const b = el('button', 'cell ' + (progress[key] ? 'lv' + done.length : 'new') + (passed(key, 's') ? ' dot' : '') + (known(root + '-' + type.id) ? ' known' : ''), fastest || '');
         b.setAttribute('aria-label', r + type.label);
         b.onclick = () => { history.pushState({ chord: 1 }, ''); openChord(root, type); };
         g.append(b);
@@ -106,6 +149,7 @@
     say('');
     $('score').hidden = true;
     renderPrefs();
+    renderKnow();
   }
 
   function closeChord() {
@@ -539,6 +583,12 @@
     p[r.stage] = Math.max(p[r.stage] || 0, r.good);
     save('walker-progress', progress);
     const pass = passOf(r.ex);
+    if (r.good >= pass && FAST.includes(String(r.stage))) {
+      const d = days[key] = days[key] || [], was = known(cur.key);
+      if (!d.includes(today())) { d.push(today()); save('walker-days', days); }
+      if (!was && known(cur.key)) toast('★ You know ' + cur.name + '. New chords are open.');
+    }
+    renderKnow();
     say(r.good + ' of ' + maxOf(r.ex) + (marks(r.ex) ? ' marks' : ' bars') + (r.good >= pass ? '. Passed ✓' : '. ' + pass + ' to pass.'), r.good >= pass ? '' : 'bad');
     renderPrefs();
   }

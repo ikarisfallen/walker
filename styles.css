@@ -33,6 +33,10 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 .cell.lv3 { background: #5d7f1f; }
 .cell.lv4 { background: #2f8a3a; }
 .cell.lv5 { background: #19b06f; }
+.cell.locked { background: #141b23; color: #3d4a59; }
+.cell.locked svg { width: 18px; height: 18px; }
+.cell.known::after { content: '★'; position: absolute; top: 2px; right: 4px; font-size: 11px; line-height: 1; color: #fff; }
+#toast { position: fixed; left: 16px; right: 16px; bottom: 24px; margin: 0; padding: 12px 14px; border-radius: 10px; background: #26303c; border: 1px solid var(--line); font-size: 14px; z-index: 20; }
 .legend { display: flex; gap: 3px; }
 .legend .cell { width: 26px; height: 14px; border-radius: 4px; }
 .hint { margin: 0; font-size: 13px; color: var(--dim); }
