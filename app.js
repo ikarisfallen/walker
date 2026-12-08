@@ -33,8 +33,8 @@
       play: 'In each line of four bars, the bars start on the 1, the 3, the 5, then the 7. Beats 2 and 3 climb: each is the next chord tone up from the note before it (from the 3: 5 then 7; from the 7: 1 then 3). Beat 4 is an approach note, a half step above or below the note that starts the next bar, and then you land on that very note. The last bar leads back to the 1. Every landing after a clean climb adds a mark. Fill the grid: land on each of the four notes from below and from above.' },
     { id: 'targets', demo: 'C2:1 D2:any G2:5 F2:½ | E2:3 G♭2:any B2:7 A♭2:½ | G2:5', label: 'Targets on 1 and 3', tones: 4, first: null, noRepeat: 0, join: true, beat3: true, max: 16, pass: 14,
       play: 'In each line of four bars, the bars start on the 1, the 3, the 5, then the 7. Beat 2 is free: play anything. Beat 3 is a chord tone, any one but the note the bar started on. Beat 4 is an approach note, a half step above or below the note that starts the next bar, and then you land on that very note. The last bar leads back to the 1. Every bar that gets all of that right adds a mark for its beat 3 note. Fill the grid: put each of the four notes on beat 3 four times.' },
-    { id: 'arpexit', demo: 'C2:1 E2:3 G2:5 B2:7 | A2:any G2:any D2:any D♭2:½ | C2:1', label: 'Arpeggio, then exit', tones: 4, first: null, noRepeat: 0, join: true, two: true, starts: [0, 0, 0, 0], max: 8, pass: 7,
-      play: 'Two bars at a time. Bar one is the arpeggio straight up: 1 3 5 7. Bar two is the way out: beats 1 to 3 are free, and beat 4 is an approach note, a half step above or below the 1. Then you land on that very 1 to start the next arpeggio. Every landing after a clean arpeggio adds a mark. Fill the grid: land on the 1 four times from below and four times from above.' },
+    { id: 'arpexit', demo: 'C2:1 E2:3 G2:5 B2:7 | A2:any G2:any D2:any E♭2:½ | E2:3 G2:5 B2:7 C3:1', label: 'Arpeggio, then exit', tones: 4, first: null, noRepeat: 0, join: true, two: true, units: [0, 1, 2, 3, 3, 2, 1, 0], max: 8, pass: 7,
+      play: 'Two bars at a time. Bar one is the arpeggio going up, starting one chord tone higher each time and then coming back down: 1 3 5 7, 3 5 7 1, 5 7 1 3, 7 1 3 5, then 7 1 3 5, 5 7 1 3, 3 5 7 1, 1 3 5 7. Bar two is the way out: beats 1 to 3 are free, and beat 4 is an approach note, a half step above or below the note that starts the next arpeggio. Then you land on that very note. The last bar leads back to the 1. Every landing after a clean arpeggio adds a mark. Fill the grid: land on each of the four notes once from below and once from above.' },
   ];
   const LOW = 29, HIGH = 69; // notes taken: F1 to A4
   const STAGES = ['s', '80', '100', '120', '160']; // stepped, then each tempo
@@ -152,9 +152,9 @@
   // approached from (0 from below, 1 from above). Over 16 bars each note is landed on four times (the last bar leads
   // back to the 1), so a square holds 2 marks: 16 in all, and only when both sides are used.
   // In Climb a landing counts only if the bar it leaves climbed properly on beats 2 and 3.
-  // In Arpeggio, then exit there are 8 landings, all on the 1 (4 marks a side), and a landing counts only after a right arpeggio.
+  // In Arpeggio, then exit there are 8 landings, two on each note (1 mark a square), and a landing counts only after a right arpeggio.
   const JOINCAP = 2, B3CAP = 4;
-  const joinCap = (ex) => (ex.two ? 4 : JOINCAP);
+  const joinCap = (ex) => (ex.two ? 1 : JOINCAP);
   const good = (n) => !!n && n.state !== 'no';
   function joins() {
     const g = [[0, 0], [0, 0], [0, 0], [0, 0]];
@@ -176,7 +176,7 @@
   }
   function tallyJoin() {
     const one = !!run.ex.beat3, box = $('tone-grid');
-    const g = one ? beat3s().map((v) => [v]) : joins().slice(0, run.ex.two ? 1 : 4), cap = one ? B3CAP : joinCap(run.ex);
+    const g = one ? beat3s().map((v) => [v]) : joins(), cap = one ? B3CAP : joinCap(run.ex);
     let points = 0;
     box.classList.toggle('one', one);
     box.textContent = '';
@@ -280,7 +280,8 @@
 
   // Approach notes and its relatives: which chord tone (0 root, 1 third, 2 fifth, 3 seventh) bar b starts on.
   // Bar 17 would start on the root.
-  const startOf = (b) => ((run ? run.ex : exercise()).starts || [0, 1, 2, 3])[b % 4];
+  // (In Arpeggio, then exit it is the tone the two-bar unit's arpeggio starts on; unit 9 would start on the root.)
+  const startOf = (b) => { const ex = run ? run.ex : exercise(); return ex.units ? ex.units[(b >> 1) % 8] : (ex.starts || [0, 1, 2, 3])[b % 4]; };
   // Approach notes, Climb and Targets on 1 and 3: a note heard for slot i.
   //  - Beat 1 has to be the bar's starting tone. After an approach note it also has to be the note right next to it
   //    (a half step away, not the same note name in another octave): that landing is what scores.
@@ -361,7 +362,7 @@
     bar.notes.forEach((n, i) => { if (!n) show(b * 4 + i, 'no', '–'); });
     if (run.ex.join) {
       const bad = (n) => !n || n.state === 'no';
-      why = run.ex.two ? (b & 1 ? (bad(bar.notes[3]) ? 'beat 4 has to be a half step from the 1' : '') : bar.notes.some(bad) ? 'has to be 1 3 5 7 going up' : '')
+      why = run.ex.two ? (b & 1 ? (bad(bar.notes[3]) ? 'beat 4 has to be a half step from the next ' + cur.degs[startOf(b + 1)] : '') : bar.notes.some(bad) ? 'has to be ' + [0, 1, 2, 3].map((n) => cur.degs[(startOf(b) + n) % 4]).join(' ') + ' going up' : '')
         : bad(bar.notes[0]) ? 'has to start on the ' + cur.degs[startOf(b)]
         : run.ex.climb && (bad(bar.notes[1]) || bad(bar.notes[2])) ? 'beats 2 and 3 have to climb to the next chord tones'
         : run.ex.beat3 && bad(bar.notes[2]) ? 'beat 3 has to be a chord tone other than the ' + cur.degs[startOf(b)]
