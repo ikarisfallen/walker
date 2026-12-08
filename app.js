@@ -35,8 +35,8 @@
       play: 'In each line of four bars, the bars start on the 1, the 3, the 5, then the 7. Beat 2 is free: play anything. Beat 3 is a chord tone, any one but the note the bar started on. Beat 4 is an approach note, a half step above or below the note that starts the next bar, and then you land on that very note. The last bar leads back to the 1. Every bar that gets all of that right adds a mark for its beat 3 note. Fill the grid: put each of the four notes on beat 3 four times.' },
     { id: 'arpexit', demo: 'C2:1 E2:3 G2:5 B2:7 | A2:any G2:any D2:any E♭2:½ | E2:3 G2:5 B2:7 C3:1', label: 'Arpeggio, then exit', tones: 4, first: null, noRepeat: 0, join: true, two: true, units: [0, 1, 2, 3, 3, 2, 1, 0], max: 8, pass: 7,
       play: 'Two bars at a time. Bar one is the arpeggio going up, starting one chord tone higher each time and then coming back down: 1 3 5 7, 3 5 7 1, 5 7 1 3, 7 1 3 5, then 7 1 3 5, 5 7 1 3, 3 5 7 1, 1 3 5 7. Bar two is the way out: beats 1 to 3 are free, and beat 4 is an approach note, a half step above or below the note that starts the next arpeggio. Then you land on that very note. The last bar leads back to the 1. Every landing after a clean arpeggio adds a mark. Fill the grid: land on each of the four notes once from below and once from above.' },
-    { id: 'called', demo: 'C2:1 D2:any F2:½ E♭2:½ | E2:3 G2:any C3:½ B♭2:½ | B2:7', label: 'Called tones', tones: 4, first: null, noRepeat: 0, join: true, called: true, max: 16, pass: 14,
-      play: 'The app calls the notes. Beat 1 of every bar is a chord tone the app picks, in a new random order each run, and you have to find it. Each note stays hidden ("?") until you are in the bar before it. Beat 2 is free. Beats 3 and 4 surround the called note of the next bar: a half step above it and a half step below it, in either order. Then you land on that very note. The last bar leads back to the 1. Every called note you land on after surrounding it adds a mark. In stepped mode it only counts if you find the called note on the first try.' },
+    { id: 'called', demo: 'C2:1 D2:any F2:any E♭2:½ | E2:3 G2:any A2:any B♭2:½ | B2:7', label: 'Called tones', tones: 4, first: null, noRepeat: 0, join: true, called: true, max: 16, pass: 14,
+      play: 'The app calls the notes. Beat 1 of every bar is a chord tone the app picks, in a new random order each run, and you have to find it. Each note stays hidden ("?") until you are in the bar before it. Beats 2 and 3 are free: play anything. Beat 4 is an approach note, a half step above or below the called note of the next bar, and then you land on that very note. The last bar leads back to the 1. Every called note you land on from its approach note adds a mark. In stepped mode it only counts if you find the called note on the first try.' },
   ];
   const LOW = 29, HIGH = 69; // notes taken: F1 to A4
   const STAGES = ['s', '80', '100', '120', '160']; // stepped, then each tempo
@@ -176,13 +176,12 @@
     run.bars.forEach((bar) => { const n = bar.notes; if (good(n[0]) && good(n[2]) && good(n[3])) g[n[2].k]++; });
     return g;
   }
-  // Called tones. How often each called note has been landed on, counting only landings that came after both of
-  // the half steps around it. Each note holds 4 marks.
+  // Called tones. How often each called note has been landed on from its approach note. Each note holds 4 marks.
   function landings() {
     const g = [0, 0, 0, 0];
     run.bars.forEach((bar, b) => bar.notes.forEach((n, slot) => {
       const from = n && n.join && run.bars[slot ? b : b - 1];
-      if (from && good(from.notes[2]) && good(from.notes[3])) g[n.join.row]++;
+      if (from && good(from.notes[3])) g[n.join.row]++;
     }));
     return g;
   }
@@ -301,7 +300,6 @@
       const arp = ex.two && !((i >> 2) & 1), exit = ex.two && !arp; // Arpeggio, then exit: which of the two bars this is
       if (ex.called && slot === 0 && (i >> 2) > seen) s.append(el('span', 'ghost', '?')); // not called yet
       else if (arp || (!exit && (slot === 0 || (ex.climb && slot < 3)))) s.append(el('span', 'ghost', cur.degs[(st + slot) % 4]));
-      if (ex.called && slot === 2) s.append(el('span', 'ghost', '½'));
       if (ex.beat3 && slot === 2) s.append(el('span', 'ghost', 'ct')); // any chord tone but the one on beat 1
       if (slot === 3 && !arp) s.append(el('span', 'ghost', '½'));
     }
@@ -337,13 +335,6 @@
     } else if (slot === 2 && ex.beat3) {
       const used = run.bars.filter((o, j) => j !== b && good(o.notes[2]) && o.notes[2].k === k).length;
       state = k < 0 || k === startOf(b) ? 'no' : used >= B3CAP ? 'over' : 'ok';
-    } else if (ex.called && slot >= 2) {
-      // Called tones: beats 3 and 4 are the two notes a half step either side of the note the next bar starts on.
-      const d = (pc - cur.pcs[startOf(b + 1)] + 12) % 12, land = d === 11 ? midi + 1 : d === 1 ? midi - 1 : null;
-      const prev = slot === 3 ? bar.notes[2] : null;
-      if (land === null || land < LOW || land > HIGH) state = 'no';
-      else if (good(prev) && Math.abs(midi - prev.midi) !== 2) state = 'no'; // the other side of the same note
-      else { state = 'ok'; if (slot === 3 && b === BARS - 1) join = { row: 0, col: 0 }; } // the last bar leads back to the root
     } else if (slot === 3) {
       const d = (pc - cur.pcs[startOf(b + 1)] + 12) % 12; // 11 = a half step below the target, 1 = a half step above
       const land = d === 11 ? midi + 1 : d === 1 ? midi - 1 : null;
@@ -401,7 +392,6 @@
       const bad = (n) => !n || n.state === 'no';
       why = run.ex.two ? (b & 1 ? (bad(bar.notes[3]) ? 'beat 4 has to be a half step from the next ' + cur.degs[startOf(b + 1)] : '') : bar.notes.some(bad) ? 'has to be ' + [0, 1, 2, 3].map((n) => cur.degs[(startOf(b) + n) % 4]).join(' ') + ' going up' : '')
         : bad(bar.notes[0]) ? 'has to start on the ' + cur.degs[startOf(b)]
-        : run.ex.called && (bad(bar.notes[2]) || bad(bar.notes[3])) ? 'beats 3 and 4 have to be the half steps above and below the next ' + cur.degs[startOf(b + 1)]
         : run.ex.climb && (bad(bar.notes[1]) || bad(bar.notes[2])) ? 'beats 2 and 3 have to climb to the next chord tones'
         : run.ex.beat3 && bad(bar.notes[2]) ? 'beat 3 has to be a chord tone other than the ' + cur.degs[startOf(b)]
         : bad(bar.notes[3]) ? 'beat 4 has to be a half step from the next ' + cur.degs[startOf(b + 1)] : '';
