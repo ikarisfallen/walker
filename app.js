@@ -144,30 +144,40 @@
     show(i, state, name, Math.floor(midi / 12) - 1 + (name[0] === 'C' && pc === 11 ? 1 : 0)); // C♭2 is the note below C2
   }
 
-  // Is this order of chord tones one that is not allowed in bar b? Returns { kind, from } or null.
-  function banned(b, order) {
+  const orderOf = (bar) => bar.notes.map((n) => '1357'[n.k]).join('');
+  const pitchesOf = (bar) => bar.notes.map((n) => n.midi).join(' ');
+  // Is the order of chord tones in bar b one that is not allowed? Returns { kind, from } or null. A recent bar's
+  // order played again with a note in another octave is { kind: 'octaves' }: allowed, but not ideal.
+  function banned(b) {
+    const bar = run.bars[b], order = orderOf(bar), pitches = pitchesOf(bar);
     if (order === '1357') return { kind: 'up' };
     if (order === '7531') return { kind: 'down' };
-    for (let j = b - 1; j >= Math.max(0, b - NO_REPEAT); j--) if (run.bars[j].order === order) return { kind: 'repeat', from: j };
-    return null;
+    let soft = null;
+    for (let j = b - 1; j >= Math.max(0, b - NO_REPEAT); j--) {
+      if (run.bars[j].order !== order) continue;
+      if (run.bars[j].pitches === pitches) return { kind: 'repeat', from: j };
+      soft = soft || { kind: 'octaves', from: j };
+    }
+    return soft;
   }
 
   // The bar is over: was it four chord tones, in an order that is allowed? A full point for all four tones, half a
-  // point when one of them was played twice (in two octaves), nothing otherwise.
+  // point when one of them was played twice (in two octaves) or the order is a recent one moved by an octave, nothing otherwise.
   function judge(b) {
     const bar = run.bars[b];
-    let why = '';
+    let why = '', soft = '';
     bar.notes.forEach((n, i) => { if (!n) show(b * 4 + i, 'no', '–'); });
     if (bar.notes.every((n) => n && n.state !== 'no')) {
-      const order = bar.notes.map((n) => '1357'[n.k]).join(''), ban = banned(b, order);
-      bar.order = order;
-      if (ban) why = ban.kind === 'up' ? 'straight up (1 3 5 7)' : ban.kind === 'down' ? 'straight down (7 5 3 1)' : 'same order as bar ' + (ban.from + 1);
+      const ban = banned(b);
+      bar.order = orderOf(bar); bar.pitches = pitchesOf(bar);
+      if (ban && ban.kind === 'octaves') soft = 'same order as bar ' + (ban.from + 1) + ', in another octave';
+      else if (ban) why = ban.kind === 'up' ? 'straight up (1 3 5 7)' : ban.kind === 'down' ? 'straight down (7 5 3 1)' : 'same order as bar ' + (ban.from + 1);
     } else why = bar.notes.some((n) => !n) ? 'missed a beat' : bar.notes.some((n) => n && n.k < 0) ? 'wrong note' : 'same note twice';
     // Stepped: a bar that needed a second try is not a clean bar.
-    const points = why || bar.flawed ? 0 : bar.notes.some((n) => n.state === 'rep') ? 0.5 : 1;
+    const points = why || bar.flawed ? 0 : soft || bar.notes.some((n) => n.state === 'rep') ? 0.5 : 1;
     barEls[b].classList.add(points === 1 ? 'good' : points ? 'part' : 'bad');
     run.good += points;
-    say(why ? 'Bar ' + (b + 1) + ': ' + why : '', 'bad');
+    say(why || soft ? 'Bar ' + (b + 1) + ': ' + (why || soft) : '', why ? 'bad' : 'warn');
     run.judged = b + 1;
     if (run.judged === BARS) finish();
   }
@@ -187,8 +197,8 @@
       if (bar.notes[slot].state === 'no') { bar.notes[slot] = null; bar.flawed = true; return; } // stays red until a right note comes
       run.pos++;
       if (slot === 3) {
-        const ban = banned(b, bar.notes.map((n) => '1357'[n.k]).join(''));
-        if (ban) { // not an order that counts: clear the bar and play it again
+        const ban = banned(b);
+        if (ban && ban.kind !== 'octaves') { // not an order that counts: clear the bar and play it again
           bar.flawed = true; bar.notes = [null, null, null, null];
           for (let i = b * 4; i < b * 4 + 4; i++) show(i);
           run.pos = b * 4; run.sameOkAfter = note.t + 1.2;
