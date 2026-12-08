@@ -663,25 +663,25 @@
   let toastT = 0;
   function toast(text) {
     $('toast').textContent = text; $('toast').hidden = false;
-    clearTimeout(toastT); toastT = setTimeout(() => { $('toast').hidden = true; }, 5000);
+    clearTimeout(toastT); toastT = setTimeout(() => { $('toast').hidden = true; }, 15000);
   }
   async function applyOut(tell) {
-    let ok = false;
+    let ok = false, why = '';
     try {
       const c = getCtx(), md = navigator.mediaDevices;
-      if (!c.setSinkId || !md) throw new Error('no output choice');
+      if (!c.setSinkId || !md) throw new Error('this browser has no output choice (setSinkId)');
       const outs = (await md.enumerateDevices()).filter((d) => d.kind === 'audiooutput' && d.deviceId !== 'default' && d.deviceId !== 'communications');
       const isUsb = (d) => /usb|mustang/i.test(d.label);
       const dev = prefs.out === 'phone'
         ? outs.find((d) => /speaker/i.test(d.label) && !isUsb(d)) || outs.find((d) => d.label && !isUsb(d) && !/earpiece|bluetooth|hands-free/i.test(d.label))
         : outs.find(isUsb) || { deviceId: '' };
-      if (!dev) throw new Error('no such output');
+      if (!dev) throw new Error('no phone speaker in the list: ' + (outs.map((d) => d.label || '(no name)').join(', ') || 'empty'));
       if ((c.sinkId || '') !== dev.deviceId) { await c.setSinkId(dev.deviceId); latency = null; } // the delay differs per output: learn it again
       ok = true;
-    } catch (e) { /* stays on the system's choice */ }
+    } catch (e) { why = (e && e.message) || String(e); } // stays on the system's choice
     $('out').classList.toggle('fail', !ok);
     $('out').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === prefs.out));
-    if (tell && !ok) toast('This browser will not let Walker switch the sound. Use Android’s “Music will play on” instead.');
+    if (tell && !ok) toast('This browser will not let Walker switch the sound. Use Android’s “Music will play on” instead. Reason: ' + why);
   }
 
   function meter() {
