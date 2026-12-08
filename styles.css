@@ -50,6 +50,13 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 .pick strong { font-size: 17px; }
 .pick span { font-size: 13px; line-height: 1.35; color: var(--dim); }
 .pick .play { color: #6fdc92; }
+.demo { display: flex; gap: 6px; }
+.demo-bar { display: flex; border: 1px solid var(--line); border-radius: 8px; padding: 4px 0; background: var(--bg); }
+.demo-note { flex: 1; display: flex; flex-direction: column; align-items: center; line-height: 1.2; }
+.demo-note i { font-style: normal; font-size: 10px; color: var(--dim); }
+.demo-note b { font-size: 15px; font-weight: 650; color: var(--good); }
+.demo-note.any b { color: var(--text); }
+.demo-note small { font-size: 10px; color: var(--dim); }
 .pick.on { border-color: var(--accent); background: #1b2740; }
 .seg { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .seg button { flex: 1; height: 44px; border: 0; border-radius: 0; background: transparent; color: var(--dim); }

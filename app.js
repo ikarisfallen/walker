@@ -21,21 +21,18 @@
   // join = the Approach notes exercise, scored by landings (see placeJoin).
   // grid = scored by the tone-by-beat grid, not bar by bar. play / no / half / zero = what the exercise picker says.
   const EXERCISES = [
-    { id: 'tones', label: 'Chord tones', tones: 4, first: null, noRepeat: 0, grid: true, max: 64, pass: 56,
-      play: 'Play the 1 3 5 7 of the chord. The grid at the bottom has a square for each chord tone on each beat. Every chord tone you play adds a mark to its square, and a square holds 4. Fill all 64: each chord tone on each beat, four times.',
-      zero: 'No point (grey): a chord tone on a beat whose square is already full.' },
-    { id: 'triad', label: 'Triads', tones: 3, first: null, noRepeat: 0, grid: true, cell: 5, max: 60, pass: 52,
-      play: 'Play only the 1 3 5 of the chord. The grid at the bottom has a square for each of the three notes on each beat. Every one you play adds a mark to its square, and a square holds 5. Fill all 60: each note on each beat, five times.',
-      zero: 'No point (grey): a note on a beat whose square is already full. (16 bars is one note more per beat than the grid holds, so at least four notes end up grey.)' },
-    { id: 'approach', label: 'Approach notes', tones: 4, first: null, noRepeat: 0, join: true, max: 16, pass: 14,
-      play: 'In each line of four bars, the bars start on the 1, the 3, the 5, then the 7. Beats 2 and 3 are free: play anything. Beat 4 is an approach note, a half step above or below the note that starts the next bar, and then you land on that very note. Every landing adds a mark. Fill the grid: land on each of the four notes from below and from above.',
-      zero: 'No point (grey): a landing whose square is already full.' },
-    { id: 'climb', label: 'Climb', tones: 4, first: null, noRepeat: 0, join: true, climb: true, max: 16, pass: 14,
-      play: 'In each line of four bars, the bars start on the 1, the 3, the 5, then the 7. Beats 2 and 3 climb: each is the next chord tone up from the note before it (from the 3: 5 then 7; from the 7: 1 then 3). Beat 4 is an approach note, a half step above or below the note that starts the next bar, and then you land on that very note. Every landing after a clean climb adds a mark. Fill the grid: land on each of the four notes from below and from above.',
-      zero: 'No point (grey): a landing whose square is already full.' },
-    { id: 'targets', label: 'Targets on 1 and 3', tones: 4, first: null, noRepeat: 0, join: true, beat3: true, max: 16, pass: 14,
-      play: 'In each line of four bars, the bars start on the 1, the 3, the 5, then the 7. Beat 2 is free: play anything. Beat 3 is a chord tone, any one but the note the bar started on. Beat 4 is an approach note, a half step above or below the note that starts the next bar, and then you land on that very note. Every bar that gets all of that right adds a mark for its beat 3 note. Fill the grid: put each of the four notes on beat 3 four times.',
-      zero: 'No point (grey): a beat 3 note whose row is already full.' },
+    { id: 'tones', demo: 'C2:1 G2:5 E2:3 B2:7 | E2:3 C3:1 B2:7 G2:5', label: 'Chord tones', tones: 4, first: null, noRepeat: 0, grid: true, max: 64, pass: 56,
+      play: 'Play the 1 3 5 7 of the chord. The grid at the bottom has a square for each chord tone on each beat. Every chord tone you play adds a mark to its square, and a square holds 4. Fill all 64: each chord tone on each beat, four times.' },
+    { id: 'triad', demo: 'C2:1 G2:5 E2:3 C3:1 | E2:3 C2:1 G2:5 E3:3', label: 'Triads', tones: 3, first: null, noRepeat: 0, grid: true, cell: 5, max: 60, pass: 52,
+      play: 'Play only the 1 3 5 of the chord. The grid at the bottom has a square for each of the three notes on each beat. Every one you play adds a mark to its square, and a square holds 5. Fill all 60: each note on each beat, five times.' },
+    { id: 'approach', demo: 'C2:1 D2:any F2:any E♭2:½ | E2:3 G2:any A2:any A♭2:½ | G2:5', label: 'Approach notes', tones: 4, first: null, noRepeat: 0, join: true, max: 16, pass: 14,
+      play: 'In each line of four bars, the bars start on the 1, the 3, the 5, then the 7. Beats 2 and 3 are free: play anything. Beat 4 is an approach note, a half step above or below the note that starts the next bar, and then you land on that very note. Every landing adds a mark. Fill the grid: land on each of the four notes from below and from above.' },
+    { id: 'approachdown', demo: 'C3:1 A2:any G2:any B♭2:½ | B2:7 G2:any E2:any A♭2:½ | G2:5', label: 'Approach notes, down', tones: 4, first: null, noRepeat: 0, join: true, starts: [0, 3, 2, 1], max: 16, pass: 14,
+      play: 'Approach notes with the bar starts going down the chord: in each line of four bars, the bars start on the 1, the 7, the 5, then the 3. Beats 2 and 3 are free: play anything. Beat 4 is an approach note, a half step above or below the note that starts the next bar, and then you land on that very note. Every landing adds a mark. Fill the grid: land on each of the four notes from below and from above.' },
+    { id: 'climb', demo: 'C2:1 E2:3 G2:5 F2:½ | E2:3 G2:5 B2:7 G♭2:½ | G2:5', label: 'Climb', tones: 4, first: null, noRepeat: 0, join: true, climb: true, max: 16, pass: 14,
+      play: 'In each line of four bars, the bars start on the 1, the 3, the 5, then the 7. Beats 2 and 3 climb: each is the next chord tone up from the note before it (from the 3: 5 then 7; from the 7: 1 then 3). Beat 4 is an approach note, a half step above or below the note that starts the next bar, and then you land on that very note. Every landing after a clean climb adds a mark. Fill the grid: land on each of the four notes from below and from above.' },
+    { id: 'targets', demo: 'C2:1 D2:any G2:5 F2:½ | E2:3 G♭2:any B2:7 A♭2:½ | G2:5', label: 'Targets on 1 and 3', tones: 4, first: null, noRepeat: 0, join: true, beat3: true, max: 16, pass: 14,
+      play: 'In each line of four bars, the bars start on the 1, the 3, the 5, then the 7. Beat 2 is free: play anything. Beat 3 is a chord tone, any one but the note the bar started on. Beat 4 is an approach note, a half step above or below the note that starts the next bar, and then you land on that very note. Every bar that gets all of that right adds a mark for its beat 3 note. Fill the grid: put each of the four notes on beat 3 four times.' },
   ];
   const LOW = 29, HIGH = 69; // notes taken: F1 to A4
   const STAGES = ['s', '80', '100', '120', '160']; // stepped, then each tempo
@@ -276,7 +273,7 @@
 
   // Approach notes and its relatives: which chord tone (0 root, 1 third, 2 fifth, 3 seventh) bar b starts on.
   // Bar 17 would start on the root.
-  const startOf = (b) => b % 4;
+  const startOf = (b) => ((run ? run.ex : exercise()).starts || [0, 1, 2, 3])[b % 4];
   // Approach notes, Climb and Targets on 1 and 3: a note heard for slot i.
   //  - Beat 1 has to be the bar's starting tone. After an approach note it also has to be the note right next to it
   //    (a half step away, not the same note name in another octave): that landing is what scores.
@@ -634,6 +631,22 @@
   $('go').onclick = () => (run ? stop() : start());
   $('undo').onclick = backspace;
   $('show-notes').onclick = () => { showNotes = !showNotes; labelBars(); };
+  // An example line for the picker, drawn like the bars. 'C2:1 D2:any ...': note, then what it is (a degree, the
+  // half-step approach, or "any" for a free beat, which is drawn white). Bars are split by ' | '.
+  function demo(text) {
+    const box = el('div', 'demo');
+    text.split(' | ').forEach((bar) => {
+      const notes = bar.split(' '), d = el('div', 'demo-bar');
+      d.style.flex = notes.length;
+      notes.forEach((n) => {
+        const [note, what] = n.split(':'), c = el('div', 'demo-note' + (what === 'any' ? ' any' : ''));
+        c.append(el('i', '', what), el('b', '', note.slice(0, -1)), el('small', '', note.slice(-1)));
+        d.append(c);
+      });
+      box.append(d);
+    });
+    return box;
+  }
   // The exercise picker: a full screen of exercises, each with what it asks for and what it does not allow.
   $('exercise').onclick = () => {
     const list = $('picker-list');
@@ -641,7 +654,7 @@
     EXERCISES.forEach((e) => {
       const b = el('button', 'pick' + (e.id === exercise().id ? ' on' : ''));
       b.append(el('strong', '', e.label), el('span', 'play', e.play));
-      if (e.zero) b.append(el('span', 'zero', e.zero));
+      if (e.demo) b.append(el('span', '', 'Example in C△7:'), demo(e.demo));
       b.onclick = () => { prefs.exercise = e.id; save('walker-prefs', prefs); renderPrefs(); buildBars(); $('score').hidden = true; say(''); history.back(); };
       list.append(b);
     });
