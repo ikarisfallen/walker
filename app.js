@@ -47,7 +47,7 @@
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } };
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage full or off */ } };
   const progress = load('walker-progress', {}); // { '0-maj7': { s: 16, 80: 12 } } = best bars per stage
-  const prefs = Object.assign({ exercise: 'tones', mode: 'step', backing: 'click', tempo: '80', out: 'usb' }, load('walker-prefs', {}));
+  const prefs = Object.assign({ exercise: 'tones', mode: 'step', backing: 'click', tempo: '80' }, load('walker-prefs', {}));
   const exercise = () => EXERCISES.find((e) => e.id === prefs.exercise) || EXERCISES[0];
   // Each exercise keeps its own progress for a chord. (Chord tones has the bare chord key, as it always had.)
   // (Chord tones is 'g:' since it went to grid scoring; its old bar scores sit under the bare chord key, unused.)
@@ -117,7 +117,7 @@
   }
 
   function renderPrefs() {
-    document.querySelectorAll('.seg[data-pref]').forEach((seg) => {
+    document.querySelectorAll('.seg').forEach((seg) => {
       const pref = seg.dataset.pref;
       seg.querySelectorAll('button').forEach((b) => {
         const v = b.dataset.v, stage = pref === 'tempo' ? v : pref === 'mode' && v === 'step' ? 's' : null;
@@ -650,38 +650,10 @@
       closeInput();
       if (!dev) { setInput('No USB input'); return; }
       await openInput(dev.deviceId, usb ? 'USB connected' : dev.label);
-      applyOut();
     } catch (e) {
       closeInput();
       setInput(e && e.name === 'NotAllowedError' ? 'Allow the mic' : 'No USB input');
     } finally { connecting = false; }
-  }
-
-  // Where the click and drums play: the phone's own speaker, or the USB device (headphones on the Mustang).
-  // Android sends everything to the USB device when it is plugged in; this moves Walker's sound only.
-  // Not every browser allows it. When it does not, the switch is marked and the system setting stays in charge.
-  let toastT = 0;
-  function toast(text) {
-    $('toast').textContent = text; $('toast').hidden = false;
-    clearTimeout(toastT); toastT = setTimeout(() => { $('toast').hidden = true; }, 15000);
-  }
-  async function applyOut(tell) {
-    let ok = false, why = '';
-    try {
-      const c = getCtx(), md = navigator.mediaDevices;
-      if (!c.setSinkId || !md) throw new Error('this browser has no output choice (setSinkId)');
-      const outs = (await md.enumerateDevices()).filter((d) => d.kind === 'audiooutput' && d.deviceId !== 'default' && d.deviceId !== 'communications');
-      const isUsb = (d) => /usb|mustang/i.test(d.label);
-      const dev = prefs.out === 'phone'
-        ? outs.find((d) => /speaker/i.test(d.label) && !isUsb(d)) || outs.find((d) => d.label && !isUsb(d) && !/earpiece|bluetooth|hands-free/i.test(d.label))
-        : outs.find(isUsb) || { deviceId: '' };
-      if (!dev) throw new Error('no phone speaker in the list: ' + (outs.map((d) => d.label || '(no name)').join(', ') || 'empty'));
-      if ((c.sinkId || '') !== dev.deviceId) { await c.setSinkId(dev.deviceId); latency = null; } // the delay differs per output: learn it again
-      ok = true;
-    } catch (e) { why = (e && e.message) || String(e); } // stays on the system's choice
-    $('out').classList.toggle('fail', !ok);
-    $('out').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === prefs.out));
-    if (tell && !ok) toast('This browser will not let Walker switch the sound. Use Android’s “Music will play on” instead. Reason: ' + why);
   }
 
   function meter() {
@@ -694,10 +666,6 @@
   /* ---------------- wiring ---------------- */
 
   $('input').onclick = connect;
-  $('out').querySelectorAll('button').forEach((b) => {
-    b.classList.toggle('on', b.dataset.v === prefs.out);
-    b.onclick = () => { if (run) return; prefs.out = b.dataset.v; save('walker-prefs', prefs); applyOut(true); };
-  });
   $('back').onclick = () => history.back();
   window.addEventListener('popstate', () => { if (!$('picker').hidden) $('picker').hidden = true; else if (cur) closeChord(); });
   $('go').onclick = () => (run ? stop() : start());
@@ -748,7 +716,7 @@
     list.scrollTop = 0;
   };
   $('picker-close').onclick = () => history.back();
-  document.querySelectorAll('.seg[data-pref] button').forEach((b) => {
+  document.querySelectorAll('.seg button').forEach((b) => {
     b.onclick = () => { prefs[b.parentElement.dataset.pref] = b.dataset.v; save('walker-prefs', prefs); renderPrefs(); };
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden && run) stop(); });
@@ -756,7 +724,7 @@
   document.addEventListener('pointerdown', () => { if (ctx && ctx.state === 'suspended') ctx.resume(); });
 
   if (navigator.mediaDevices) {
-    navigator.mediaDevices.addEventListener('devicechange', () => { if (input || $('input-label').textContent !== 'Connect USB') connect(); if (ctx) applyOut(); });
+    navigator.mediaDevices.addEventListener('devicechange', () => { if (input || $('input-label').textContent !== 'Connect USB') connect(); });
     // Already allowed on an earlier visit: connect straight away.
     if (navigator.permissions) navigator.permissions.query({ name: 'microphone' }).then((p) => { if (p.state === 'granted') connect(); }).catch(() => {});
   }

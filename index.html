@@ -15,10 +15,6 @@
     <button id="back" hidden aria-label="Back to all chords">‹</button>
     <h1 id="title">Walker</h1>
     <button id="show-notes" hidden aria-label="Show the chord's notes" title="Show notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1.1 2h5c.1-.8.5-1.5 1.1-2A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    <div class="seg" id="out" role="group" aria-label="Play sound on">
-      <button data-v="phone" aria-label="This phone"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="18" r="1.1" fill="currentColor"/></svg></button>
-      <button data-v="usb" aria-label="USB headphones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 15v-3a7.5 7.5 0 0 1 15 0v3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="3" y="13.5" width="4.5" height="7.5" rx="1.6" fill="currentColor"/><rect x="16.5" y="13.5" width="4.5" height="7.5" rx="1.6" fill="currentColor"/></svg></button>
-    </div>
     <button id="input" aria-label="USB input">
       <span id="input-label">Connect USB</span>
       <span class="meter"><i id="level"></i></span>
@@ -72,8 +68,6 @@
     </div>
     <div id="picker-list"></div>
   </div>
-
-  <p id="toast" hidden></p>
 
   <script src="listen.js"></script>
   <script src="app.js"></script>
