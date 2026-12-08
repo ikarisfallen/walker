@@ -80,7 +80,7 @@
     const pcs = type.iv.map((iv) => (root + iv) % 12);
     cur = { key: root + '-' + type.id, name: ROOTS[root] + type.label, pcs, names: spell(root, type) };
     $('title').textContent = cur.name;
-    $('home').hidden = true; $('chord').hidden = false; $('back').hidden = false;
+    $('home').hidden = true; $('chord').hidden = false; $('back').hidden = false; $('show-notes').hidden = false;
     buildBars();
     say('');
     renderPrefs();
@@ -90,7 +90,7 @@
     stop();
     cur = null;
     $('title').textContent = 'Walker';
-    $('home').hidden = false; $('chord').hidden = true; $('back').hidden = true;
+    $('home').hidden = false; $('chord').hidden = true; $('back').hidden = true; $('show-notes').hidden = true;
     renderHome();
   }
 
@@ -109,6 +109,7 @@
     $('rt-opts').hidden = prefs.mode !== 'rt';
     $('go').textContent = run ? 'Stop' : 'Start';
     $('go').classList.toggle('stop', !!run);
+    $('undo').hidden = !run || run.rt;
   }
 
   function say(text, cls) { const s = $('status'); s.textContent = text; s.className = cls || ''; }
@@ -156,7 +157,7 @@
   // What a slot shows: the note's letter over its octave number.
   function show(i, cls, name, octave) {
     const s = slots[i];
-    s.textContent = ''; s.className = 'slot' + (cls ? ' ' + cls : '');
+    s.textContent = ''; s.className = 'slot' + (cls ? ' ' + cls : '') + (i === nowSlot ? ' now' : '');
     if (name) s.append(el('span', '', name));
     if (octave !== undefined) s.append(el('small', '', String(octave)));
   }
@@ -205,7 +206,7 @@
       else if (ban) why = ban.kind === 'up' ? 'straight up (1 3 5 7)' : ban.kind === 'down' ? 'straight down (7 5 3 1)' : 'same order as bar ' + (ban.from + 1);
     } else why = bar.notes.some((n) => !n) ? 'missed a beat' : bar.notes.some((n) => n && n.k < 0) ? 'wrong note' : bar.notes[0].offStart ? 'has to start on the ' + ['root', '3rd', '5th'][run.ex.first] : 'same note twice';
     // Stepped: a bar that needed a second try is not a clean bar.
-    const points = why || bar.flawed ? 0 : soft || bar.notes.some((n) => n.state === 'rep') ? 0.5 : 1;
+    const points = bar.points = why || bar.flawed || bar.slips ? 0 : soft || bar.notes.some((n) => n.state === 'rep') ? 0.5 : 1;
     barEls[b].classList.add(points === 1 ? 'good' : points ? 'part' : 'bad');
     run.good += points;
     say(why || soft ? 'Bar ' + (b + 1) + ': ' + (why || soft) : '', why ? 'bad' : 'warn');
@@ -217,15 +218,19 @@
     if (!run) return;
     const midi = Math.round(note.midi);
     if (midi < LOW || midi > HIGH) return;
-    // The very same note twice in a row is never taken: that is how the note just played, still ringing, shows up
-    // when it is heard as a new one. (After a bar is cleared the same note is allowed again once the ring from the
-    // last one has had time to be heard and thrown away.)
-    if (midi === run.last && !(run.sameOkAfter && note.t > run.sameOkAfter)) return;
-    run.last = midi; run.sameOkAfter = 0;
+    // Inside a bar the very same note twice in a row is never taken: that is how the note just played, still
+    // ringing, shows up when it is heard as a new one. The first note of a bar may repeat the last note of the bar
+    // before, when it is a pluck of its own: it starts at least a quarter of a second after that note did (so it is
+    // not the same attack read twice), and the listener only reports a note again when its level more than doubles,
+    // not when it merely rings on. After a bar is cleared, that first note also has to wait until the ring from the
+    // last one has had time to be heard and thrown away.
+    const sameAgain = (slot) => midi === run.last && !(slot === 0 && note.t > (run.sameOkAfter || 0) && note.t - run.lastAt > 0.25);
     if (!run.rt) {
       const b = run.pos >> 2, bar = run.bars[b], slot = run.pos & 3;
+      if (sameAgain(slot)) return;
+      run.last = midi; run.lastAt = note.t; run.sameOkAfter = 0;
       place(run.pos, midi);
-      if (bar.notes[slot].state === 'no') { bar.notes[slot] = null; bar.flawed = true; return; } // stays red until a right note comes
+      if (bar.notes[slot].state === 'no') { bar.notes[slot] = null; bar.slips = (bar.slips || 0) + 1; return; } // stays red until a right note comes
       run.pos++;
       if (slot === 3) {
         const ban = banned(b);
@@ -244,9 +249,29 @@
     // Real time: the note belongs to the beat nearest to when it was played. How late notes arrive (the sound
     // getting out, then back in through USB) is learned from the notes themselves and remembered.
     const at = note.t - latency, i = Math.round((at - run.start) / run.spb);
-    if (i < 0 || i >= BARS * 4 || i < run.judged * 4 || run.bars[i >> 2].notes[i & 3]) return;
+    if (i < 0 || i >= BARS * 4 || i < run.judged * 4 || run.bars[i >> 2].notes[i & 3] || sameAgain(i & 3)) return;
+    run.last = midi; run.lastAt = note.t;
     latency = Math.max(0, Math.min(0.4, latency + 0.15 * (at - (run.start + i * run.spb))));
     place(i, midi);
+  }
+
+  // Stepped: take back the last note heard (a ringing string read as a note, say). A red note that is waiting goes
+  // first; after that the last note taken, even when it closed a bar.
+  function backspace() {
+    if (!run || run.rt) return;
+    run.last = null;
+    const bar = run.bars[run.pos >> 2];
+    if (slots[run.pos].classList.contains('no')) { show(run.pos); bar.slips--; return; }
+    if (run.pos === 0) return;
+    run.pos--;
+    const b = run.pos >> 2, prev = run.bars[b];
+    if ((run.pos & 3) === 3) { // the bar had been closed: open it again
+      run.good -= prev.points; run.judged = b; prev.order = prev.pitches = null;
+      barEls[b].classList.remove('good', 'part', 'bad');
+    }
+    prev.notes[run.pos & 3] = null;
+    show(run.pos); say('');
+    markNow(run.pos);
   }
 
   async function start() {
@@ -433,6 +458,7 @@
   $('back').onclick = () => history.back();
   window.addEventListener('popstate', () => { if (cur) closeChord(); });
   $('go').onclick = () => (run ? stop() : start());
+  $('undo').onclick = backspace;
   $('show-notes').onclick = () => { showNotes = !showNotes; labelBars(); };
   EXERCISES.forEach((e) => { const o = el('option', '', e.label); o.value = e.id; $('exercise').append(o); });
   $('exercise').onchange = () => { prefs.exercise = $('exercise').value; save('walker-prefs', prefs); renderPrefs(); };

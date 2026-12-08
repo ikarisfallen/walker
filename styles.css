@@ -10,9 +10,9 @@ button:disabled { opacity: 0.45; }
 [hidden] { display: none !important; }
 
 header { display: flex; align-items: center; gap: 8px; height: 56px; flex: none; }
-h1 { flex: 1; margin: 0; font-size: 24px; font-weight: 650; white-space: nowrap; }
+h1 { flex: 1; min-width: 0; margin: 0; font-size: 24px; font-weight: 650; white-space: nowrap; }
 #back { width: 44px; height: 44px; font-size: 30px; line-height: 1; }
-#input { display: flex; flex-direction: column; gap: 5px; align-items: stretch; width: 132px; height: 44px; padding: 5px 10px; justify-content: center; }
+#input { display: flex; flex-direction: column; gap: 5px; align-items: stretch; flex: none; width: 120px; height: 44px; padding: 5px 10px; justify-content: center; }
 #input-label { font-size: 12px; color: var(--dim); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #input.on #input-label { color: var(--text); }
 .meter { height: 8px; border-radius: 4px; background: #0a0e13; overflow: hidden; }
@@ -71,7 +71,8 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 #status.big { font-size: 32px; font-weight: 700; }
 .actions { display: flex; gap: 8px; margin-top: auto; }
 .actions button { height: 56px; }
-#show-notes { flex: 1; font-size: 15px; }
+#show-notes { flex: none; height: 44px; padding: 0 10px; font-size: 13px; }
+#undo { flex: none; width: 76px; font-size: 24px; }
 #show-notes.on { border-color: var(--accent); color: #8fb0ff; background: #1b2740; }
-#go { flex: 1.4; background: var(--accent); border-color: var(--accent); color: #fff; font-size: 18px; font-weight: 650; }
+#go { flex: 1; background: var(--accent); border-color: var(--accent); color: #fff; font-size: 18px; font-weight: 650; }
 #go.stop { background: var(--panel); border-color: var(--line); }
