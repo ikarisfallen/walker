@@ -18,6 +18,7 @@
   // one at the moment.)
   // noRepeat = an order can't come back within this many bars (0 = no such rule).
   // tones = how many of the chord's notes are used: 4 (1 3 5 7) or 3 (the triad, one note played twice).
+  // join = the Approach notes exercise, scored by landings (see placeJoin).
   // grid = scored by the tone-by-beat grid, not bar by bar. play / no / half / zero = what the exercise picker says.
   const HALF3 = 'Half credit (orange): a recent order played again with a note moved an octave.';
   const TWICE = 'The same pitch twice in a row is not heard (it is taken for the string ringing), so put a note between the pair or play one of them in another octave.';
@@ -30,6 +31,10 @@
       play: 'Play only the 1 3 5. Every bar has all three, one of them twice (1 5 3 5, 3 1 5 1, 5 3 1 3 ...).',
       no: 'Not allowed: the 7th, a note three times, two notes twice, or the same order as any of the last 4 bars. ' + TWICE,
       half: HALF3 },
+    { id: 'approach', label: 'Approach notes', tones: 3, first: null, noRepeat: 0, join: true, max: 16, pass: 14,
+      play: 'In each line of four bars, the bars start on the 1, the 3, the 5, then the 1 again. Beats 2 and 3 are free: play anything. Beat 4 is an approach note, a half step above or below the note that starts the next bar, and then you land on that very note. Every landing adds a mark. Fill the grid: land on each of the three notes from below and from above.',
+      no: 'Not allowed: starting a bar on another note, a beat 4 that is not a half step from the next bar\'s first note, or landing in a different octave from the approach note.',
+      zero: 'No point (grey): a landing whose square is already full.' },
   ];
   const LOW = 29, HIGH = 69; // notes taken: F1 to A4
   const STAGES = ['s', '80', '100', '120', '160']; // stepped, then each tempo
@@ -45,6 +50,7 @@
   // Each exercise keeps its own progress for a chord. (Chord tones has the bare chord key, as it always had.)
   // (Chord tones is 'g:' since it went to grid scoring; its old bar scores sit under the bare chord key, unused.)
   const pkey = (chord) => (exercise().id === 'tones' ? 'g' : exercise().id) + ':' + chord;
+  const marks = (ex) => !!(ex.grid || ex.join); // scored by marks in a grid drawn at the bottom, not by bars
   const maxOf = (ex) => ex.max || BARS, passOf = (ex) => ex.pass || 14; // bar-scored exercises: 14 of 16 bars
   let latency = load('walker-latency', null);   // seconds from a scheduled beat to that beat's note arriving at the input
 
@@ -66,7 +72,7 @@
   function renderHome() {
     const g = $('grid');
     $('home-ex').textContent = exercise().label;
-    $('pass-hint').textContent = 'A pass is ' + passOf(exercise()) + ' of ' + maxOf(exercise()) + (exercise().grid ? ' marks.' : ' bars.');
+    $('pass-hint').textContent = 'A pass is ' + passOf(exercise()) + ' of ' + maxOf(exercise()) + (marks(exercise()) ? ' marks.' : ' bars.');
     g.textContent = '';
     g.append(el('div'));
     TYPES.forEach((type) => g.append(el('div', 'colhead', type.label)));
@@ -132,7 +138,7 @@
     $('score-text').textContent = points + ' / ' + max;
     $('score-fill').style.width = (points / max) * 100 + '%';
     $('score').classList.toggle('pass', points >= passOf(ex));
-    $('scorebar').hidden = !!ex.grid; $('tone-grid').hidden = !ex.grid;
+    $('scorebar').hidden = marks(ex); $('tone-grid').hidden = !marks(ex);
   }
 
   // Grid scoring. How many times each chord tone (row) has been played on each beat (column) in this run.
@@ -141,8 +147,37 @@
     run.bars.forEach((bar) => { bar.notes.forEach((n, j) => { if (n && n.k >= 0 && n.state !== 'no') g[n.k][j]++; }); });
     return g;
   }
+  // Approach notes. Landings so far: rows are the note landed on (1, 3, 5), columns the side it was approached from
+  // (0 from below, 1 from above). Over 16 bars the 1 is landed on eight times and the 3 and 5 four times each, so a
+  // square of the 1 holds 4 marks and the others 2: 16 in all, and only when both sides are used.
+  const joinCap = (row) => (row === 0 ? 4 : 2);
+  function joins() {
+    const g = [[0, 0], [0, 0], [0, 0]];
+    run.bars.forEach((bar) => bar.notes.forEach((n) => { if (n && n.join) g[n.join.row][n.join.col]++; }));
+    return g;
+  }
+  function tallyJoin() {
+    const g = joins(), box = $('tone-grid');
+    let points = 0;
+    box.textContent = '';
+    box.append(el('span'), el('span', 'tg-head', 'from below'), el('span', 'tg-head', 'from above'));
+    g.forEach((row, k) => {
+      box.append(el('span', 'tg-name', cur.degs[k]));
+      row.forEach((v) => {
+        const cap = joinCap(k), n = Math.min(v, cap), cell = el('span', 'tg-cell' + (n === cap ? ' full' : ''));
+        for (let i = 0; i < cap; i++) cell.append(el('i', i < n ? 'on' : ''));
+        points += n;
+        box.append(cell);
+      });
+    });
+    run.good = points;
+    score(points);
+  }
+
   // The score is the marks in the grid, each square holding CELL of them. Draws the grid too.
   function tally() {
+    $('tone-grid').classList.toggle('join', !!run.ex.join);
+    if (run.ex.join) return tallyJoin();
     const g = counts(), box = $('tone-grid');
     let points = 0;
     box.textContent = '';
@@ -174,6 +209,7 @@
       wrap.append(label, bar);
       barEls.push(bar); labels.push(label); box.append(wrap);
     }
+    slots.forEach((_, i) => show(i));
     labelBars();
   }
   function flash(bar) {
@@ -209,11 +245,47 @@
     s.textContent = ''; s.className = 'slot' + (cls ? ' ' + cls : '') + (i === nowSlot ? ' now' : '');
     if (name) s.append(el('span', '', name));
     if (octave !== undefined) s.append(el('small', '', String(octave)));
+    // Approach notes: an empty slot says what goes there (the degree the bar starts on, and the half step on beat 4).
+    if (!cls && !name && cur && (run ? run.ex : exercise()).join) {
+      if ((i & 3) === 0) s.append(el('span', 'ghost', cur.degs[startOf(i >> 2)]));
+      if ((i & 3) === 3) s.append(el('span', 'ghost', '½'));
+    }
+  }
+
+  // Approach notes: which chord tone (0 root, 1 third, 2 fifth) bar b starts on. Bar 17 would start on the root.
+  const startOf = (b) => [0, 1, 2, 0][b % 4];
+  // Approach notes: a note heard for slot i.
+  //  - Beat 1 has to be the bar's starting tone. After an approach note it also has to be the note right next to it
+  //    (a half step away, not the same note name in another octave): that landing is what scores.
+  //  - Beats 2 and 3 are free.
+  //  - Beat 4 has to be a half step above or below the note the next bar starts on.
+  function placeJoin(i, midi) {
+    const b = i >> 2, slot = i & 3, bar = run.bars[b], pc = midi % 12, k = cur.pcs.indexOf(pc);
+    const full = (j) => joins()[j.row][j.col] >= joinCap(j.row);
+    let state = 'free', join = null;
+    if (slot === 0) {
+      const prev = b > 0 ? run.bars[b - 1].notes[3] : null;
+      if (k !== startOf(b)) state = 'no';
+      else if (b === 0) state = 'ok';
+      else if (!prev || prev.state === 'no') state = 'over'; // real time: nothing to land from, so nothing to score
+      else if (Math.abs(midi - prev.midi) !== 1) state = 'no';
+      else { join = { row: k, col: midi > prev.midi ? 0 : 1 }; state = full(join) ? 'over' : 'ok'; }
+    } else if (slot === 3) {
+      const d = (pc - cur.pcs[startOf(b + 1)] + 12) % 12; // 11 = a half step below the target, 1 = a half step above
+      const land = d === 11 ? midi + 1 : d === 1 ? midi - 1 : null;
+      if (land === null || land < LOW || land > HIGH) state = 'no'; // (the note it leads to has to be one the app takes)
+      else if (b === BARS - 1) { join = { row: 0, col: d === 11 ? 0 : 1 }; state = full(join) ? 'over' : 'ok'; } // the last bar leads back to the root
+      else state = 'ok';
+    }
+    const name = k >= 0 ? cur.names[k] : ROOTS[pc];
+    bar.notes[slot] = { pc, midi, k, state, join };
+    show(i, state, name, Math.floor(midi / 12) - 1 + (name[0] === 'C' && pc === 11 ? 1 : 0));
   }
 
   // A note heard for slot i (0..63). It is 'ok' (a chord tone not yet played this bar), 'rep' (a chord tone already
   // played this bar, in another octave: allowed, but not ideal) or 'no' (not in the chord, or the very same note again).
   function place(i, midi) {
+    if (run.ex.join) return placeJoin(i, midi);
     const bar = run.bars[i >> 2], pc = midi % 12, k = cur.pcs.indexOf(pc);
     const ex = run.ex, offStart = (i & 3) === 0 && ex.first !== null && k !== ex.first; // the bar has to start on the exercise's tone
     const count = (p) => bar.notes.filter((n) => n && n.pc === p).length;
@@ -234,7 +306,7 @@
   // Is the order of chord tones in bar b one that is not allowed? Returns { kind, from } or null. A recent bar's
   // order played again with a note in another octave is { kind: 'octaves' }: allowed, but not ideal.
   function banned(b) {
-    if (run.ex.grid) return null; // the grid does the judging: any order is allowed
+    if (marks(run.ex)) return null; // the grid does the judging: any order is allowed
     const bar = run.bars[b], order = orderOf(bar), pitches = pitchesOf(bar);
     let soft = null;
     for (let j = b - 1; j >= Math.max(0, b - run.ex.noRepeat); j--) {
@@ -251,14 +323,17 @@
     const bar = run.bars[b];
     let why = '', soft = '';
     bar.notes.forEach((n, i) => { if (!n) show(b * 4 + i, 'no', '–'); });
-    if (bar.notes.every((n) => n && n.state !== 'no')) {
+    if (run.ex.join) {
+      const bad = (n) => !n || n.state === 'no';
+      why = bad(bar.notes[0]) ? 'has to start on the ' + cur.degs[startOf(b)] : bad(bar.notes[3]) ? 'beat 4 has to be a half step from the next ' + cur.degs[startOf(b + 1)] : '';
+    } else if (bar.notes.every((n) => n && n.state !== 'no')) {
       const ban = banned(b);
       bar.order = orderOf(bar); bar.pitches = pitchesOf(bar);
       if (ban && ban.kind === 'octaves') soft = 'same order as bar ' + (ban.from + 1) + ', in another octave';
       else if (ban) why = 'same order as bar ' + (ban.from + 1);
     } else why = bar.notes.some((n) => !n) ? 'missed a beat' : bar.notes.some((n) => n && (n.k < 0 || n.k >= run.ex.tones)) ? 'wrong note' : bar.notes[0].offStart ? 'has to start on the ' + ['root', '3rd', '5th'][run.ex.first] : run.ex.tones === 3 ? 'needs all three notes, one of them twice' : 'same note twice';
     // Stepped: a bar that needed a second try is not a clean bar.
-    if (run.ex.grid) { // the notes score, not the bar: the border only says whether the bar was four chord tones
+    if (marks(run.ex)) { // the notes score, not the bar: the border only says whether the bar was four chord tones
       barEls[b].classList.add(why ? 'bad' : 'good');
       tally();
     } else {
@@ -302,7 +377,7 @@
           if (ban.kind === 'repeat') flash(barEls[ban.from]);
         } else judge(b);
       }
-      if (run && run.ex.grid) tally();
+      if (run && marks(run.ex)) tally();
       if (run) markNow(run.pos);
       return;
     }
@@ -313,7 +388,7 @@
     run.last = midi; run.lastAt = note.t;
     latency = Math.max(0, Math.min(0.4, latency + 0.15 * (at - (run.start + i * run.spb))));
     place(i, midi);
-    if (run.ex.grid) tally();
+    if (marks(run.ex)) tally();
   }
 
   // Stepped: take back the last note heard (a ringing string read as a note, say). A red note that is waiting goes
@@ -328,13 +403,13 @@
     run.pos--;
     const b = run.pos >> 2, prev = run.bars[b];
     if ((run.pos & 3) === 3) { // the bar had been closed: open it again
-      if (!run.ex.grid) run.good -= prev.points;
+      if (!marks(run.ex)) run.good -= prev.points;
       run.judged = b; prev.order = prev.pitches = null;
       barEls[b].classList.remove('good', 'part', 'bad');
     }
     prev.notes[run.pos & 3] = null;
     show(run.pos); say('');
-    if (run.ex.grid) tally(); else score(run.good);
+    if (marks(run.ex)) tally(); else score(run.good);
     markNow(run.pos);
   }
 
@@ -351,7 +426,7 @@
       if (rt && prefs.backing === 'drums') { try { loop = await drumLoop(tempo); } catch (e) { /* falls back to the metronome */ } }
       buildBars();
       run = { rt, ex: exercise(), stage: rt ? prefs.tempo : 's', pos: 0, good: 0, judged: 0, bars: Array.from({ length: BARS }, () => ({ notes: [null, null, null, null], order: null })) };
-      if (run.ex.grid) tally(); else score(0);
+      if (marks(run.ex)) tally(); else score(0);
       if (rt) {
         if (latency === null) latency = (c.outputLatency || 0.04) + 0.02;
         const spb = 60 / tempo, t0 = c.currentTime + 0.3, first = t0 + 4 * spb, end = first + BARS * 4 * spb;
@@ -394,7 +469,7 @@
     p[r.stage] = Math.max(p[r.stage] || 0, r.good);
     save('walker-progress', progress);
     const pass = passOf(r.ex);
-    say(r.good + ' of ' + maxOf(r.ex) + (r.ex.grid ? ' marks' : ' bars') + (r.good >= pass ? '. Passed ✓' : '. ' + pass + ' to pass.'), r.good >= pass ? '' : 'bad');
+    say(r.good + ' of ' + maxOf(r.ex) + (marks(r.ex) ? ' marks' : ' bars') + (r.good >= pass ? '. Passed ✓' : '. ' + pass + ' to pass.'), r.good >= pass ? '' : 'bad');
     renderPrefs();
   }
 
@@ -535,7 +610,7 @@
       b.append(el('strong', '', e.label), el('span', 'play', e.play), el('span', 'no', e.no));
       if (e.half) b.append(el('span', 'half', e.half));
       if (e.zero) b.append(el('span', 'zero', e.zero));
-      b.onclick = () => { prefs.exercise = e.id; save('walker-prefs', prefs); renderPrefs(); labelBars(); history.back(); };
+      b.onclick = () => { prefs.exercise = e.id; save('walker-prefs', prefs); renderPrefs(); buildBars(); $('score').hidden = true; say(''); history.back(); };
       list.append(b);
     });
     history.pushState({ picker: 1 }, '');
