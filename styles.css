@@ -80,7 +80,14 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 #status.bad { color: #ff8a8a; }
 #status.warn { color: var(--warn); }
 #status.big { font-size: 32px; font-weight: 700; }
+#score { margin-top: auto; display: flex; align-items: center; gap: 12px; }
+#score-text { font-size: 24px; font-weight: 650; white-space: nowrap; }
+#score.pass #score-text { color: #6fdc92; }
+.scorebar { position: relative; flex: 1; height: 10px; border-radius: 5px; background: var(--panel); overflow: hidden; }
+#score-fill { display: block; height: 100%; width: 0; background: var(--good); transition: width 0.25s; }
+.scorebar b { position: absolute; top: 0; bottom: 0; left: 87.5%; width: 2px; background: var(--text); opacity: 0.6; } /* the pass mark, 14 of 16 */
 .actions { display: flex; gap: 8px; margin-top: auto; }
+#score:not([hidden]) + .actions { margin-top: 0; }
 .actions button { height: 56px; }
 #show-notes { flex: none; height: 44px; padding: 0 10px; font-size: 13px; }
 #undo { flex: none; width: 76px; font-size: 24px; }

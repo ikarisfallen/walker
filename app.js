@@ -109,6 +109,7 @@
     $('home').hidden = true; $('chord').hidden = false; $('back').hidden = false; $('show-notes').hidden = false;
     buildBars();
     say('');
+    $('score').hidden = true;
     renderPrefs();
   }
 
@@ -136,6 +137,14 @@
     $('go').textContent = run ? 'Stop' : 'Start';
     $('go').classList.toggle('stop', !!run);
     $('undo').hidden = !run || run.rt;
+  }
+
+  // The running score at the bottom: points so far out of 16, and a bar that fills toward the pass mark.
+  function score(points) {
+    $('score').hidden = false;
+    $('score-text').textContent = points + ' / ' + BARS;
+    $('score-fill').style.width = (points / BARS) * 100 + '%';
+    $('score').classList.toggle('pass', points >= PASS);
   }
 
   function say(text, cls) { const s = $('status'); s.textContent = text; s.className = cls || ''; }
@@ -242,6 +251,7 @@
     const points = bar.points = why || bar.flawed || bar.slips ? 0 : soft || bar.notes.some((n) => n.state === 'rep') ? 0.5 : 1;
     barEls[b].classList.add(points === 1 ? 'good' : points ? 'part' : 'bad');
     run.good += points;
+    score(run.good);
     say(why || soft ? 'Bar ' + (b + 1) + ': ' + (why || soft) : '', why ? 'bad' : 'warn');
     run.judged = b + 1;
     if (run.judged === BARS) finish();
@@ -304,6 +314,7 @@
     }
     prev.notes[run.pos & 3] = null;
     show(run.pos); say('');
+    score(run.good);
     markNow(run.pos);
   }
 
@@ -320,6 +331,7 @@
       if (rt && prefs.backing === 'drums') { try { loop = await drumLoop(tempo); } catch (e) { /* falls back to the metronome */ } }
       buildBars();
       run = { rt, ex: exercise(), stage: rt ? prefs.tempo : 's', pos: 0, good: 0, judged: 0, bars: Array.from({ length: BARS }, () => ({ notes: [null, null, null, null], order: null })) };
+      score(0);
       if (rt) {
         if (latency === null) latency = (c.outputLatency || 0.04) + 0.02;
         const spb = 60 / tempo, t0 = c.currentTime + 0.3, first = t0 + 4 * spb, end = first + BARS * 4 * spb;
