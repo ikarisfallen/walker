@@ -116,7 +116,9 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 .tg-cell i.on { background: var(--good); }
 .tg-cell.full i.on { background: #6fdc92; }
 .actions button { height: 56px; }
-#show-notes { flex: none; height: 44px; padding: 0 10px; font-size: 13px; }
+#show-notes { flex: none; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: var(--dim); }
+#show-notes[hidden] { display: none; }
+#show-notes svg { width: 22px; height: 22px; }
 #undo { flex: none; width: 76px; font-size: 24px; }
 #show-notes.on { border-color: var(--accent); color: #8fb0ff; background: #1b2740; }
 #go { flex: 1; background: var(--accent); border-color: var(--accent); color: #fff; font-size: 18px; font-weight: 650; }
