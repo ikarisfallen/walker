@@ -14,9 +14,9 @@
   ];
   const BARS = 16;
   const CELL = 4;       // grid scoring: how many marks one square (a chord tone on a beat) holds
-  // first = the chord tone every bar must start on (0 root, 1 third, 2 fifth), or null for any.
-  // noRepeat = an order can't come back within this many bars (0 = no such rule). With the first note fixed there
-  // are fewer orders, so those exercises look back two bars, not four.
+  // first = the chord tone every bar must start on (0 root, 1 third, 2 fifth), or null for any. (No exercise sets
+  // one at the moment.)
+  // noRepeat = an order can't come back within this many bars (0 = no such rule).
   // tones = how many of the chord's notes are used: 4 (1 3 5 7) or 3 (the triad, one note played twice).
   // grid = scored by the tone-by-beat grid, not bar by bar. play / no / half / zero = what the exercise picker says.
   const HALF3 = 'Half credit (orange): a recent order played again with a note moved an octave.';
@@ -29,14 +29,6 @@
     { id: 'triad', label: 'Triads', tones: 3, first: null, noRepeat: 4,
       play: 'Play only the 1 3 5. Every bar has all three, one of them twice (1 5 3 5, 3 1 5 1, 5 3 1 3 ...).',
       no: 'Not allowed: the 7th, a note three times, two notes twice, or the same order as any of the last 4 bars. ' + TWICE,
-      half: HALF3 },
-    { id: 'triad3', label: 'Triads, starting on 3rd', tones: 3, first: 1, noRepeat: 2,
-      play: 'Play only the 1 3 5. Every bar starts on the 3rd and has all three notes, one of them twice (3 1 5 1, 3 5 1 5, 3 5 3 1 ...).',
-      no: 'Not allowed: the 7th, starting on any other note, a note three times, two notes twice, or the same order as either of the last 2 bars. ' + TWICE,
-      half: HALF3 },
-    { id: 'triad5', label: 'Triads, starting on 5th', tones: 3, first: 2, noRepeat: 2,
-      play: 'Play only the 1 3 5. Every bar starts on the 5th and has all three notes, one of them twice (5 1 3 1, 5 3 1 3, 5 3 5 1 ...).',
-      no: 'Not allowed: the 7th, starting on any other note, a note three times, two notes twice, or the same order as either of the last 2 bars. ' + TWICE,
       half: HALF3 },
   ];
   const LOW = 29, HIGH = 69; // notes taken: F1 to A4
