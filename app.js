@@ -15,11 +15,10 @@
   const BARS = 16;
   const CELL = 4;       // grid scoring: how many marks one square (a chord tone on a beat) holds
   // first = the chord tone every bar must start on (0 root, 1 third, 2 fifth), or null for any.
-  // noRepeat = an order can't come back within this many bars. With the first note fixed there are only six orders
-  // (before octaves), so those exercises look back two bars, not four.
-  // tones = how many of the chord's notes are used: 4 (1 3 5 7, each once) or 3 (the triad, one note played twice).
-  // play / no / half = what the exercise picker says about it.
-  const HALF = 'Half credit (orange): a note repeated in another octave, or a recent order played again with a note moved an octave.';
+  // noRepeat = an order can't come back within this many bars (0 = no such rule). With the first note fixed there
+  // are fewer orders, so those exercises look back two bars, not four.
+  // tones = how many of the chord's notes are used: 4 (1 3 5 7) or 3 (the triad, one note played twice).
+  // grid = scored by the tone-by-beat grid, not bar by bar. play / no / half / zero = what the exercise picker says.
   const HALF3 = 'Half credit (orange): a recent order played again with a note moved an octave.';
   const TWICE = 'The same pitch twice in a row is not heard (it is taken for the string ringing), so put a note between the pair or play one of them in another octave.';
   const EXERCISES = [
@@ -27,14 +26,6 @@
       play: 'Play the 1 3 5 7 of the chord. The grid at the bottom has a square for each chord tone on each beat. Every chord tone you play adds a mark to its square, and a square holds 4. Fill all 64: each chord tone on each beat, four times.',
       no: 'Not allowed: straight up (1 3 5 7, each note higher than the last). Notes outside the chord score nothing.',
       zero: 'No point (grey): a chord tone on a beat whose square is already full.' },
-    { id: 'tones3', label: 'Chord tones, starting on 3rd', tones: 4, first: 1, noRepeat: 2,
-      play: 'Play the 1 3 5 7 of the chord. Every bar starts on the 3rd; the other three notes go in any order.',
-      no: 'Not allowed: starting on any other note, or the same order as either of the last 2 bars.',
-      half: HALF },
-    { id: 'tones5', label: 'Chord tones, starting on 5th', tones: 4, first: 2, noRepeat: 2,
-      play: 'Play the 1 3 5 7 of the chord. Every bar starts on the 5th; the other three notes go in any order.',
-      no: 'Not allowed: starting on any other note, or the same order as either of the last 2 bars.',
-      half: HALF },
     { id: 'triad', label: 'Triads', tones: 3, first: null, noRepeat: 4,
       play: 'Play only the 1 3 5. Every bar has all three, one of them twice (1 5 3 5, 3 1 5 1, 5 3 1 3 ...).',
       no: 'Not allowed: the 7th, a note three times, two notes twice, straight up from the root (1 3 5 1 rising), or the same order as any of the last 4 bars. ' + TWICE,
@@ -61,7 +52,7 @@
   const exercise = () => EXERCISES.find((e) => e.id === prefs.exercise) || EXERCISES[0];
   // Each exercise keeps its own progress for a chord. (Chord tones has the bare chord key, as it always had.)
   // (Chord tones is 'g:' since it went to grid scoring; its old bar scores sit under the bare chord key, unused.)
-  const pkey = (chord) => (prefs.exercise === 'tones' ? 'g' : prefs.exercise) + ':' + chord;
+  const pkey = (chord) => (exercise().id === 'tones' ? 'g' : exercise().id) + ':' + chord;
   const maxOf = (ex) => ex.max || BARS, passOf = (ex) => ex.pass || 14; // bar-scored exercises: 14 of 16 bars
   let latency = load('walker-latency', null);   // seconds from a scheduled beat to that beat's note arriving at the input
 
