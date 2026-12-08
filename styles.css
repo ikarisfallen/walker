@@ -49,7 +49,7 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 .pick { display: flex; flex-direction: column; gap: 5px; padding: 12px; text-align: left; flex: none; }
 .pick strong { font-size: 17px; }
 .pick span { font-size: 13px; line-height: 1.35; color: var(--dim); }
-.pick .play { color: #6fdc92; }
+.pick .play { color: var(--text); }
 .demo { display: flex; gap: 6px; }
 .demo-bar { display: flex; border: 1px solid var(--line); border-radius: 8px; padding: 4px 0; background: var(--bg); }
 .demo-note { flex: 1; display: flex; flex-direction: column; align-items: center; line-height: 1.2; }
