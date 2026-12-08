@@ -74,7 +74,7 @@
 
   function renderHome() {
     const g = $('grid');
-    $('home-ex').textContent = exercise().label;
+    $('home-ex-name').textContent = exercise().label;
     $('pass-hint').textContent = 'A pass is ' + passOf(exercise()) + ' of ' + maxOf(exercise()) + (marks(exercise()) ? ' marks.' : ' bars.');
     g.textContent = '';
     g.append(el('div'));
@@ -688,14 +688,14 @@
     return box;
   }
   // The exercise picker: a full screen of exercises, each with what it asks for and what it does not allow.
-  $('exercise').onclick = () => {
+  $('exercise').onclick = $('home-ex').onclick = () => {
     const list = $('picker-list');
     list.textContent = '';
     EXERCISES.forEach((e) => {
       const b = el('button', 'pick' + (e.id === exercise().id ? ' on' : ''));
       b.append(el('strong', '', e.label), el('span', 'play', e.play));
       if (e.demo) b.append(el('span', '', 'Example in C△7:'), demo(e.demo));
-      b.onclick = () => { prefs.exercise = e.id; save('walker-prefs', prefs); renderPrefs(); buildBars(); $('score').hidden = true; say(''); history.back(); };
+      b.onclick = () => { prefs.exercise = e.id; save('walker-prefs', prefs); if (cur) { renderPrefs(); buildBars(); $('score').hidden = true; say(''); } renderHome(); history.back(); };
       list.append(b);
     });
     history.pushState({ picker: 1 }, '');

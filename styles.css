@@ -37,10 +37,10 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 .legend .cell { width: 26px; height: 14px; border-radius: 4px; }
 .hint { margin: 0; font-size: 13px; color: var(--dim); }
 
-#home-ex { margin: 0; font-size: 14px; color: var(--dim); }
+
 
 /* Chord screen */
-#exercise { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: none; height: 44px; padding: 0 12px; text-align: left; }
+#exercise, #home-ex { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: none; height: 44px; padding: 0 12px; text-align: left; }
 #picker { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; background: var(--bg); max-width: 480px; margin: 0 auto; padding: env(safe-area-inset-top) 8px env(safe-area-inset-bottom); }
 .picker-head { display: flex; align-items: center; height: 56px; flex: none; }
 .picker-head h2 { flex: 1; margin: 0; font-size: 24px; font-weight: 650; }
