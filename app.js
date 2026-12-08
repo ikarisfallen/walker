@@ -267,6 +267,7 @@
     if (!cls && !name && cur && ex.join) {
       const slot = i & 3, st = startOf(i >> 2);
       if (slot === 0 || (ex.climb && slot < 3)) s.append(el('span', 'ghost', cur.degs[(st + slot) % 4]));
+      if (ex.beat3 && slot === 2) s.append(el('span', 'ghost', 'ct')); // any chord tone but the one on beat 1
       if (slot === 3) s.append(el('span', 'ghost', '½'));
     }
   }
