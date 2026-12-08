@@ -38,6 +38,9 @@
     { id: 'called', demo: 'C2:1 D2:any F2:any E♭2:½ | E2:3 G2:any A2:any B♭2:½ | B2:7', label: 'Called tones', tones: 4, first: null, noRepeat: 0, join: true, called: true, max: 16, pass: 14,
       play: 'The app calls the notes. Beat 1 of every bar is a chord tone the app picks, in a new random order each run, and you have to find it. Each note stays hidden ("?") until you are in the bar before it. Beats 2 and 3 are free: play anything. Beat 4 is an approach note, a half step above or below the called note of the next bar, and then you land on that very note. The last bar leads back to the 1. Every called note you land on from its approach note adds a mark. In stepped mode it only counts if you find the called note on the first try.' },
   ];
+  // The quiz: 16 boxes, each one chord (from the chords opened so far) and one of its notes to play. It runs on the
+  // same bars as the exercises, using only beat 1 of each: in real time a box is a bar and its note goes on beat 1.
+  const QUIZ = { id: 'quiz', label: 'Quiz', tones: 4, first: null, noRepeat: 0, quiz: true, max: 16, pass: 14 };
   const LOW = 29, HIGH = 69; // notes taken: F1 to A4
   const STAGES = ['s', '80', '100', '120', '160']; // stepped, then each tempo
   // The drum loops are four bars of 4/4 each. There is no 160 loop, so 160 plays the 180 one slowed down.
@@ -48,7 +51,7 @@
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage full or off */ } };
   const progress = load('walker-progress', {}); // { '0-maj7': { s: 16, 80: 12 } } = best bars per stage
   const prefs = Object.assign({ exercise: 'tones', mode: 'step', backing: 'click', tempo: '80' }, load('walker-prefs', {}));
-  const exercise = () => EXERCISES.find((e) => e.id === prefs.exercise) || EXERCISES[0];
+  const exercise = () => (cur && cur.quiz ? QUIZ : EXERCISES.find((e) => e.id === prefs.exercise) || EXERCISES[0]);
   // Each exercise keeps its own progress for a chord. (Chord tones has the bare chord key, as it always had.)
   // (Chord tones is 'g:' since it went to grid scoring; its old bar scores sit under the bare chord key, unused.)
   const pkey = (chord) => pre(exercise().id) + ':' + chord;
@@ -87,6 +90,7 @@
   }
   function renderKnow() {
     if (!cur) return;
+    if (cur.quiz) { $('know').textContent = 'Play the note each box asks for. The next box shows when you reach the one before it. In real time each box is a bar: play its note on beat 1. A wrong first try scores nothing.'; return; }
     $('know').textContent = known(cur.key) ? '★ You know this chord.'
       : 'To know this chord, pass each at 100 or faster on two different days: ' + GATES.map((g) => g.label + ' ' + gateDays(g, cur.key) + '/' + NEED).join(' · ');
   }
@@ -140,11 +144,11 @@
   let cur = null;  // the chord on screen
   let run = null;  // the exercise in progress
 
+  const chordOf = (root, type) => ({ key: root + '-' + type.id, name: ROOTS[root] + type.label, pcs: type.iv.map((iv) => (root + iv) % 12), names: spell(root, type), degs: type.deg });
   function openChord(root, type) {
-    const pcs = type.iv.map((iv) => (root + iv) % 12);
-    cur = { key: root + '-' + type.id, name: ROOTS[root] + type.label, pcs, names: spell(root, type), degs: type.deg };
+    cur = type ? chordOf(root, type) : { quiz: true, key: 'quiz', name: 'Quiz' };
     $('title').textContent = cur.name;
-    $('home').hidden = true; $('chord').hidden = false; $('back').hidden = false; $('show-notes').hidden = false;
+    $('home').hidden = true; $('chord').hidden = false; $('back').hidden = false; $('show-notes').hidden = !!cur.quiz;
     buildBars();
     say('');
     $('score').hidden = true;
@@ -171,11 +175,11 @@
         b.textContent = b.dataset.label + (stage && cur && passed(pkey(cur.key), stage) ? ' ✓' : '');
       });
     });
-    $('exercise-name').textContent = exercise().label; $('exercise').disabled = !!run;
+    $('exercise-name').textContent = exercise().label; $('exercise').disabled = !!run; $('exercise').hidden = !!(cur && cur.quiz);
     $('rt-opts').hidden = prefs.mode !== 'rt';
     $('go').textContent = run ? 'Stop' : 'Start';
     $('go').classList.toggle('stop', !!run);
-    $('undo').hidden = !run || run.rt;
+    $('undo').hidden = !run || run.rt || !!run.ex.quiz;
   }
 
   // The running score at the bottom: points so far out of 16, and a bar that fills toward the pass mark.
@@ -287,10 +291,23 @@
       calls.unshift(0);
     } while (calls.some((c, i) => c === calls[i + 1]) || calls[15] === 0);
   }
+  // The quiz questions: for each box a chord that is open and one of its four notes, never the same question twice running.
+  let qs = [];
+  function newQuiz() {
+    const open = [];
+    ROOTS.forEach((_, r) => TYPES.forEach((type, t) => { if (isOpen(r, t)) open.push(chordOf(r, type)); }));
+    qs = [];
+    while (qs.length < BARS) {
+      const chord = open[Math.floor(Math.random() * open.length)], k = Math.floor(Math.random() * 4), p = qs[qs.length - 1];
+      if (!p || p.chord.key !== chord.key || p.k !== k) qs.push({ chord, k });
+    }
+  }
   function buildBars() {
     const box = $('bars');
     box.textContent = ''; slots = []; barEls = []; labels = [];
     newCalls(); seen = 0;
+    box.classList.toggle('quiz', !!cur.quiz);
+    if (cur.quiz) newQuiz();
     for (let b = 0; b < BARS; b++) {
       const bar = el('div', 'bar');
       for (let i = 0; i < 4; i++) { const s = el('div', 'slot'); slots.push(s); bar.append(s); }
@@ -307,11 +324,13 @@
   }
   let nowSlot = -1;
   function markNow(i) {
+    const ex = run ? run.ex : exercise();
+    if (ex.quiz && i >= 0) i -= i & 3; // the quiz has one note a box
     if (i === nowSlot) return;
     if (slots[nowSlot]) slots[nowSlot].classList.remove('now');
     if (slots[i]) slots[i].classList.add('now');
     nowSlot = i;
-    if (i >= 0 && (run ? run.ex : exercise()).called) {
+    if (i >= 0 && (ex.called || ex.quiz)) {
       while (seen < Math.min((i >> 2) + 1, BARS - 1)) { seen++; if (!run || !run.bars[seen].notes[0]) show(seen * 4); }
     }
     labelBars();
@@ -319,6 +338,7 @@
   // Above each bar: its chord. With Show notes on, the bar being played shows the chord's notes there.
   function labelBars() {
     if (!cur) return;
+    if (cur.quiz) { labels.forEach((l, b) => { l.textContent = b > seen ? '' : qs[b].chord.name + (slots[b * 4].querySelector('.ghost') ? '' : ' · ' + qs[b].chord.degs[qs[b].k]); l.classList.remove('notes'); }); return; }
     const active = nowSlot >= 0 ? nowSlot >> 2 : 0;
     labels.forEach((l, b) => {
       const notes = showNotes && b === active;
@@ -339,6 +359,7 @@
     if (octave !== undefined) s.append(el('small', '', String(octave)));
     // Approach notes and its relatives: an empty slot says what goes there (the degree, or the half step on beat 4).
     const ex = run ? run.ex : exercise();
+    if (ex.quiz) { if (!cls && !name && !(i & 3)) s.append(el('span', 'ghost', (i >> 2) > seen ? '?' : qs[i >> 2].chord.degs[qs[i >> 2].k])); return; }
     if (!cls && !name && cur && ex.join) {
       const slot = i & 3, st = startOf(i >> 2);
       const arp = ex.two && !((i >> 2) & 1), exit = ex.two && !arp; // Arpeggio, then exit: which of the two bars this is
@@ -393,7 +414,27 @@
 
   // A note heard for slot i (0..63). It is 'ok' (a chord tone not yet played this bar), 'rep' (a chord tone already
   // played this bar, in another octave: allowed, but not ideal) or 'no' (not in the chord, or the very same note again).
+  // The quiz: the note has to be the one the box asks for (in any octave). Stepped: found after a wrong try, it
+  // is shown but scores nothing.
+  function placeQuiz(i, midi) {
+    const b = i >> 2, bar = run.bars[b], q = qs[b], pc = midi % 12, k = q.chord.pcs.indexOf(pc);
+    const state = k !== q.k ? 'no' : bar.missed ? 'over' : 'ok', name = k >= 0 ? q.chord.names[k] : ROOTS[pc];
+    bar.notes[0] = { pc, midi, k, state };
+    show(i, state, name, Math.floor(midi / 12) - 1 + (name[0] === 'C' && pc === 11 ? 1 : 0));
+  }
+  function judgeQuiz(b) {
+    const n = run.bars[b].notes[0], q = qs[b], point = n && n.state === 'ok' ? 1 : 0;
+    if (!n) show(b * 4, 'no', '–');
+    barEls[b].classList.add(point ? 'good' : 'bad');
+    run.good += point;
+    score(run.good);
+    say(point ? '' : 'Box ' + (b + 1) + ': the ' + q.chord.degs[q.k] + ' of ' + q.chord.name + ' is ' + q.chord.names[q.k] + '.', 'bad');
+    run.judged = b + 1;
+    if (run.judged === BARS) finish();
+  }
+
   function place(i, midi) {
+    if (run.ex.quiz) return placeQuiz(i, midi);
     if (run.ex.join) return placeJoin(i, midi);
     const bar = run.bars[i >> 2], pc = midi % 12, k = cur.pcs.indexOf(pc);
     const ex = run.ex, offStart = (i & 3) === 0 && ex.first !== null && k !== ex.first; // the bar has to start on the exercise's tone
@@ -429,6 +470,7 @@
   // The bar is over: was it four chord tones, in an order that is allowed? A full point for all four tones, half a
   // point when one of them was played twice (in two octaves) or the order is a recent one moved by an octave, nothing otherwise.
   function judge(b) {
+    if (run.ex.quiz) return judgeQuiz(b);
     const bar = run.bars[b];
     let why = '', soft = '';
     bar.notes.forEach((n, i) => { if (!n) show(b * 4 + i, 'no', '–'); });
@@ -479,6 +521,7 @@
       run.last = midi; run.lastAt = note.t; run.sameOkAfter = 0;
       place(run.pos, midi);
       if (bar.notes[slot].state === 'no') { bar.notes[slot] = null; bar.slips = (bar.slips || 0) + 1; if (!slot) bar.missed = true; return; } // stays red until a right note comes
+      if (run.ex.quiz) { run.pos += 4; judge(b); if (run) markNow(run.pos); return; }
       run.pos++;
       if (slot === 3) {
         const ban = banned(b);
@@ -498,6 +541,7 @@
     // Real time: the note belongs to the beat nearest to when it was played. How late notes arrive (the sound
     // getting out, then back in through USB) is learned from the notes themselves and remembered.
     const at = note.t - latency, i = Math.round((at - run.start) / run.spb);
+    if (run.ex.quiz && (i & 3)) return; // only beat 1 of a box is an answer
     if (i < 0 || i >= BARS * 4 || i < run.judged * 4 || run.bars[i >> 2].notes[i & 3] || sameAgain(i & 3)) return;
     run.last = midi; run.lastAt = note.t;
     latency = Math.max(0, Math.min(0.4, latency + 0.15 * (at - (run.start + i * run.spb))));
@@ -563,7 +607,7 @@
     if (beat < 0) say(String(Math.max(1, beat + 5)), 'big');
     else if ($('status').className === 'big') say('');
     markNow(beat < BARS * 4 ? beat : -1);
-    while (run && run.judged < BARS && c.currentTime - latency > run.start + (run.judged + 1) * 4 * run.spb + 0.4) judge(run.judged);
+    while (run && run.judged < BARS && c.currentTime - latency > run.start + (run.ex.quiz ? run.judged * 4 + 0.5 : (run.judged + 1) * 4) * run.spb + (run.ex.quiz ? 0.25 : 0.4)) judge(run.judged);
     if (run) requestAnimationFrame(tick);
   }
 
@@ -583,13 +627,13 @@
     p[r.stage] = Math.max(p[r.stage] || 0, r.good);
     save('walker-progress', progress);
     const pass = passOf(r.ex);
-    if (r.good >= pass && FAST.includes(String(r.stage))) {
+    if (!cur.quiz && r.good >= pass && FAST.includes(String(r.stage))) {
       const d = days[key] = days[key] || [], was = known(cur.key);
       if (!d.includes(today())) { d.push(today()); save('walker-days', days); }
       if (!was && known(cur.key)) toast('★ You know ' + cur.name + '. New chords are open.');
     }
     renderKnow();
-    say(r.good + ' of ' + maxOf(r.ex) + (marks(r.ex) ? ' marks' : ' bars') + (r.good >= pass ? '. Passed ✓' : '. ' + pass + ' to pass.'), r.good >= pass ? '' : 'bad');
+    say(r.good + ' of ' + maxOf(r.ex) + (r.ex.quiz ? ' notes' : marks(r.ex) ? ' marks' : ' bars') + (r.good >= pass ? '. Passed ✓' : '. ' + pass + ' to pass.'), r.good >= pass ? '' : 'bad');
     renderPrefs();
   }
 
@@ -717,6 +761,7 @@
 
   $('input').onclick = connect;
   $('back').onclick = () => history.back();
+  $('quiz').onclick = () => { history.pushState({ chord: 1 }, ''); openChord(); };
   window.addEventListener('popstate', () => { if (!$('picker').hidden) $('picker').hidden = true; else if (cur) closeChord(); });
   $('go').onclick = () => (run ? stop() : start());
   $('undo').onclick = backspace;

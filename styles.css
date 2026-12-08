@@ -44,6 +44,15 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 
 
 /* Chord screen */
+.home-top { display: flex; gap: 8px; flex: none; }
+.home-top #home-ex { flex: 1; min-width: 0; }
+#quiz { flex: none; display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px; font-weight: 600; }
+#quiz svg { width: 20px; height: 20px; color: #8fb0ff; }
+#exercise[hidden] { display: none; }
+#bars.quiz .bar { grid-template-columns: 1fr; }
+#bars.quiz .slot:not(:first-child) { display: none; }
+#bars.quiz .slot { font-size: 18px; }
+#bars.quiz .barname { color: var(--text); font-size: 15px; height: 20px; }
 #exercise, #home-ex { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: none; height: 44px; padding: 0 12px; text-align: left; }
 #picker { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; background: var(--bg); max-width: 480px; margin: 0 auto; padding: env(safe-area-inset-top) 8px env(safe-area-inset-bottom); }
 .picker-head { display: flex; align-items: center; height: 56px; flex: none; }
