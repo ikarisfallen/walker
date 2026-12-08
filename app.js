@@ -389,7 +389,8 @@
     // not the same attack read twice), and the listener only reports a note again when its level more than doubles,
     // not when it merely rings on. After a bar is cleared, that first note also has to wait until the ring from the
     // last one has had time to be heard and thrown away.
-    const sameAgain = (slot) => midi === run.last && !(slot === 0 && note.t > (run.sameOkAfter || 0) && note.t - run.lastAt > 0.25);
+    // In the approach exercises beat 4 may repeat beat 3 on the same terms (5 7 1, then that 1 again to land on the 7).
+    const sameAgain = (slot) => midi === run.last && !((slot === 0 || (slot === 3 && run.ex.join)) && note.t > (run.sameOkAfter || 0) && note.t - run.lastAt > 0.25);
     if (!run.rt) {
       const b = run.pos >> 2, bar = run.bars[b], slot = run.pos & 3;
       if (sameAgain(slot)) return;
