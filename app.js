@@ -20,17 +20,15 @@
   // tones = how many of the chord's notes are used: 4 (1 3 5 7) or 3 (the triad, one note played twice).
   // join = the Approach notes exercise, scored by landings (see placeJoin).
   // grid = scored by the tone-by-beat grid, not bar by bar. play / no / half / zero = what the exercise picker says.
-  const HALF3 = 'Half credit (orange): a recent order played again with a note moved an octave.';
-  const TWICE = 'The same pitch twice in a row is not heard (it is taken for the string ringing), so put a note between the pair or play one of them in another octave.';
   const EXERCISES = [
     { id: 'tones', label: 'Chord tones', tones: 4, first: null, noRepeat: 0, grid: true, max: 64, pass: 56,
       play: 'Play the 1 3 5 7 of the chord. The grid at the bottom has a square for each chord tone on each beat. Every chord tone you play adds a mark to its square, and a square holds 4. Fill all 64: each chord tone on each beat, four times.',
       no: 'Not allowed: notes outside the chord. They score nothing. Any order of chord tones is fine, 1 3 5 7 included.',
       zero: 'No point (grey): a chord tone on a beat whose square is already full.' },
-    { id: 'triad', label: 'Triads', tones: 3, first: null, noRepeat: 4,
-      play: 'Play only the 1 3 5. Every bar has all three, one of them twice (1 5 3 5, 3 1 5 1, 5 3 1 3 ...).',
-      no: 'Not allowed: the 7th, a note three times, two notes twice, or the same order as any of the last 4 bars. ' + TWICE,
-      half: HALF3 },
+    { id: 'triad', label: 'Triads', tones: 3, first: null, noRepeat: 0, grid: true, cell: 5, max: 60, pass: 52,
+      play: 'Play only the 1 3 5 of the chord. The grid at the bottom has a square for each of the three notes on each beat. Every one you play adds a mark to its square, and a square holds 5. Fill all 60: each note on each beat, five times.',
+      no: 'Not allowed: the 7th and notes outside the chord. They score nothing. Any order of the 1 3 5 is fine.',
+      zero: 'No point (grey): a note on a beat whose square is already full. (16 bars is one note more per beat than the grid holds, so at least four notes end up grey.)' },
     { id: 'approach', label: 'Approach notes', tones: 4, first: null, noRepeat: 0, join: true, max: 16, pass: 14,
       play: 'In each line of four bars, the bars start on the 1, the 3, the 5, then the 7. Beats 2 and 3 are free: play anything. Beat 4 is an approach note, a half step above or below the note that starts the next bar, and then you land on that very note. Every landing adds a mark. Fill the grid: land on each of the four notes from below and from above.',
       no: 'Not allowed: starting a bar on another note, a beat 4 that is not a half step from the next bar\'s first note, or landing in a different octave from the approach note.',
@@ -57,7 +55,8 @@
   const exercise = () => EXERCISES.find((e) => e.id === prefs.exercise) || EXERCISES[0];
   // Each exercise keeps its own progress for a chord. (Chord tones has the bare chord key, as it always had.)
   // (Chord tones is 'g:' since it went to grid scoring; its old bar scores sit under the bare chord key, unused.)
-  const pkey = (chord) => (exercise().id === 'tones' ? 'g' : exercise().id) + ':' + chord;
+  const pkey = (chord) => ({ tones: 'g', triad: 'g3' }[exercise().id] || exercise().id) + ':' + chord;
+  const cellOf = (ex) => ex.cell || CELL;
   const marks = (ex) => !!(ex.grid || ex.join); // scored by marks in a grid drawn at the bottom, not by bars
   const maxOf = (ex) => ex.max || BARS, passOf = (ex) => ex.pass || 14; // bar-scored exercises: 14 of 16 bars
   let latency = load('walker-latency', null);   // seconds from a scheduled beat to that beat's note arriving at the input
@@ -208,7 +207,8 @@
     box.textContent = '';
     box.append(el('span'));
     for (let j = 1; j <= 4; j++) box.append(el('span', 'tg-head', String(j)));
-    g.forEach((row, k) => {
+    const CELL = cellOf(run.ex);
+    g.slice(0, run.ex.tones).forEach((row, k) => {
       box.append(el('span', 'tg-name', cur.degs[k])); // the degree, not the note: the grid must not give the chord away
       row.forEach((v) => {
         const n = Math.min(v, CELL), cell = el('span', 'tg-cell' + (n === CELL ? ' full' : ''));
@@ -326,7 +326,7 @@
     const count = (p) => bar.notes.filter((n) => n && n.pc === p).length;
     let state;
     if (k < 0 || k >= ex.tones || offStart) state = 'no';
-    else if (ex.grid) state = counts()[k][i & 3] >= CELL ? 'over' : 'ok'; // 'over': its square is already full
+    else if (ex.grid) state = counts()[k][i & 3] >= cellOf(ex) ? 'over' : 'ok'; // 'over': its square is already full
     else if (!count(pc)) state = 'ok';
     // Triads: one note is played twice, in any octave. A third time, or a second pair, is wrong.
     else if (ex.tones === 3) state = count(pc) === 1 && !bar.notes.some((n) => n && count(n.pc) > 1) ? 'ok' : 'no';
