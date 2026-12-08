@@ -1,0 +1,63 @@
+:root {
+  --bg: #0f141a; --panel: #1a222c; --line: #2a3648; --text: #e8edf3; --dim: #8b98a8;
+  --accent: #5b86f7; --good: #2f9e55; --bad: #d64545;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 16px/1.3 system-ui, sans-serif; }
+body { max-width: 480px; margin: 0 auto; padding: env(safe-area-inset-top) 8px env(safe-area-inset-bottom); display: flex; flex-direction: column; overscroll-behavior: none; }
+button { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 0; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+button:disabled { opacity: 0.45; }
+[hidden] { display: none !important; }
+
+header { display: flex; align-items: center; gap: 8px; height: 56px; flex: none; }
+h1 { flex: 1; margin: 0; font-size: 24px; font-weight: 650; white-space: nowrap; }
+#back { width: 44px; height: 44px; font-size: 30px; line-height: 1; }
+#input { display: flex; flex-direction: column; gap: 5px; align-items: stretch; width: 132px; height: 44px; padding: 5px 10px; justify-content: center; }
+#input-label { font-size: 12px; color: var(--dim); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#input.on #input-label { color: var(--text); }
+.meter { height: 8px; border-radius: 4px; background: #0a0e13; overflow: hidden; }
+#level { display: block; height: 100%; width: 0; background: var(--good); }
+
+main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0 12px; min-height: 0; }
+
+/* Start screen: chords across, notes down. */
+#grid { display: grid; grid-template-columns: 34px repeat(5, 1fr); gap: 4px; }
+.colhead, .rowhead { display: flex; align-items: center; justify-content: center; font-size: 15px; color: var(--text); }
+.colhead { height: 24px; }
+.cell { position: relative; height: 48px; min-width: 0; border-radius: 8px; border: 0; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
+.cell.dot::before { content: ''; position: absolute; top: 50%; left: 9px; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: #fff; }
+.cell.new { background: #1c2530; }
+.cell.lv0 { background: #6b2a2a; }
+.cell.lv1 { background: #8a4b1f; }
+.cell.lv2 { background: #86731c; }
+.cell.lv3 { background: #5d7f1f; }
+.cell.lv4 { background: #2f8a3a; }
+.cell.lv5 { background: #19b06f; }
+.legend { display: flex; gap: 3px; }
+.legend .cell { width: 26px; height: 14px; border-radius: 4px; }
+.hint { margin: 0; font-size: 13px; color: var(--dim); }
+
+/* Chord screen */
+.seg { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg button { flex: 1; height: 44px; border: 0; border-radius: 0; background: transparent; color: var(--dim); }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--accent); color: #fff; font-weight: 600; }
+#rt-opts { display: flex; flex-direction: column; gap: 12px; }
+
+#bars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.bar { display: grid; grid-template-columns: repeat(4, 1fr); height: 52px; border: 2px solid var(--line); border-radius: 8px; background: var(--panel); }
+.bar.good { border-color: var(--good); }
+.bar.bad { border-color: var(--bad); }
+.slot { display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; min-width: 0; border-radius: 5px; }
+.slot.ok { color: #6fdc92; }
+.slot.no { color: #fff; background: var(--bad); }
+.slot.now { box-shadow: inset 0 -3px 0 var(--accent); }
+
+#status { margin: 0; min-height: 44px; font-size: 15px; text-align: center; display: flex; align-items: center; justify-content: center; }
+#status.bad { color: #ff8a8a; }
+#status.big { font-size: 32px; font-weight: 700; }
+.actions { display: flex; gap: 8px; margin-top: auto; }
+.actions button { height: 56px; }
+#show-notes { flex: 1; font-size: 15px; }
+#go { flex: 1.4; background: var(--accent); border-color: var(--accent); color: #fff; font-size: 18px; font-weight: 650; }
+#go.stop { background: var(--panel); border-color: var(--line); }
