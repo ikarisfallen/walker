@@ -25,7 +25,7 @@
   const EXERCISES = [
     { id: 'tones', label: 'Chord tones', tones: 4, first: null, noRepeat: 4,
       play: 'Play the 1 3 5 7 of the chord, in a different order every bar.',
-      no: 'Not allowed: straight up (1 3 5 7, each note higher than the last) or straight down (7 5 3 1, each lower), or the same order as any of the last 4 bars.',
+      no: 'Not allowed: straight up (1 3 5 7, each note higher than the last), or the same order as any of the last 4 bars. Straight down (7 5 3 1) is fine.',
       half: HALF },
     { id: 'tones3', label: 'Chord tones, starting on 3rd', tones: 4, first: 1, noRepeat: 2,
       play: 'Play the 1 3 5 7 of the chord. Every bar starts on the 3rd; the other three notes go in any order.',
@@ -37,7 +37,7 @@
       half: HALF },
     { id: 'triad', label: 'Triads', tones: 3, first: null, noRepeat: 4,
       play: 'Play only the 1 3 5. Every bar has all three, one of them twice (1 5 3 5, 3 1 5 1, 5 3 1 3 ...).',
-      no: 'Not allowed: the 7th, a note three times, two notes twice, straight up from the root (1 3 5 1 rising) or straight down to it (1 5 3 1 falling), or the same order as any of the last 4 bars. ' + TWICE,
+      no: 'Not allowed: the 7th, a note three times, two notes twice, straight up from the root (1 3 5 1 rising), or the same order as any of the last 4 bars. ' + TWICE,
       half: HALF3 },
     { id: 'triad3', label: 'Triads, starting on 3rd', tones: 3, first: 1, noRepeat: 2,
       play: 'Play only the 1 3 5. Every bar starts on the 3rd and has all three notes, one of them twice (3 1 5 1, 3 5 1 5, 3 5 3 1 ...).',
@@ -220,12 +220,11 @@
   // order played again with a note in another octave is { kind: 'octaves' }: allowed, but not ideal.
   function banned(b) {
     const bar = run.bars[b], order = orderOf(bar), pitches = pitchesOf(bar);
-    // 1 3 5 7 is only "straight up" when each note is higher than the last (and 7 5 3 1 when each is lower): with a
+    // 1 3 5 7 is only "straight up" when each note is higher than the last: with a
     // note moved to another octave it is a line like any other.
     const m = bar.notes.map((n) => n.midi);
-    const up = run.ex.tones === 3 ? '1351' : '1357', down = run.ex.tones === 3 ? '1531' : '7531'; // a triad: root to root
+    const up = run.ex.tones === 3 ? '1351' : '1357'; // a triad: root to root. (Straight down is allowed.)
     if (order === up && m.every((v, i) => !i || v > m[i - 1])) return { kind: 'up', text: 'traight up (' + up.split('').join(' ') + ')' };
-    if (order === down && m.every((v, i) => !i || v < m[i - 1])) return { kind: 'down', text: 'traight down (' + down.split('').join(' ') + ')' };
     let soft = null;
     for (let j = b - 1; j >= Math.max(0, b - run.ex.noRepeat); j--) {
       if (run.bars[j].order !== order) continue;
