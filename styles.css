@@ -40,8 +40,16 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 #home-ex { margin: 0; font-size: 14px; color: var(--dim); }
 
 /* Chord screen */
-#exercise { height: 44px; padding: 0 10px; font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
-#exercise:disabled { opacity: 0.45; }
+#exercise { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: none; height: 44px; padding: 0 12px; text-align: left; }
+#picker { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; background: var(--bg); max-width: 480px; margin: 0 auto; padding: env(safe-area-inset-top) 8px env(safe-area-inset-bottom); }
+.picker-head { display: flex; align-items: center; height: 56px; flex: none; }
+.picker-head h2 { flex: 1; margin: 0; font-size: 24px; font-weight: 650; }
+#picker-close { width: 44px; height: 44px; font-size: 18px; }
+#picker-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-bottom: 12px; }
+.pick { display: flex; flex-direction: column; gap: 5px; padding: 12px; text-align: left; flex: none; }
+.pick strong { font-size: 17px; }
+.pick span { font-size: 13px; line-height: 1.35; color: var(--dim); }
+.pick.on { border-color: var(--accent); background: #1b2740; }
 .seg { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .seg button { flex: 1; height: 44px; border: 0; border-radius: 0; background: transparent; color: var(--dim); }
 .seg button + button { border-left: 1px solid var(--line); }

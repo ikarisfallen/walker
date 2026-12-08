@@ -17,10 +17,36 @@
   // first = the chord tone every bar must start on (0 root, 1 third, 2 fifth), or null for any.
   // noRepeat = an order can't come back within this many bars. With the first note fixed there are only six orders
   // (before octaves), so those exercises look back two bars, not four.
+  // tones = how many of the chord's notes are used: 4 (1 3 5 7, each once) or 3 (the triad, one note played twice).
+  // play / no / half = what the exercise picker says about it.
+  const HALF = 'Half credit (orange): a note repeated in another octave, or a recent order played again with a note moved an octave.';
+  const HALF3 = 'Half credit (orange): a recent order played again with a note moved an octave.';
+  const TWICE = 'The same pitch twice in a row is not heard (it is taken for the string ringing), so put a note between the pair or play one of them in another octave.';
   const EXERCISES = [
-    { id: 'tones', label: 'Chord tones', first: null, noRepeat: 4 },
-    { id: 'tones3', label: 'Chord tones, starting on 3rd', first: 1, noRepeat: 2 },
-    { id: 'tones5', label: 'Chord tones, starting on 5th', first: 2, noRepeat: 2 },
+    { id: 'tones', label: 'Chord tones', tones: 4, first: null, noRepeat: 4,
+      play: 'Play the 1 3 5 7 of the chord, in a different order every bar.',
+      no: 'Not allowed: straight up (1 3 5 7, each note higher than the last) or straight down (7 5 3 1, each lower), or the same order as any of the last 4 bars.',
+      half: HALF },
+    { id: 'tones3', label: 'Chord tones, starting on 3rd', tones: 4, first: 1, noRepeat: 2,
+      play: 'Play the 1 3 5 7 of the chord. Every bar starts on the 3rd; the other three notes go in any order.',
+      no: 'Not allowed: starting on any other note, or the same order as either of the last 2 bars.',
+      half: HALF },
+    { id: 'tones5', label: 'Chord tones, starting on 5th', tones: 4, first: 2, noRepeat: 2,
+      play: 'Play the 1 3 5 7 of the chord. Every bar starts on the 5th; the other three notes go in any order.',
+      no: 'Not allowed: starting on any other note, or the same order as either of the last 2 bars.',
+      half: HALF },
+    { id: 'triad', label: 'Triads', tones: 3, first: null, noRepeat: 4,
+      play: 'Play only the 1 3 5. Every bar has all three, one of them twice (1 5 3 5, 3 1 5 1, 5 3 1 3 ...).',
+      no: 'Not allowed: the 7th, a note three times, two notes twice, straight up from the root (1 3 5 1 rising) or straight down to it (1 5 3 1 falling), or the same order as any of the last 4 bars. ' + TWICE,
+      half: HALF3 },
+    { id: 'triad3', label: 'Triads, starting on 3rd', tones: 3, first: 1, noRepeat: 2,
+      play: 'Play only the 1 3 5. Every bar starts on the 3rd and has all three notes, one of them twice (3 1 5 1, 3 5 1 5, 3 5 3 1 ...).',
+      no: 'Not allowed: the 7th, starting on any other note, a note three times, two notes twice, or the same order as either of the last 2 bars. ' + TWICE,
+      half: HALF3 },
+    { id: 'triad5', label: 'Triads, starting on 5th', tones: 3, first: 2, noRepeat: 2,
+      play: 'Play only the 1 3 5. Every bar starts on the 5th and has all three notes, one of them twice (5 1 3 1, 5 3 1 3, 5 3 5 1 ...).',
+      no: 'Not allowed: the 7th, starting on any other note, a note three times, two notes twice, or the same order as either of the last 2 bars. ' + TWICE,
+      half: HALF3 },
   ];
   const LOW = 29, HIGH = 69; // notes taken: F1 to A4
   const STAGES = ['s', '80', '100', '120', '160']; // stepped, then each tempo
@@ -105,7 +131,7 @@
         b.textContent = b.dataset.label + (stage && cur && passed(pkey(cur.key), stage) ? ' ✓' : '');
       });
     });
-    $('exercise').value = exercise().id; $('exercise').disabled = !!run;
+    $('exercise-name').textContent = exercise().label; $('exercise').disabled = !!run;
     $('rt-opts').hidden = prefs.mode !== 'rt';
     $('go').textContent = run ? 'Stop' : 'Start';
     $('go').classList.toggle('stop', !!run);
@@ -145,7 +171,7 @@
     const active = nowSlot >= 0 ? nowSlot >> 2 : 0;
     labels.forEach((l, b) => {
       const notes = showNotes && b === active;
-      l.textContent = notes ? cur.names.join(' ') : cur.name;
+      l.textContent = notes ? cur.names.slice(0, exercise().tones).join(' ') : cur.name;
       l.classList.toggle('notes', notes);
     });
     $('show-notes').classList.toggle('on', showNotes);
@@ -166,8 +192,14 @@
   // played this bar, in another octave: allowed, but not ideal) or 'no' (not in the chord, or the very same note again).
   function place(i, midi) {
     const bar = run.bars[i >> 2], pc = midi % 12, k = cur.pcs.indexOf(pc);
-    const first = run.ex.first, offStart = (i & 3) === 0 && first !== null && k !== first; // the bar has to start on the exercise's tone
-    const state = k < 0 || offStart ? 'no' : !bar.notes.some((n) => n && n.pc === pc) ? 'ok' : bar.notes.some((n) => n && n.midi === midi) ? 'no' : 'rep';
+    const ex = run.ex, offStart = (i & 3) === 0 && ex.first !== null && k !== ex.first; // the bar has to start on the exercise's tone
+    const count = (p) => bar.notes.filter((n) => n && n.pc === p).length;
+    let state;
+    if (k < 0 || k >= ex.tones || offStart) state = 'no';
+    else if (!count(pc)) state = 'ok';
+    // Triads: one note is played twice, in any octave. A third time, or a second pair, is wrong.
+    else if (ex.tones === 3) state = count(pc) === 1 && !bar.notes.some((n) => n && count(n.pc) > 1) ? 'ok' : 'no';
+    else state = bar.notes.some((n) => n && n.midi === midi) ? 'no' : 'rep';
     const name = k >= 0 ? cur.names[k] : ROOTS[pc];
     bar.notes[i & 3] = { pc, midi, k, state, offStart };
     show(i, state, name, Math.floor(midi / 12) - 1 + (name[0] === 'C' && pc === 11 ? 1 : 0)); // C♭2 is the note below C2
@@ -182,8 +214,9 @@
     // 1 3 5 7 is only "straight up" when each note is higher than the last (and 7 5 3 1 when each is lower): with a
     // note moved to another octave it is a line like any other.
     const m = bar.notes.map((n) => n.midi);
-    if (order === '1357' && m.every((v, i) => !i || v > m[i - 1])) return { kind: 'up' };
-    if (order === '7531' && m.every((v, i) => !i || v < m[i - 1])) return { kind: 'down' };
+    const up = run.ex.tones === 3 ? '1351' : '1357', down = run.ex.tones === 3 ? '1531' : '7531'; // a triad: root to root
+    if (order === up && m.every((v, i) => !i || v > m[i - 1])) return { kind: 'up', text: 'traight up (' + up.split('').join(' ') + ')' };
+    if (order === down && m.every((v, i) => !i || v < m[i - 1])) return { kind: 'down', text: 'traight down (' + down.split('').join(' ') + ')' };
     let soft = null;
     for (let j = b - 1; j >= Math.max(0, b - run.ex.noRepeat); j--) {
       if (run.bars[j].order !== order) continue;
@@ -203,8 +236,8 @@
       const ban = banned(b);
       bar.order = orderOf(bar); bar.pitches = pitchesOf(bar);
       if (ban && ban.kind === 'octaves') soft = 'same order as bar ' + (ban.from + 1) + ', in another octave';
-      else if (ban) why = ban.kind === 'up' ? 'straight up (1 3 5 7)' : ban.kind === 'down' ? 'straight down (7 5 3 1)' : 'same order as bar ' + (ban.from + 1);
-    } else why = bar.notes.some((n) => !n) ? 'missed a beat' : bar.notes.some((n) => n && n.k < 0) ? 'wrong note' : bar.notes[0].offStart ? 'has to start on the ' + ['root', '3rd', '5th'][run.ex.first] : 'same note twice';
+      else if (ban) why = ban.text ? 's' + ban.text : 'same order as bar ' + (ban.from + 1);
+    } else why = bar.notes.some((n) => !n) ? 'missed a beat' : bar.notes.some((n) => n && (n.k < 0 || n.k >= run.ex.tones)) ? 'wrong note' : bar.notes[0].offStart ? 'has to start on the ' + ['root', '3rd', '5th'][run.ex.first] : run.ex.tones === 3 ? 'needs all three notes, one of them twice' : 'same note twice';
     // Stepped: a bar that needed a second try is not a clean bar.
     const points = bar.points = why || bar.flawed || bar.slips ? 0 : soft || bar.notes.some((n) => n.state === 'rep') ? 0.5 : 1;
     barEls[b].classList.add(points === 1 ? 'good' : points ? 'part' : 'bad');
@@ -239,7 +272,7 @@
           for (let i = b * 4; i < b * 4 + 4; i++) show(i);
           run.pos = b * 4; run.sameOkAfter = note.t + 1.2;
           const ago = b - ban.from;
-          say((ban.kind === 'up' ? 'Straight up (1 3 5 7)' : ban.kind === 'down' ? 'Straight down (7 5 3 1)' : 'Same order as ' + (ago === 1 ? 'the last bar' : ago + ' bars ago')) + '. Play another order.', 'bad');
+          say((ban.text ? 'S' + ban.text : 'Same order as ' + (ago === 1 ? 'the last bar' : ago + ' bars ago')) + '. Play another order.', 'bad');
           if (ban.kind === 'repeat') flash(barEls[ban.from]);
         } else judge(b);
       }
@@ -456,12 +489,25 @@
 
   $('input').onclick = connect;
   $('back').onclick = () => history.back();
-  window.addEventListener('popstate', () => { if (cur) closeChord(); });
+  window.addEventListener('popstate', () => { if (!$('picker').hidden) $('picker').hidden = true; else if (cur) closeChord(); });
   $('go').onclick = () => (run ? stop() : start());
   $('undo').onclick = backspace;
   $('show-notes').onclick = () => { showNotes = !showNotes; labelBars(); };
-  EXERCISES.forEach((e) => { const o = el('option', '', e.label); o.value = e.id; $('exercise').append(o); });
-  $('exercise').onchange = () => { prefs.exercise = $('exercise').value; save('walker-prefs', prefs); renderPrefs(); };
+  // The exercise picker: a full screen of exercises, each with what it asks for and what it does not allow.
+  $('exercise').onclick = () => {
+    const list = $('picker-list');
+    list.textContent = '';
+    EXERCISES.forEach((e) => {
+      const b = el('button', 'pick' + (e.id === exercise().id ? ' on' : ''));
+      b.append(el('strong', '', e.label), el('span', '', e.play), el('span', '', e.no), el('span', '', e.half));
+      b.onclick = () => { prefs.exercise = e.id; save('walker-prefs', prefs); renderPrefs(); labelBars(); history.back(); };
+      list.append(b);
+    });
+    history.pushState({ picker: 1 }, '');
+    $('picker').hidden = false;
+    list.scrollTop = 0;
+  };
+  $('picker-close').onclick = () => history.back();
   document.querySelectorAll('.seg button').forEach((b) => {
     b.onclick = () => { prefs[b.parentElement.dataset.pref] = b.dataset.v; save('walker-prefs', prefs); renderPrefs(); };
   });
@@ -476,7 +522,7 @@
   }
   if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 
-  if (history.state && history.state.chord) history.replaceState(null, '');
+  if (history.state) history.replaceState(null, '');
   renderHome();
   meter();
 })();

@@ -31,7 +31,7 @@
   </main>
 
   <main id="chord" hidden>
-    <select id="exercise" aria-label="Exercise"></select>
+    <button id="exercise" aria-label="Choose exercise"><span id="exercise-name"></span><span aria-hidden="true">▾</span></button>
     <div class="seg" data-pref="mode">
       <button data-v="step">Stepped</button>
       <button data-v="rt">Real-Time</button>
@@ -55,6 +55,14 @@
       <button id="go">Start</button>
     </div>
   </main>
+
+  <div id="picker" hidden>
+    <div class="picker-head">
+      <h2>Exercise</h2>
+      <button id="picker-close" aria-label="Close">✕</button>
+    </div>
+    <div id="picker-list"></div>
+  </div>
 
   <script src="listen.js"></script>
   <script src="app.js"></script>
