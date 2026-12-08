@@ -33,6 +33,8 @@
       play: 'In each line of four bars, the bars start on the 1, the 3, the 5, then the 7. Beats 2 and 3 climb: each is the next chord tone up from the note before it (from the 3: 5 then 7; from the 7: 1 then 3). Beat 4 is an approach note, a half step above or below the note that starts the next bar, and then you land on that very note. The last bar leads back to the 1. Every landing after a clean climb adds a mark. Fill the grid: land on each of the four notes from below and from above.' },
     { id: 'targets', demo: 'C2:1 D2:any G2:5 F2:½ | E2:3 G♭2:any B2:7 A♭2:½ | G2:5', label: 'Targets on 1 and 3', tones: 4, first: null, noRepeat: 0, join: true, beat3: true, max: 16, pass: 14,
       play: 'In each line of four bars, the bars start on the 1, the 3, the 5, then the 7. Beat 2 is free: play anything. Beat 3 is a chord tone, any one but the note the bar started on. Beat 4 is an approach note, a half step above or below the note that starts the next bar, and then you land on that very note. The last bar leads back to the 1. Every bar that gets all of that right adds a mark for its beat 3 note. Fill the grid: put each of the four notes on beat 3 four times.' },
+    { id: 'arpexit', demo: 'C2:1 E2:3 G2:5 B2:7 | A2:any G2:any D2:any D♭2:½ | C2:1', label: 'Arpeggio, then exit', tones: 4, first: null, noRepeat: 0, join: true, two: true, starts: [0, 0, 0, 0], max: 8, pass: 7,
+      play: 'Two bars at a time. Bar one is the arpeggio straight up: 1 3 5 7. Bar two is the way out: beats 1 to 3 are free, and beat 4 is an approach note, a half step above or below the 1. Then you land on that very 1 to start the next arpeggio. Every landing after a clean arpeggio adds a mark. Fill the grid: land on the 1 four times from below and four times from above.' },
   ];
   const LOW = 29, HIGH = 69; // notes taken: F1 to A4
   const STAGES = ['s', '80', '100', '120', '160']; // stepped, then each tempo
@@ -150,7 +152,9 @@
   // approached from (0 from below, 1 from above). Over 16 bars each note is landed on four times (the last bar leads
   // back to the 1), so a square holds 2 marks: 16 in all, and only when both sides are used.
   // In Climb a landing counts only if the bar it leaves climbed properly on beats 2 and 3.
+  // In Arpeggio, then exit there are 8 landings, all on the 1 (4 marks a side), and a landing counts only after a right arpeggio.
   const JOINCAP = 2, B3CAP = 4;
+  const joinCap = (ex) => (ex.two ? 4 : JOINCAP);
   const good = (n) => !!n && n.state !== 'no';
   function joins() {
     const g = [[0, 0], [0, 0], [0, 0], [0, 0]];
@@ -158,6 +162,7 @@
       if (!n || !n.join) return;
       const from = run.bars[slot ? b : b - 1]; // the bar the approach note is in
       if (run.ex.climb && !(good(from.notes[1]) && good(from.notes[2]))) return;
+      if (run.ex.two && !run.bars[(slot ? b : b - 1) - 1].notes.every(good)) return;
       g[n.join.row][n.join.col]++;
     }));
     return g;
@@ -171,7 +176,7 @@
   }
   function tallyJoin() {
     const one = !!run.ex.beat3, box = $('tone-grid');
-    const g = one ? beat3s().map((v) => [v]) : joins(), cap = one ? B3CAP : JOINCAP;
+    const g = one ? beat3s().map((v) => [v]) : joins().slice(0, run.ex.two ? 1 : 4), cap = one ? B3CAP : joinCap(run.ex);
     let points = 0;
     box.classList.toggle('one', one);
     box.textContent = '';
@@ -266,9 +271,10 @@
     const ex = run ? run.ex : exercise();
     if (!cls && !name && cur && ex.join) {
       const slot = i & 3, st = startOf(i >> 2);
-      if (slot === 0 || (ex.climb && slot < 3)) s.append(el('span', 'ghost', cur.degs[(st + slot) % 4]));
+      const arp = ex.two && !((i >> 2) & 1), exit = ex.two && !arp; // Arpeggio, then exit: which of the two bars this is
+      if (arp || (!exit && (slot === 0 || (ex.climb && slot < 3)))) s.append(el('span', 'ghost', cur.degs[(st + slot) % 4]));
       if (ex.beat3 && slot === 2) s.append(el('span', 'ghost', 'ct')); // any chord tone but the one on beat 1
-      if (slot === 3) s.append(el('span', 'ghost', '½'));
+      if (slot === 3 && !arp) s.append(el('span', 'ghost', '½'));
     }
   }
 
@@ -283,16 +289,18 @@
   //  - Beat 4 has to be a half step above or below the note the next bar starts on.
   function placeJoin(i, midi) {
     const b = i >> 2, slot = i & 3, bar = run.bars[b], pc = midi % 12, k = cur.pcs.indexOf(pc);
-    const ex = run.ex, full = (j) => !ex.beat3 && joins()[j.row][j.col] >= JOINCAP;
+    const ex = run.ex, full = (j) => !ex.beat3 && joins()[j.row][j.col] >= joinCap(ex);
+    const arp = ex.two && !(b & 1), exit = ex.two && !arp; // Arpeggio, then exit: 1 3 5 7 up, then a free bar ending on an approach note
     let state = 'free', join = null;
-    if (slot === 0) {
+    if (exit && slot < 3) state = 'free';
+    else if (slot === 0) {
       const prev = b > 0 ? run.bars[b - 1].notes[3] : null;
       if (k !== startOf(b)) state = 'no';
       else if (b === 0) state = 'ok';
       else if (!prev || prev.state === 'no') state = 'over'; // real time: nothing to land from, so nothing to score
       else if (Math.abs(midi - prev.midi) !== 1) state = 'no';
       else { join = { row: k, col: midi > prev.midi ? 0 : 1 }; state = full(join) ? 'over' : 'ok'; }
-    } else if (slot < 3 && ex.climb) {
+    } else if ((slot < 3 && ex.climb) || arp) {
       const prev = bar.notes[slot - 1]; // (in real time it can be missing or wrong: then only the note's name is checked)
       state = k === (startOf(b) + slot) % 4 && (!prev || prev.k !== (k + 3) % 4 || (midi > prev.midi && midi - prev.midi < 12)) ? 'ok' : 'no';
     } else if (slot === 2 && ex.beat3) {
@@ -353,7 +361,8 @@
     bar.notes.forEach((n, i) => { if (!n) show(b * 4 + i, 'no', '–'); });
     if (run.ex.join) {
       const bad = (n) => !n || n.state === 'no';
-      why = bad(bar.notes[0]) ? 'has to start on the ' + cur.degs[startOf(b)]
+      why = run.ex.two ? (b & 1 ? (bad(bar.notes[3]) ? 'beat 4 has to be a half step from the 1' : '') : bar.notes.some(bad) ? 'has to be 1 3 5 7 going up' : '')
+        : bad(bar.notes[0]) ? 'has to start on the ' + cur.degs[startOf(b)]
         : run.ex.climb && (bad(bar.notes[1]) || bad(bar.notes[2])) ? 'beats 2 and 3 have to climb to the next chord tones'
         : run.ex.beat3 && bad(bar.notes[2]) ? 'beat 3 has to be a chord tone other than the ' + cur.degs[startOf(b)]
         : bad(bar.notes[3]) ? 'beat 4 has to be a half step from the next ' + cur.degs[startOf(b + 1)] : '';
