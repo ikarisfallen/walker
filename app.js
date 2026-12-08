@@ -23,23 +23,18 @@
   const EXERCISES = [
     { id: 'tones', label: 'Chord tones', tones: 4, first: null, noRepeat: 0, grid: true, max: 64, pass: 56,
       play: 'Play the 1 3 5 7 of the chord. The grid at the bottom has a square for each chord tone on each beat. Every chord tone you play adds a mark to its square, and a square holds 4. Fill all 64: each chord tone on each beat, four times.',
-      no: 'Not allowed: notes outside the chord. They score nothing. Any order of chord tones is fine, 1 3 5 7 included.',
       zero: 'No point (grey): a chord tone on a beat whose square is already full.' },
     { id: 'triad', label: 'Triads', tones: 3, first: null, noRepeat: 0, grid: true, cell: 5, max: 60, pass: 52,
       play: 'Play only the 1 3 5 of the chord. The grid at the bottom has a square for each of the three notes on each beat. Every one you play adds a mark to its square, and a square holds 5. Fill all 60: each note on each beat, five times.',
-      no: 'Not allowed: the 7th and notes outside the chord. They score nothing. Any order of the 1 3 5 is fine.',
       zero: 'No point (grey): a note on a beat whose square is already full. (16 bars is one note more per beat than the grid holds, so at least four notes end up grey.)' },
     { id: 'approach', label: 'Approach notes', tones: 4, first: null, noRepeat: 0, join: true, max: 16, pass: 14,
       play: 'In each line of four bars, the bars start on the 1, the 3, the 5, then the 7. Beats 2 and 3 are free: play anything. Beat 4 is an approach note, a half step above or below the note that starts the next bar, and then you land on that very note. Every landing adds a mark. Fill the grid: land on each of the four notes from below and from above.',
-      no: 'Not allowed: starting a bar on another note, a beat 4 that is not a half step from the next bar\'s first note, or landing in a different octave from the approach note.',
       zero: 'No point (grey): a landing whose square is already full.' },
     { id: 'climb', label: 'Climb', tones: 4, first: null, noRepeat: 0, join: true, climb: true, max: 16, pass: 14,
       play: 'In each line of four bars, the bars start on the 1, the 3, the 5, then the 7. Beats 2 and 3 climb: each is the next chord tone up from the note before it (from the 3: 5 then 7; from the 7: 1 then 3). Beat 4 is an approach note, a half step above or below the note that starts the next bar, and then you land on that very note. Every landing after a clean climb adds a mark. Fill the grid: land on each of the four notes from below and from above.',
-      no: 'Not allowed: starting a bar on another note, skipping a chord tone or going down on beats 2 and 3, a beat 4 that is not a half step from the next bar\'s first note, or landing in a different octave from the approach note.',
       zero: 'No point (grey): a landing whose square is already full.' },
     { id: 'targets', label: 'Targets on 1 and 3', tones: 4, first: null, noRepeat: 0, join: true, beat3: true, max: 16, pass: 14,
       play: 'In each line of four bars, the bars start on the 1, the 3, the 5, then the 7. Beat 2 is free: play anything. Beat 3 is a chord tone, any one but the note the bar started on. Beat 4 is an approach note, a half step above or below the note that starts the next bar, and then you land on that very note. Every bar that gets all of that right adds a mark for its beat 3 note. Fill the grid: put each of the four notes on beat 3 four times.',
-      no: 'Not allowed: starting a bar on another note, a beat 3 that is outside the chord or the same note as beat 1, a beat 4 that is not a half step from the next bar\'s first note, or landing in a different octave from the approach note.',
       zero: 'No point (grey): a beat 3 note whose row is already full.' },
   ];
   const LOW = 29, HIGH = 69; // notes taken: F1 to A4
@@ -645,8 +640,7 @@
     list.textContent = '';
     EXERCISES.forEach((e) => {
       const b = el('button', 'pick' + (e.id === exercise().id ? ' on' : ''));
-      b.append(el('strong', '', e.label), el('span', 'play', e.play), el('span', 'no', e.no));
-      if (e.half) b.append(el('span', 'half', e.half));
+      b.append(el('strong', '', e.label), el('span', 'play', e.play));
       if (e.zero) b.append(el('span', 'zero', e.zero));
       b.onclick = () => { prefs.exercise = e.id; save('walker-prefs', prefs); renderPrefs(); buildBars(); $('score').hidden = true; say(''); history.back(); };
       list.append(b);
