@@ -93,7 +93,8 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 #score:not([hidden]) + .actions { margin-top: 0; }
 #tone-grid { flex: 1; display: grid; grid-template-columns: 30px repeat(4, 1fr); gap: 4px 8px; align-items: center; font-size: 12px; color: var(--dim); }
 .tg-head { text-align: center; line-height: 1; }
-#tone-grid.join { grid-template-columns: 30px 1fr 1fr; gap: 6px 10px; }
+#tone-grid.join { grid-template-columns: 30px 1fr 1fr; gap: 4px 10px; }
+#tone-grid.join.one { grid-template-columns: 30px 1fr; }
 .tg-name { font-weight: 600; color: var(--text); }
 .tg-cell { display: flex; gap: 2px; height: 14px; }
 .tg-cell i { flex: 1; border-radius: 2px; background: var(--panel); }

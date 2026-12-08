@@ -31,10 +31,18 @@
       play: 'Play only the 1 3 5. Every bar has all three, one of them twice (1 5 3 5, 3 1 5 1, 5 3 1 3 ...).',
       no: 'Not allowed: the 7th, a note three times, two notes twice, or the same order as any of the last 4 bars. ' + TWICE,
       half: HALF3 },
-    { id: 'approach', label: 'Approach notes', tones: 3, first: null, noRepeat: 0, join: true, max: 16, pass: 14,
-      play: 'In each line of four bars, the bars start on the 1, the 3, the 5, then the 1 again. Beats 2 and 3 are free: play anything. Beat 4 is an approach note, a half step above or below the note that starts the next bar, and then you land on that very note. Every landing adds a mark. Fill the grid: land on each of the three notes from below and from above.',
+    { id: 'approach', label: 'Approach notes', tones: 4, first: null, noRepeat: 0, join: true, max: 16, pass: 14,
+      play: 'In each line of four bars, the bars start on the 1, the 3, the 5, then the 7. Beats 2 and 3 are free: play anything. Beat 4 is an approach note, a half step above or below the note that starts the next bar, and then you land on that very note. Every landing adds a mark. Fill the grid: land on each of the four notes from below and from above.',
       no: 'Not allowed: starting a bar on another note, a beat 4 that is not a half step from the next bar\'s first note, or landing in a different octave from the approach note.',
       zero: 'No point (grey): a landing whose square is already full.' },
+    { id: 'climb', label: 'Climb', tones: 4, first: null, noRepeat: 0, join: true, climb: true, max: 16, pass: 14,
+      play: 'In each line of four bars, the bars start on the 1, the 3, the 5, then the 7. Beats 2 and 3 climb: each is the next chord tone up from the note before it (from the 3: 5 then 7; from the 7: 1 then 3). Beat 4 is an approach note, a half step above or below the note that starts the next bar, and then you land on that very note. Every landing after a clean climb adds a mark. Fill the grid: land on each of the four notes from below and from above.',
+      no: 'Not allowed: starting a bar on another note, skipping a chord tone or going down on beats 2 and 3, a beat 4 that is not a half step from the next bar\'s first note, or landing in a different octave from the approach note.',
+      zero: 'No point (grey): a landing whose square is already full.' },
+    { id: 'targets', label: 'Targets on 1 and 3', tones: 4, first: null, noRepeat: 0, join: true, beat3: true, max: 16, pass: 14,
+      play: 'In each line of four bars, the bars start on the 1, the 3, the 5, then the 7. Beat 2 is free: play anything. Beat 3 is a chord tone, any one but the note the bar started on. Beat 4 is an approach note, a half step above or below the note that starts the next bar, and then you land on that very note. Every bar that gets all of that right adds a mark for its beat 3 note. Fill the grid: put each of the four notes on beat 3 four times.',
+      no: 'Not allowed: starting a bar on another note, a beat 3 that is outside the chord or the same note as beat 1, a beat 4 that is not a half step from the next bar\'s first note, or landing in a different octave from the approach note.',
+      zero: 'No point (grey): a beat 3 note whose row is already full.' },
   ];
   const LOW = 29, HIGH = 69; // notes taken: F1 to A4
   const STAGES = ['s', '80', '100', '120', '160']; // stepped, then each tempo
@@ -147,24 +155,41 @@
     run.bars.forEach((bar) => { bar.notes.forEach((n, j) => { if (n && n.k >= 0 && n.state !== 'no') g[n.k][j]++; }); });
     return g;
   }
-  // Approach notes. Landings so far: rows are the note landed on (1, 3, 5), columns the side it was approached from
-  // (0 from below, 1 from above). Over 16 bars the 1 is landed on eight times and the 3 and 5 four times each, so a
-  // square of the 1 holds 4 marks and the others 2: 16 in all, and only when both sides are used.
-  const joinCap = (row) => (row === 0 ? 4 : 2);
+  // Approach notes and Climb. Landings so far: rows are the note landed on (1, 3, 5, 7), columns the side it was
+  // approached from (0 from below, 1 from above). Over 16 bars each note is landed on four times (the last bar leads
+  // back to the 1), so a square holds 2 marks: 16 in all, and only when both sides are used.
+  // In Climb a landing counts only if the bar it leaves climbed properly on beats 2 and 3.
+  const JOINCAP = 2, B3CAP = 4;
+  const good = (n) => !!n && n.state !== 'no';
   function joins() {
-    const g = [[0, 0], [0, 0], [0, 0]];
-    run.bars.forEach((bar) => bar.notes.forEach((n) => { if (n && n.join) g[n.join.row][n.join.col]++; }));
+    const g = [[0, 0], [0, 0], [0, 0], [0, 0]];
+    run.bars.forEach((bar, b) => bar.notes.forEach((n, slot) => {
+      if (!n || !n.join) return;
+      const from = run.bars[slot ? b : b - 1]; // the bar the approach note is in
+      if (run.ex.climb && !(good(from.notes[1]) && good(from.notes[2]))) return;
+      g[n.join.row][n.join.col]++;
+    }));
+    return g;
+  }
+  // Targets on 1 and 3. How often each chord tone has been on beat 3, counting only bars with a right start, a right
+  // beat 3 and a right approach note. Each tone holds 4 marks.
+  function beat3s() {
+    const g = [0, 0, 0, 0];
+    run.bars.forEach((bar) => { const n = bar.notes; if (good(n[0]) && good(n[2]) && good(n[3])) g[n[2].k]++; });
     return g;
   }
   function tallyJoin() {
-    const g = joins(), box = $('tone-grid');
+    const one = !!run.ex.beat3, box = $('tone-grid');
+    const g = one ? beat3s().map((v) => [v]) : joins(), cap = one ? B3CAP : JOINCAP;
     let points = 0;
+    box.classList.toggle('one', one);
     box.textContent = '';
-    box.append(el('span'), el('span', 'tg-head', 'from below'), el('span', 'tg-head', 'from above'));
+    box.append(el('span'));
+    (one ? ['on beat 3'] : ['from below', 'from above']).forEach((h) => box.append(el('span', 'tg-head', h)));
     g.forEach((row, k) => {
       box.append(el('span', 'tg-name', cur.degs[k]));
       row.forEach((v) => {
-        const cap = joinCap(k), n = Math.min(v, cap), cell = el('span', 'tg-cell' + (n === cap ? ' full' : ''));
+        const n = Math.min(v, cap), cell = el('span', 'tg-cell' + (n === cap ? ' full' : ''));
         for (let i = 0; i < cap; i++) cell.append(el('i', i < n ? 'on' : ''));
         points += n;
         box.append(cell);
@@ -245,23 +270,27 @@
     s.textContent = ''; s.className = 'slot' + (cls ? ' ' + cls : '') + (i === nowSlot ? ' now' : '');
     if (name) s.append(el('span', '', name));
     if (octave !== undefined) s.append(el('small', '', String(octave)));
-    // Approach notes: an empty slot says what goes there (the degree the bar starts on, and the half step on beat 4).
-    if (!cls && !name && cur && (run ? run.ex : exercise()).join) {
-      if ((i & 3) === 0) s.append(el('span', 'ghost', cur.degs[startOf(i >> 2)]));
-      if ((i & 3) === 3) s.append(el('span', 'ghost', '½'));
+    // Approach notes and its relatives: an empty slot says what goes there (the degree, or the half step on beat 4).
+    const ex = run ? run.ex : exercise();
+    if (!cls && !name && cur && ex.join) {
+      const slot = i & 3, st = startOf(i >> 2);
+      if (slot === 0 || (ex.climb && slot < 3)) s.append(el('span', 'ghost', cur.degs[(st + slot) % 4]));
+      if (slot === 3) s.append(el('span', 'ghost', '½'));
     }
   }
 
-  // Approach notes: which chord tone (0 root, 1 third, 2 fifth) bar b starts on. Bar 17 would start on the root.
-  const startOf = (b) => [0, 1, 2, 0][b % 4];
-  // Approach notes: a note heard for slot i.
+  // Approach notes and its relatives: which chord tone (0 root, 1 third, 2 fifth, 3 seventh) bar b starts on.
+  // Bar 17 would start on the root.
+  const startOf = (b) => b % 4;
+  // Approach notes, Climb and Targets on 1 and 3: a note heard for slot i.
   //  - Beat 1 has to be the bar's starting tone. After an approach note it also has to be the note right next to it
   //    (a half step away, not the same note name in another octave): that landing is what scores.
-  //  - Beats 2 and 3 are free.
+  //  - Beats 2 and 3 are free, except: in Climb each has to be the next chord tone up from the note before it, and
+  //    in Targets beat 3 has to be a chord tone other than the one the bar started on.
   //  - Beat 4 has to be a half step above or below the note the next bar starts on.
   function placeJoin(i, midi) {
     const b = i >> 2, slot = i & 3, bar = run.bars[b], pc = midi % 12, k = cur.pcs.indexOf(pc);
-    const full = (j) => joins()[j.row][j.col] >= joinCap(j.row);
+    const ex = run.ex, full = (j) => !ex.beat3 && joins()[j.row][j.col] >= JOINCAP;
     let state = 'free', join = null;
     if (slot === 0) {
       const prev = b > 0 ? run.bars[b - 1].notes[3] : null;
@@ -270,6 +299,12 @@
       else if (!prev || prev.state === 'no') state = 'over'; // real time: nothing to land from, so nothing to score
       else if (Math.abs(midi - prev.midi) !== 1) state = 'no';
       else { join = { row: k, col: midi > prev.midi ? 0 : 1 }; state = full(join) ? 'over' : 'ok'; }
+    } else if (slot < 3 && ex.climb) {
+      const prev = bar.notes[slot - 1]; // (in real time it can be missing or wrong: then only the note's name is checked)
+      state = k === (startOf(b) + slot) % 4 && (!prev || prev.k !== (k + 3) % 4 || (midi > prev.midi && midi - prev.midi < 12)) ? 'ok' : 'no';
+    } else if (slot === 2 && ex.beat3) {
+      const used = run.bars.filter((o, j) => j !== b && good(o.notes[2]) && o.notes[2].k === k).length;
+      state = k < 0 || k === startOf(b) ? 'no' : used >= B3CAP ? 'over' : 'ok';
     } else if (slot === 3) {
       const d = (pc - cur.pcs[startOf(b + 1)] + 12) % 12; // 11 = a half step below the target, 1 = a half step above
       const land = d === 11 ? midi + 1 : d === 1 ? midi - 1 : null;
@@ -325,7 +360,10 @@
     bar.notes.forEach((n, i) => { if (!n) show(b * 4 + i, 'no', '–'); });
     if (run.ex.join) {
       const bad = (n) => !n || n.state === 'no';
-      why = bad(bar.notes[0]) ? 'has to start on the ' + cur.degs[startOf(b)] : bad(bar.notes[3]) ? 'beat 4 has to be a half step from the next ' + cur.degs[startOf(b + 1)] : '';
+      why = bad(bar.notes[0]) ? 'has to start on the ' + cur.degs[startOf(b)]
+        : run.ex.climb && (bad(bar.notes[1]) || bad(bar.notes[2])) ? 'beats 2 and 3 have to climb to the next chord tones'
+        : run.ex.beat3 && bad(bar.notes[2]) ? 'beat 3 has to be a chord tone other than the ' + cur.degs[startOf(b)]
+        : bad(bar.notes[3]) ? 'beat 4 has to be a half step from the next ' + cur.degs[startOf(b + 1)] : '';
     } else if (bar.notes.every((n) => n && n.state !== 'no')) {
       const ban = banned(b);
       bar.order = orderOf(bar); bar.pitches = pitchesOf(bar);
