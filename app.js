@@ -24,7 +24,7 @@
   const EXERCISES = [
     { id: 'tones', label: 'Chord tones', tones: 4, first: null, noRepeat: 0, grid: true, max: 64, pass: 56,
       play: 'Play the 1 3 5 7 of the chord. The grid at the bottom has a square for each chord tone on each beat. Every chord tone you play adds a mark to its square, and a square holds 4. Fill all 64: each chord tone on each beat, four times.',
-      no: 'Not allowed: straight up (1 3 5 7, each note higher than the last). Notes outside the chord score nothing.',
+      no: 'Not allowed: notes outside the chord. They score nothing. Any order of chord tones is fine, 1 3 5 7 included.',
       zero: 'No point (grey): a chord tone on a beat whose square is already full.' },
     { id: 'triad', label: 'Triads', tones: 3, first: null, noRepeat: 4,
       play: 'Play only the 1 3 5. Every bar has all three, one of them twice (1 5 3 5, 3 1 5 1, 5 3 1 3 ...).',
@@ -143,11 +143,10 @@
     $('scorebar').hidden = !!ex.grid; $('tone-grid').hidden = !ex.grid;
   }
 
-  // Grid scoring. How many times each chord tone (row) has been played on each beat (column) in this run. A bar that
-  // went straight up does not count.
+  // Grid scoring. How many times each chord tone (row) has been played on each beat (column) in this run.
   function counts() {
     const g = [0, 1, 2, 3].map(() => [0, 0, 0, 0]);
-    run.bars.forEach((bar) => { if (!bar.void) bar.notes.forEach((n, j) => { if (n && n.k >= 0 && n.state !== 'no') g[n.k][j]++; }); });
+    run.bars.forEach((bar) => { bar.notes.forEach((n, j) => { if (n && n.k >= 0 && n.state !== 'no') g[n.k][j]++; }); });
     return g;
   }
   // The score is the marks in the grid, each square holding CELL of them. Draws the grid too.
@@ -243,6 +242,7 @@
   // Is the order of chord tones in bar b one that is not allowed? Returns { kind, from } or null. A recent bar's
   // order played again with a note in another octave is { kind: 'octaves' }: allowed, but not ideal.
   function banned(b) {
+    if (run.ex.grid) return null; // the grid does the judging: any order is allowed, straight up included
     const bar = run.bars[b], order = orderOf(bar), pitches = pitchesOf(bar);
     // 1 3 5 7 is only "straight up" when each note is higher than the last: with a
     // note moved to another octave it is a line like any other.
@@ -272,7 +272,6 @@
     } else why = bar.notes.some((n) => !n) ? 'missed a beat' : bar.notes.some((n) => n && (n.k < 0 || n.k >= run.ex.tones)) ? 'wrong note' : bar.notes[0].offStart ? 'has to start on the ' + ['root', '3rd', '5th'][run.ex.first] : run.ex.tones === 3 ? 'needs all three notes, one of them twice' : 'same note twice';
     // Stepped: a bar that needed a second try is not a clean bar.
     if (run.ex.grid) { // the notes score, not the bar: the border only says whether the bar was four chord tones
-      bar.void = why.startsWith('straight');
       barEls[b].classList.add(why ? 'bad' : 'good');
       tally();
     } else {
@@ -343,7 +342,7 @@
     const b = run.pos >> 2, prev = run.bars[b];
     if ((run.pos & 3) === 3) { // the bar had been closed: open it again
       if (!run.ex.grid) run.good -= prev.points;
-      run.judged = b; prev.order = prev.pitches = null; prev.void = false;
+      run.judged = b; prev.order = prev.pitches = null;
       barEls[b].classList.remove('good', 'part', 'bad');
     }
     prev.notes[run.pos & 3] = null;
