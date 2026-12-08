@@ -28,7 +28,7 @@
       zero: 'No point (grey): a chord tone on a beat whose square is already full.' },
     { id: 'triad', label: 'Triads', tones: 3, first: null, noRepeat: 4,
       play: 'Play only the 1 3 5. Every bar has all three, one of them twice (1 5 3 5, 3 1 5 1, 5 3 1 3 ...).',
-      no: 'Not allowed: the 7th, a note three times, two notes twice, straight up from the root (1 3 5 1 rising), or the same order as any of the last 4 bars. ' + TWICE,
+      no: 'Not allowed: the 7th, a note three times, two notes twice, or the same order as any of the last 4 bars. ' + TWICE,
       half: HALF3 },
     { id: 'triad3', label: 'Triads, starting on 3rd', tones: 3, first: 1, noRepeat: 2,
       play: 'Play only the 1 3 5. Every bar starts on the 3rd and has all three notes, one of them twice (3 1 5 1, 3 5 1 5, 3 5 3 1 ...).',
@@ -242,13 +242,8 @@
   // Is the order of chord tones in bar b one that is not allowed? Returns { kind, from } or null. A recent bar's
   // order played again with a note in another octave is { kind: 'octaves' }: allowed, but not ideal.
   function banned(b) {
-    if (run.ex.grid) return null; // the grid does the judging: any order is allowed, straight up included
+    if (run.ex.grid) return null; // the grid does the judging: any order is allowed
     const bar = run.bars[b], order = orderOf(bar), pitches = pitchesOf(bar);
-    // 1 3 5 7 is only "straight up" when each note is higher than the last: with a
-    // note moved to another octave it is a line like any other.
-    const m = bar.notes.map((n) => n.midi);
-    const up = run.ex.tones === 3 ? '1351' : '1357'; // a triad: root to root. (Straight down is allowed.)
-    if (order === up && m.every((v, i) => !i || v > m[i - 1])) return { kind: 'up', text: 'traight up (' + up.split('').join(' ') + ')' };
     let soft = null;
     for (let j = b - 1; j >= Math.max(0, b - run.ex.noRepeat); j--) {
       if (run.bars[j].order !== order) continue;
@@ -268,7 +263,7 @@
       const ban = banned(b);
       bar.order = orderOf(bar); bar.pitches = pitchesOf(bar);
       if (ban && ban.kind === 'octaves') soft = 'same order as bar ' + (ban.from + 1) + ', in another octave';
-      else if (ban) why = ban.text ? 's' + ban.text : 'same order as bar ' + (ban.from + 1);
+      else if (ban) why = 'same order as bar ' + (ban.from + 1);
     } else why = bar.notes.some((n) => !n) ? 'missed a beat' : bar.notes.some((n) => n && (n.k < 0 || n.k >= run.ex.tones)) ? 'wrong note' : bar.notes[0].offStart ? 'has to start on the ' + ['root', '3rd', '5th'][run.ex.first] : run.ex.tones === 3 ? 'needs all three notes, one of them twice' : 'same note twice';
     // Stepped: a bar that needed a second try is not a clean bar.
     if (run.ex.grid) { // the notes score, not the bar: the border only says whether the bar was four chord tones
@@ -311,7 +306,7 @@
           for (let i = b * 4; i < b * 4 + 4; i++) show(i);
           run.pos = b * 4; run.sameOkAfter = note.t + 1.2;
           const ago = b - ban.from;
-          say((ban.text ? 'S' + ban.text : 'Same order as ' + (ago === 1 ? 'the last bar' : ago + ' bars ago')) + '. Play another order.', 'bad');
+          say('Same order as ' + (ago === 1 ? 'the last bar' : ago + ' bars ago') + '. Play another order.', 'bad');
           if (ban.kind === 'repeat') flash(barEls[ban.from]);
         } else judge(b);
       }
