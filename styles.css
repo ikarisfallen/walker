@@ -37,7 +37,11 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 .legend .cell { width: 26px; height: 14px; border-radius: 4px; }
 .hint { margin: 0; font-size: 13px; color: var(--dim); }
 
+#home-ex { margin: 0; font-size: 14px; color: var(--dim); }
+
 /* Chord screen */
+#exercise { height: 44px; padding: 0 10px; font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+#exercise:disabled { opacity: 0.45; }
 .seg { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .seg button { flex: 1; height: 44px; border: 0; border-radius: 0; background: transparent; color: var(--dim); }
 .seg button + button { border-left: 1px solid var(--line); }

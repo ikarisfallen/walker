@@ -14,7 +14,14 @@
   ];
   const BARS = 16;
   const PASS = 14;      // bars out of 16 that count as a pass
-  const NO_REPEAT = 4;  // an order can't come back within this many bars
+  // first = the chord tone every bar must start on (0 root, 1 third, 2 fifth), or null for any.
+  // noRepeat = an order can't come back within this many bars. With the first note fixed there are only six orders
+  // (before octaves), so those exercises look back two bars, not four.
+  const EXERCISES = [
+    { id: 'tones', label: 'Chord tones', first: null, noRepeat: 4 },
+    { id: 'tones3', label: 'Chord tones, starting on 3rd', first: 1, noRepeat: 2 },
+    { id: 'tones5', label: 'Chord tones, starting on 5th', first: 2, noRepeat: 2 },
+  ];
   const LOW = 29, HIGH = 69; // notes taken: F1 to A4
   const STAGES = ['s', '80', '100', '120', '160']; // stepped, then each tempo
   // The drum loops are four bars of 4/4 each. There is no 160 loop, so 160 plays the 180 one slowed down.
@@ -24,7 +31,10 @@
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } };
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage full or off */ } };
   const progress = load('walker-progress', {}); // { '0-maj7': { s: 16, 80: 12 } } = best bars per stage
-  const prefs = Object.assign({ mode: 'step', backing: 'click', tempo: '80' }, load('walker-prefs', {}));
+  const prefs = Object.assign({ exercise: 'tones', mode: 'step', backing: 'click', tempo: '80' }, load('walker-prefs', {}));
+  const exercise = () => EXERCISES.find((e) => e.id === prefs.exercise) || EXERCISES[0];
+  // Each exercise keeps its own progress for a chord. (Chord tones has the bare chord key, as it always had.)
+  const pkey = (chord) => (prefs.exercise === 'tones' ? '' : prefs.exercise + ':') + chord;
   let latency = load('walker-latency', null);   // seconds from a scheduled beat to that beat's note arriving at the input
 
   /* ---------------- chords ---------------- */
@@ -44,13 +54,14 @@
 
   function renderHome() {
     const g = $('grid');
+    $('home-ex').textContent = exercise().label;
     g.textContent = '';
     g.append(el('div'));
     TYPES.forEach((type) => g.append(el('div', 'colhead', type.label)));
     ROOTS.forEach((r, root) => {
       g.append(el('div', 'rowhead', r));
       TYPES.forEach((type) => {
-        const key = root + '-' + type.id, done = STAGES.filter((s) => passed(key, s));
+        const key = pkey(root + '-' + type.id), done = STAGES.filter((s) => passed(key, s));
         const fastest = done.filter((s) => s !== 's').pop();
         const b = el('button', 'cell ' + (progress[key] ? 'lv' + done.length : 'new') + (passed(key, 's') ? ' dot' : ''), fastest || '');
         b.setAttribute('aria-label', r + type.label);
@@ -92,9 +103,10 @@
         b.classList.toggle('on', prefs[pref] === v);
         b.disabled = !!run;
         if (!b.dataset.label) b.dataset.label = b.textContent;
-        b.textContent = b.dataset.label + (stage && cur && passed(cur.key, stage) ? ' ✓' : '');
+        b.textContent = b.dataset.label + (stage && cur && passed(pkey(cur.key), stage) ? ' ✓' : '');
       });
     });
+    $('exercise').value = exercise().id; $('exercise').disabled = !!run;
     $('rt-opts').hidden = prefs.mode !== 'rt';
     $('go').textContent = run ? 'Stop' : 'Start';
     $('go').classList.toggle('stop', !!run);
@@ -138,9 +150,10 @@
   // played this bar, in another octave: allowed, but not ideal) or 'no' (not in the chord, or the very same note again).
   function place(i, midi) {
     const bar = run.bars[i >> 2], pc = midi % 12, k = cur.pcs.indexOf(pc);
-    const state = k < 0 ? 'no' : !bar.notes.some((n) => n && n.pc === pc) ? 'ok' : bar.notes.some((n) => n && n.midi === midi) ? 'no' : 'rep';
+    const first = run.ex.first, offStart = (i & 3) === 0 && first !== null && k !== first; // the bar has to start on the exercise's tone
+    const state = k < 0 || offStart ? 'no' : !bar.notes.some((n) => n && n.pc === pc) ? 'ok' : bar.notes.some((n) => n && n.midi === midi) ? 'no' : 'rep';
     const name = k >= 0 ? cur.names[k] : ROOTS[pc];
-    bar.notes[i & 3] = { pc, midi, k, state };
+    bar.notes[i & 3] = { pc, midi, k, state, offStart };
     show(i, state, name, Math.floor(midi / 12) - 1 + (name[0] === 'C' && pc === 11 ? 1 : 0)); // C♭2 is the note below C2
   }
 
@@ -156,7 +169,7 @@
     if (order === '1357' && m.every((v, i) => !i || v > m[i - 1])) return { kind: 'up' };
     if (order === '7531' && m.every((v, i) => !i || v < m[i - 1])) return { kind: 'down' };
     let soft = null;
-    for (let j = b - 1; j >= Math.max(0, b - NO_REPEAT); j--) {
+    for (let j = b - 1; j >= Math.max(0, b - run.ex.noRepeat); j--) {
       if (run.bars[j].order !== order) continue;
       if (run.bars[j].pitches === pitches) return { kind: 'repeat', from: j };
       soft = soft || { kind: 'octaves', from: j };
@@ -175,7 +188,7 @@
       bar.order = orderOf(bar); bar.pitches = pitchesOf(bar);
       if (ban && ban.kind === 'octaves') soft = 'same order as bar ' + (ban.from + 1) + ', in another octave';
       else if (ban) why = ban.kind === 'up' ? 'straight up (1 3 5 7)' : ban.kind === 'down' ? 'straight down (7 5 3 1)' : 'same order as bar ' + (ban.from + 1);
-    } else why = bar.notes.some((n) => !n) ? 'missed a beat' : bar.notes.some((n) => n && n.k < 0) ? 'wrong note' : 'same note twice';
+    } else why = bar.notes.some((n) => !n) ? 'missed a beat' : bar.notes.some((n) => n && n.k < 0) ? 'wrong note' : bar.notes[0].offStart ? 'has to start on the ' + ['root', '3rd', '5th'][run.ex.first] : 'same note twice';
     // Stepped: a bar that needed a second try is not a clean bar.
     const points = why || bar.flawed ? 0 : soft || bar.notes.some((n) => n.state === 'rep') ? 0.5 : 1;
     barEls[b].classList.add(points === 1 ? 'good' : points ? 'part' : 'bad');
@@ -233,7 +246,7 @@
       let loop = null;
       if (rt && prefs.backing === 'drums') { try { loop = await drumLoop(tempo); } catch (e) { /* falls back to the metronome */ } }
       buildBars();
-      run = { rt, stage: rt ? prefs.tempo : 's', pos: 0, good: 0, judged: 0, bars: Array.from({ length: BARS }, () => ({ notes: [null, null, null, null], order: null })) };
+      run = { rt, ex: exercise(), stage: rt ? prefs.tempo : 's', pos: 0, good: 0, judged: 0, bars: Array.from({ length: BARS }, () => ({ notes: [null, null, null, null], order: null })) };
       if (rt) {
         if (latency === null) latency = (c.outputLatency || 0.04) + 0.02;
         const spb = 60 / tempo, t0 = c.currentTime + 0.3, first = t0 + 4 * spb, end = first + BARS * 4 * spb;
@@ -272,7 +285,7 @@
   }
 
   function finish() {
-    const r = endRun(), p = progress[cur.key] = progress[cur.key] || {};
+    const r = endRun(), key = pkey(cur.key), p = progress[key] = progress[key] || {};
     p[r.stage] = Math.max(p[r.stage] || 0, r.good);
     save('walker-progress', progress);
     say(r.good + ' of ' + BARS + ' bars' + (r.good >= PASS ? '. Passed ✓' : '. ' + PASS + ' to pass.'), r.good >= PASS ? '' : 'bad');
@@ -406,6 +419,8 @@
   window.addEventListener('popstate', () => { if (cur) closeChord(); });
   $('go').onclick = () => (run ? stop() : start());
   $('show-notes').onclick = () => { const b = $('show-notes'); b.textContent = b.textContent === 'Show notes' ? cur.names.join('  ') : 'Show notes'; };
+  EXERCISES.forEach((e) => { const o = el('option', '', e.label); o.value = e.id; $('exercise').append(o); });
+  $('exercise').onchange = () => { prefs.exercise = $('exercise').value; save('walker-prefs', prefs); renderPrefs(); };
   document.querySelectorAll('.seg button').forEach((b) => {
     b.onclick = () => { prefs[b.parentElement.dataset.pref] = b.dataset.v; save('walker-prefs', prefs); renderPrefs(); };
   });
