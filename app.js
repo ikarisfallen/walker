@@ -80,7 +80,6 @@
     const pcs = type.iv.map((iv) => (root + iv) % 12);
     cur = { key: root + '-' + type.id, name: ROOTS[root] + type.label, pcs, names: spell(root, type) };
     $('title').textContent = cur.name;
-    $('show-notes').textContent = 'Show notes';
     $('home').hidden = true; $('chord').hidden = false; $('back').hidden = false;
     buildBars();
     say('');
@@ -114,15 +113,18 @@
 
   function say(text, cls) { const s = $('status'); s.textContent = text; s.className = cls || ''; }
 
-  let slots = [], barEls = [];
+  let slots = [], barEls = [], labels = [], showNotes = false;
   function buildBars() {
     const box = $('bars');
-    box.textContent = ''; slots = []; barEls = [];
+    box.textContent = ''; slots = []; barEls = []; labels = [];
     for (let b = 0; b < BARS; b++) {
       const bar = el('div', 'bar');
       for (let i = 0; i < 4; i++) { const s = el('div', 'slot'); slots.push(s); bar.append(s); }
-      barEls.push(bar); box.append(bar);
+      const wrap = el('div', 'barwrap'), label = el('div', 'barname');
+      wrap.append(label, bar);
+      barEls.push(bar); labels.push(label); box.append(wrap);
     }
+    labelBars();
   }
   function flash(bar) {
     bar.classList.remove('flash'); void bar.offsetWidth; bar.classList.add('flash');
@@ -134,6 +136,19 @@
     if (slots[nowSlot]) slots[nowSlot].classList.remove('now');
     if (slots[i]) slots[i].classList.add('now');
     nowSlot = i;
+    labelBars();
+  }
+  // Above each bar: its chord. With Show notes on, the bar being played shows the chord's notes there.
+  function labelBars() {
+    if (!cur) return;
+    const active = nowSlot >= 0 ? nowSlot >> 2 : 0;
+    labels.forEach((l, b) => {
+      const notes = showNotes && b === active;
+      l.textContent = notes ? cur.names.join(' ') : cur.name;
+      l.classList.toggle('notes', notes);
+    });
+    $('show-notes').classList.toggle('on', showNotes);
+    $('show-notes').setAttribute('aria-pressed', showNotes);
   }
 
   /* ---------------- the exercise ---------------- */
@@ -418,7 +433,7 @@
   $('back').onclick = () => history.back();
   window.addEventListener('popstate', () => { if (cur) closeChord(); });
   $('go').onclick = () => (run ? stop() : start());
-  $('show-notes').onclick = () => { const b = $('show-notes'); b.textContent = b.textContent === 'Show notes' ? cur.names.join('  ') : 'Show notes'; };
+  $('show-notes').onclick = () => { showNotes = !showNotes; labelBars(); };
   EXERCISES.forEach((e) => { const o = el('option', '', e.label); o.value = e.id; $('exercise').append(o); });
   $('exercise').onchange = () => { prefs.exercise = $('exercise').value; save('walker-prefs', prefs); renderPrefs(); };
   document.querySelectorAll('.seg button').forEach((b) => {
