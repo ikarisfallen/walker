@@ -111,6 +111,10 @@
       barEls.push(bar); box.append(bar);
     }
   }
+  function flash(bar) {
+    bar.classList.remove('flash'); void bar.offsetWidth; bar.classList.add('flash');
+    setTimeout(() => bar.classList.remove('flash'), 2000);
+  }
   let nowSlot = -1;
   function markNow(i) {
     if (i === nowSlot) return;
@@ -141,8 +145,8 @@
       else if (bar.order === '7531') why = 'straight down (7 5 3 1)';
       else for (let j = Math.max(0, b - NO_REPEAT); j < b; j++) if (run.bars[j].order === bar.order) why = 'same order as bar ' + (j + 1);
     } else why = bar.notes.some((n) => !n) ? 'missed a beat' : bar.notes.some((n) => n && n.k < 0) ? 'wrong note' : 'same note twice';
-    barEls[b].classList.add(why ? 'bad' : 'good');
-    if (!why) run.good++;
+    barEls[b].classList.add(why || bar.flawed ? 'bad' : 'good'); // stepped: a bar that needed a second try is not a clean bar
+    if (!why && !bar.flawed) run.good++;
     say(why ? 'Bar ' + (b + 1) + ': ' + why : '', 'bad');
     run.judged = b + 1;
     if (run.judged === BARS) finish();
@@ -151,10 +155,30 @@
   function heard(note) {
     if (!run) return;
     const pc = ((Math.round(note.midi) % 12) + 12) % 12;
+    // The same note twice in a row is never taken. That also covers the usual false reading: the note just played,
+    // still ringing, heard as a new one. (After a bar is cleared the same note is allowed again once the ring from
+    // the last one has had time to be heard and thrown away.)
+    if (pc === run.lastPc && !(run.sameOkAfter && note.t > run.sameOkAfter)) return;
+    run.lastPc = pc; run.sameOkAfter = 0;
     if (!run.rt) {
+      const b = run.pos >> 2, bar = run.bars[b], slot = run.pos & 3;
       place(run.pos, pc);
+      if (!bar.notes[slot].ok) { bar.notes[slot] = null; bar.flawed = true; return; } // stays red until the right note comes
       run.pos++;
-      if (run.pos % 4 === 0) judge(run.pos / 4 - 1);
+      if (slot === 2) { // three notes fix the order: stop a banned one here
+        const order = bar.notes.slice(0, 3).map((n) => '1357'[n.k]).join(''), full = order + '1357'.replace(new RegExp('[' + order + ']', 'g'), '');
+        let why = full === '1357' ? 'Straight up (1 3 5 7). Play another order.' : full === '7531' ? 'Straight down (7 5 3 1). Play another order.' : '', from = -1;
+        for (let j = Math.max(0, b - NO_REPEAT); j < b; j++) if (run.bars[j].order === full) from = j;
+        if (from >= 0) why = 'Same order as ' + (b - from === 1 ? 'the last bar' : (b - from) + ' bars ago') + '. Play another order.';
+        if (why) {
+          bar.flawed = true; bar.notes = [null, null, null, null];
+          for (let i = b * 4; i < b * 4 + 4; i++) { slots[i].textContent = ''; slots[i].className = 'slot'; }
+          run.pos = b * 4; run.sameOkAfter = note.t + 1.2;
+          say(why, 'bad');
+          if (from >= 0) flash(barEls[from]);
+        }
+      }
+      if (slot === 3) judge(b);
       if (run) markNow(run.pos);
       return;
     }
