@@ -441,17 +441,22 @@
   // The quiz: the note has to be the one the box asks for (in any octave). Stepped: found after a wrong try, it
   // is shown but scores nothing.
   // The quiz's second point: is this the note in an octave not yet used for it in this run? The octaves used for a
-  // note start over once there are three of them, since a bass has no more. Typed notes have no octave: they
-  // always count as fresh and use none up.
+  // note start over once there are three of them, since a bass has no more, and also after a repeat: a note the
+  // bass only has in two octaves then loses the point one time in three, not every time from the third on.
+  // Typed notes have no octave: they always count as fresh and use none up.
   function freshOctave(b, pc, midi) {
     let used = new Set();
+    const take = (m) => {
+      if (used.size >= 3) used = new Set();
+      const fresh = !used.has(m);
+      if (fresh) used.add(m); else used = new Set();
+      return fresh;
+    };
     for (let j = 0; j < b; j++) {
       const n = run.bars[j].notes[0];
-      if (!n || n.state === 'no' || n.keyed || n.pc !== pc) continue;
-      if (used.size >= 3) used = new Set();
-      used.add(n.midi);
+      if (n && n.state !== 'no' && !n.keyed && n.pc === pc) take(n.midi);
     }
-    return used.size >= 3 || !used.has(midi);
+    return take(midi);
   }
   function placeQuiz(i, midi) {
     const b = i >> 2, bar = run.bars[b], q = qs[b], pc = midi % 12, k = q.chord.pcs.indexOf(pc);
