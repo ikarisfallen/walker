@@ -164,7 +164,7 @@
   function openChord(root, type, only) {
     cur = type ? chordOf(root, type) : only ? { quiz: true, only, key: only.key, name: only.name + ' quiz' } : { quiz: true, key: 'quiz', name: 'Quiz' };
     $('title').textContent = cur.name;
-    $('home').hidden = true; $('chord').hidden = false; $('back').hidden = false; $('show-notes').hidden = !!cur.quiz; $('info-btn').hidden = true;
+    $('home').hidden = true; $('chord').hidden = false; $('back').hidden = false; $('show-notes').hidden = !!cur.quiz; $('info-btn').hidden = $('backup-btn').hidden = true;
     buildBars();
     say('');
     $('score').hidden = true;
@@ -176,7 +176,7 @@
     stop();
     cur = null;
     $('title').textContent = 'Walker';
-    $('home').hidden = false; $('chord').hidden = true; $('back').hidden = true; $('show-notes').hidden = true; $('info-btn').hidden = false;
+    $('home').hidden = false; $('chord').hidden = true; $('back').hidden = true; $('show-notes').hidden = true; $('info-btn').hidden = $('backup-btn').hidden = false;
     renderHome();
   }
 
@@ -820,7 +820,7 @@
   });
   $('quiz').onclick = () => { history.pushState({ chord: 1 }, ''); openChord(); };
   $('chord-quiz').onclick = () => { if (run || !cur || cur.quiz) return; history.pushState({ quiz: 1 }, ''); openChord(null, null, cur); };
-  window.addEventListener('popstate', () => { if (!$('info').hidden) $('info').hidden = true; else if (!$('picker').hidden) $('picker').hidden = true; else if (cur && cur.only) { stop(); openChord(cur.only.root, cur.only.type); } else if (cur) closeChord(); });
+  window.addEventListener('popstate', () => { if (!$('backup').hidden) $('backup').hidden = true; else if (!$('info').hidden) $('info').hidden = true; else if (!$('picker').hidden) $('picker').hidden = true; else if (cur && cur.only) { stop(); openChord(cur.only.root, cur.only.type); } else if (cur) closeChord(); });
   $('go').onclick = () => (run ? stop() : start());
   $('restart').onclick = () => { if (endRun()) { say(''); start(); } };
   $('undo').onclick = backspace;
@@ -869,7 +869,54 @@
     const on = list.querySelector('.pick.on'); // open with the chosen exercise in view
     list.scrollTop = on ? on.offsetTop - list.offsetTop : 0;
   };
-  $('picker-close').onclick = $('info-close').onclick = () => history.back();
+  $('picker-close').onclick = $('info-close').onclick = $('backup-close').onclick = () => history.back();
+
+  // Backup. Everything Walker keeps (scores, pass days, settings, the learned delay) goes into one small text file,
+  // shared through the phone's share sheet or saved as a download. Importing a file replaces what is on this device.
+  const KEPT = ['walker-progress', 'walker-days', 'walker-prefs', 'walker-latency'];
+  const backupSay = (text, bad) => { $('backup-msg').textContent = text; $('backup-msg').className = bad ? 'bad' : ''; };
+  function backupFile() {
+    const data = {};
+    KEPT.forEach((k) => { const v = localStorage.getItem(k); if (v !== null) data[k] = v; });
+    const now = new Date(), day = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+    return new File([JSON.stringify({ app: 'walker', version: 1, saved: now.toISOString(), data })], 'walker-backup-' + day + '.txt', { type: 'text/plain' });
+  }
+  function backupDone(how) {
+    save('walker-backup', new Date().toISOString());
+    backupSay(how);
+    renderBackup();
+  }
+  function renderBackup() {
+    const last = load('walker-backup', null);
+    $('backup-last').textContent = last ? 'Last export from this device: ' + new Date(last).toLocaleString() + '.' : 'No export from this device yet.';
+  }
+  function download(file) {
+    const a = el('a'), url = URL.createObjectURL(file);
+    a.href = url; a.download = file.name;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    backupDone('Saved ' + file.name + ' to your downloads.');
+  }
+  $('backup-btn').onclick = () => { history.pushState({ backup: 1 }, ''); backupSay(''); renderBackup(); $('backup').hidden = false; };
+  $('backup-share').onclick = async () => {
+    const file = backupFile();
+    if (!navigator.canShare || !navigator.canShare({ files: [file] })) return download(file);
+    try { await navigator.share({ files: [file], title: 'Walker backup' }); backupDone('Shared ' + file.name + '.'); }
+    catch (e) { if (!e || e.name !== 'AbortError') download(file); }
+  };
+  $('backup-save').onclick = () => download(backupFile());
+  $('backup-import').onclick = () => { $('backup-pick').value = ''; $('backup-pick').click(); };
+  $('backup-pick').onchange = async () => {
+    const file = $('backup-pick').files[0];
+    if (!file) return;
+    let got = null;
+    try { got = JSON.parse(await file.text()); } catch (e) { /* not a backup */ }
+    if (!got || got.app !== 'walker' || !got.data || typeof got.data !== 'object') return backupSay('That file is not a Walker backup.', true);
+    const when = got.saved ? new Date(got.saved).toLocaleString() : 'an unknown date';
+    if (!window.confirm('Replace everything on this device with the backup from ' + when + '? This cannot be undone.')) return;
+    KEPT.forEach((k) => { if (typeof got.data[k] === 'string') localStorage.setItem(k, got.data[k]); else localStorage.removeItem(k); });
+    location.reload();
+  };
   $('info-btn').onclick = () => { history.pushState({ info: 1 }, ''); $('info').hidden = false; $('info-list').scrollTop = 0; };
   document.querySelectorAll('.seg button').forEach((b) => {
     b.onclick = () => { prefs[b.parentElement.dataset.pref] = b.dataset.v; save('walker-prefs', prefs); renderPrefs(); };
