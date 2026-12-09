@@ -41,7 +41,7 @@
   // The quiz: 16 boxes, each one chord (from the chords opened so far) and one of its notes to play. It runs on the
   // same bars as the exercises, using only beat 1 of each: in real time a box is a bar and its note goes on beat 1.
   const QUIZ = { id: 'quiz', label: 'Quiz', tones: 4, first: null, noRepeat: 0, quiz: true, max: 32, pass: 28 }; // 2 a box: the note, and a fresh octave
-  const LOW = 29, HIGH = 69; // notes taken: F1 to A4
+  const LOW = 29, HIGH = 64; // notes taken: F1 to E4, three full octaves (every note name three times)
   const STAGES = ['s', '80', '100', '120', '160']; // stepped, then each tempo
   // The drum loops are four bars of 4/4 each. There is no 160 loop, so 160 plays the 180 one slowed down.
   const LOOPS = { 80: 'ballad-4-4-80bpm', 100: 'medium-4-4-100bpm', 120: 'medium-4-4-120bpm', 160: 'up-4-4-180bpm' };
