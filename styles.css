@@ -35,12 +35,13 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 .cell.lv5 { background: #19b06f; }
 .cell.locked { background: #141b23; color: #3d4a59; }
 .cell.locked svg { width: 18px; height: 18px; }
-.cell.tried { background: #243140; }
+.cell.tried { background: #35506e; }
+.cell.tried .stars { --empty: #1d2a3a; }
 .cell.known { box-shadow: inset 0 0 0 2px #e0b23a; }
 .stars { display: grid; grid-template-columns: auto auto; gap: 1px 3px; font-size: 19px; line-height: 1; }
-.stars i { font-style: normal; color: #3d4a59; }
+.stars i { font-style: normal; color: var(--empty, #3d4a59); }
 .stars i.f { color: #f2c230; }
-.stars i.h { background: linear-gradient(90deg, #f2c230 50%, #3d4a59 50%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.stars i.h { background: linear-gradient(90deg, #f2c230 50%, var(--empty, #3d4a59) 50%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 #toast { position: fixed; left: 16px; right: 16px; bottom: 24px; margin: 0; padding: 12px 14px; border-radius: 10px; background: #26303c; border: 1px solid var(--line); font-size: 14px; z-index: 20; }
 .legend { display: flex; gap: 3px; }
 .legend .cell { width: 26px; height: 14px; border-radius: 4px; }
