@@ -17,6 +17,7 @@
     <button id="info-btn" aria-label="What the stars and icons mean"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="7.4" r="1.3" fill="currentColor"/></svg></button>
     <button id="backup-btn" aria-label="Back up or restore your progress"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 3.5h10.5l4.5 4.5v10.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2zM8 3.5v5h7v-5M7.5 20.5v-7h9v7" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
     <button id="show-notes" hidden aria-label="Show the chord's notes" title="Show notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1.1 2h5c.1-.8.5-1.5 1.1-2A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <a id="sound" href="intent:#Intent;action=android.settings.SOUND_SETTINGS;end" aria-label="Open Android sound settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="9" cy="7" r="2.4" fill="var(--panel)" stroke="currentColor" stroke-width="2"/><circle cx="15.5" cy="12" r="2.4" fill="var(--panel)" stroke="currentColor" stroke-width="2"/><circle cx="7.5" cy="17" r="2.4" fill="var(--panel)" stroke="currentColor" stroke-width="2"/></svg></a>
     <button id="input" aria-label="USB input">
       <span id="input-label">Connect USB</span>
       <span class="meter"><i id="level"></i></span>
@@ -87,12 +88,6 @@
       <button id="info-close" aria-label="Close">✕</button>
     </div>
     <div id="info-list">
-      <!-- A test, to be removed: can a link from this page open Android's sound screens? -->
-      <h3>Sound output test</h3>
-      <p>Tap each one and see whether Android opens anything.</p>
-      <a class="try" href="intent:#Intent;action=com.android.settings.panel.action.MEDIA_OUTPUT;end">1. Media will play on</a>
-      <a class="try" href="intent:#Intent;action=android.settings.panel.action.VOLUME;end">2. Volume panel</a>
-      <a class="try" href="intent:#Intent;action=android.settings.SOUND_SETTINGS;end">3. Sound settings</a>
       <h3>The squares</h3>
       <p>Each square is one chord. Its stars are for the exercise chosen at the top of the home page.</p>
       <div class="info-row"><div class="info-pic"><span class="cell locked"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="10.5" width="13" height="10" rx="2" fill="currentColor"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg></span></div><p><b>Locked.</b> Tap it to see which chord opens it.</p></div>
@@ -112,6 +107,7 @@
       <h3>The buttons</h3>
       <div class="info-row"><div class="info-pic"><span class="info-btnpic">Chord tones ▾</span></div><p><b>Exercise.</b> Chooses the exercise. The stars on the squares change with it.</p></div>
       <div class="info-row"><div class="info-pic"><span class="info-btnpic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.2 9.3a2.9 2.9 0 1 1 4.4 2.5c-.9.6-1.6 1.1-1.6 2.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.2" fill="currentColor"/></svg>Quiz</span></div><p><b>Quiz.</b> Asks for single notes from every chord you have opened. The Quiz button inside a chord asks only that chord. Quiz scores give no stars.</p></div>
+      <div class="info-row"><div class="info-pic"><span class="info-btnpic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="9" cy="7" r="2.4" fill="var(--panel)" stroke="currentColor" stroke-width="2"/><circle cx="15.5" cy="12" r="2.4" fill="var(--panel)" stroke="currentColor" stroke-width="2"/><circle cx="7.5" cy="17" r="2.4" fill="var(--panel)" stroke="currentColor" stroke-width="2"/></svg></span></div><p><b>Sound settings.</b> Opens Android's sound settings, where you can choose whether the sound plays on the phone or through USB.</p></div>
       <div class="info-row"><div class="info-pic"><span class="info-btnpic small">USB connected<span class="meter"><i style="width:60%"></i></span></span></div><p><b>USB input.</b> Shows whether your bass is connected, and its level. Tap it to connect.</p></div>
     </div>
   </div>
