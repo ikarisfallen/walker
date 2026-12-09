@@ -63,7 +63,13 @@
       <div class="scorebar" id="scorebar"><i id="score-fill"></i><b></b></div>
       <div id="tone-grid" hidden></div>
     </div>
+    <div id="kbd" hidden>
+      <div class="kbd-keys"><button class="key" data-n="E" style="grid-row:1;grid-column:5 / span 2">E</button><button class="key" data-n="A" style="grid-row:2;grid-column:2 / span 2">A</button><button class="key" data-n="D" style="grid-row:2;grid-column:6 / span 2">D</button><button class="key" data-n="F" style="grid-row:2;grid-column:8 / span 2">F</button><button class="key" data-n="G" style="grid-row:2;grid-column:10 / span 2">G</button><button class="key" data-n="C" style="grid-row:3;grid-column:8 / span 2">C</button><button class="key" data-n="B" style="grid-row:3;grid-column:12 / span 2">B</button></div>
+      <button class="mod" data-d="-1" aria-label="Hold for flat">♭</button>
+      <button class="mod" data-d="1" aria-label="Hold for sharp">♯</button>
+    </div>
     <div class="actions">
+      <button id="kbd-toggle" hidden aria-label="Note keyboard"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 10h1M10 10h1M14 10h1M18 10h0M8 14h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       <button id="undo" hidden aria-label="Delete the last note">⌫</button>
       <button id="go">Start</button>
     </div>

@@ -182,6 +182,9 @@
     $('go').textContent = run ? 'Stop' : 'Start';
     $('go').classList.toggle('stop', !!run);
     $('undo').hidden = !run || run.rt || !!run.ex.quiz;
+    const quiz = !!(cur && cur.quiz), keys = quiz && !!prefs.kbd;
+    $('kbd-toggle').hidden = !quiz; $('kbd-toggle').classList.toggle('on', keys);
+    $('kbd').hidden = !keys; $('know').hidden = keys; // the keyboard takes the room of the explanation
   }
 
   // The running score at the bottom: points so far out of 16, and a bar that fills toward the pass mark.
@@ -422,7 +425,7 @@
     const b = i >> 2, bar = run.bars[b], q = qs[b], pc = midi % 12, k = q.chord.pcs.indexOf(pc);
     const state = k !== q.k ? 'no' : bar.missed ? 'over' : 'ok', name = k >= 0 ? q.chord.names[k] : ROOTS[pc];
     bar.notes[0] = { pc, midi, k, state };
-    show(i, state, name, Math.floor(midi / 12) - 1 + (name[0] === 'C' && pc === 11 ? 1 : 0));
+    show(i, state, name, keyed ? undefined : Math.floor(midi / 12) - 1 + (name[0] === 'C' && pc === 11 ? 1 : 0)); // a typed note has no octave
   }
   function judgeQuiz(b) {
     const n = run.bars[b].notes[0], q = qs[b], point = n && n.state === 'ok' ? 1 : 0;
@@ -504,8 +507,10 @@
     if (run.judged === BARS) finish();
   }
 
+  let keyed = false; // the note being taken was typed on the quiz keyboard, not played
   function heard(note) {
     if (!run) return;
+    keyed = !!note.key;
     const midi = Math.round(note.midi);
     if (midi < LOW || midi > HIGH) return;
     if (run.dead && midi === run.dead.midi && note.t - run.dead.at < 0.25) return;
@@ -542,11 +547,12 @@
     }
     // Real time: the note belongs to the beat nearest to when it was played. How late notes arrive (the sound
     // getting out, then back in through USB) is learned from the notes themselves and remembered.
-    const at = note.t - latency, i = Math.round((at - run.start) / run.spb);
+    // (A typed note is not delayed by the USB input: it is only as late as the click the player is tapping along to.)
+    const at = note.t - (note.key ? getCtx().outputLatency || 0 : latency), i = Math.round((at - run.start) / run.spb);
     if (run.ex.quiz && (i & 3)) return; // only beat 1 of a box is an answer
     if (i < 0 || i >= BARS * 4 || i < run.judged * 4 || run.bars[i >> 2].notes[i & 3] || sameAgain(i & 3)) return;
     run.last = midi; run.lastAt = note.t;
-    latency = Math.max(0, Math.min(0.4, latency + 0.15 * (at - (run.start + i * run.spb))));
+    if (!note.key) latency = Math.max(0, Math.min(0.4, latency + 0.15 * (at - (run.start + i * run.spb))));
     place(i, midi);
     if (marks(run.ex)) tally();
   }
@@ -577,8 +583,9 @@
     if (run || !cur) return;
     $('go').disabled = true;
     try {
-      if (!input) await connect();
-      if (!input) { say('Plug in your USB input, then tap Start.', 'bad'); return; }
+      const keys = cur.quiz && prefs.kbd; // the quiz can be answered on its keyboard, with nothing plugged in
+      if (!input && !keys) await connect();
+      if (!input && !keys) { say('Plug in your USB input, then tap Start.', 'bad'); return; }
       const c = getCtx();
       await c.resume();
       const rt = prefs.mode === 'rt', tempo = +prefs.tempo;
@@ -763,6 +770,22 @@
 
   $('input').onclick = connect;
   $('back').onclick = () => history.back();
+  // The quiz keyboard: the seven note letters where they sit on a phone keyboard, and two buttons to hold for a
+  // flat or a sharp. A letter tapped while one is held is that note flattened or sharpened.
+  let accidental = 0;
+  $('kbd-toggle').onclick = () => { prefs.kbd = !prefs.kbd; save('walker-prefs', prefs); renderPrefs(); };
+  document.querySelectorAll('#kbd .mod').forEach((b) => {
+    const set = (on) => { accidental = on ? +b.dataset.d : accidental === +b.dataset.d ? 0 : accidental; b.classList.toggle('held', on); };
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); set(true); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => b.addEventListener(ev, () => set(false)));
+  });
+  document.querySelectorAll('#kbd .key').forEach((b) => {
+    b.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      b.classList.add('held'); setTimeout(() => b.classList.remove('held'), 120);
+      if (run) heard({ t: getCtx().currentTime, midi: 36 + (NATURAL[LETTERS.indexOf(b.dataset.n)] + accidental + 12) % 12, key: true });
+    });
+  });
   $('quiz').onclick = () => { history.pushState({ chord: 1 }, ''); openChord(); };
   $('chord-quiz').onclick = () => { if (run || !cur || cur.quiz) return; history.pushState({ quiz: 1 }, ''); openChord(null, null, cur); };
   window.addEventListener('popstate', () => { if (!$('picker').hidden) $('picker').hidden = true; else if (cur && cur.only) { stop(); openChord(cur.only.root, cur.only.type); } else if (cur) closeChord(); });
