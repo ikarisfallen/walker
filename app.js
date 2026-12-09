@@ -64,21 +64,35 @@
   // The matrix opens outward from C△7: a known chord opens the next chord type on its root, and the same type on
   // the next root round the cycle of fourths. ?all opens everything.
   const days = load('walker-days', {});
-  const FAST = ['100', '120', '160'], NEED = 2;
+  const TEMPOS = ['80', '100', '120', '160'], NEED = 2;
   const pre = (id) => ({ tones: 'g', triad: 'g3' }[id] || id);
   const GATES = [{ label: 'Chord tones', ids: ['tones'] }, { label: 'Approach notes', ids: ['approach', 'approachdown'] }, { label: 'Called tones', ids: ['called'] }];
   const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
-  function gateDays(gate, chord) {
+  // Stars. Each tempo is one star: half for a real-time pass at that tempo or faster, full once that has happened
+  // on two different days. 'walker-days' holds { tempo: [days] } per exercise and chord (a bare list, from before
+  // the stars, is days at 100). A pass saved before the days were kept counts as one day. Stepped earns no star.
+  const dayList = (v) => (Array.isArray(v) ? { 100: v } : v || {});
+  // On how many days (0 to 2) was this chord passed at tempo T or faster, in any of these exercises?
+  function tempoDays(ids, chord, T) {
     const set = new Set();
     let old = 0;
-    gate.ids.forEach((id) => {
-      const key = pre(id) + ':' + chord, p = progress[key], pass = passOf(EXERCISES.find((e) => e.id === id));
-      (days[key] || []).forEach((d) => set.add(d));
-      if (p && FAST.some((st) => p[st] >= pass)) old = 1;
+    ids.forEach((id) => {
+      const key = pre(id) + ':' + chord, p = progress[key], d = dayList(days[key]), pass = passOf(EXERCISES.find((e) => e.id === id));
+      TEMPOS.filter((t) => +t >= +T).forEach((t) => { (d[t] || []).forEach((x) => set.add(x)); if (p && p[t] >= pass) old = 1; });
     });
     return Math.min(NEED, Math.max(set.size, old));
   }
-  const known = (chord) => GATES.every((g) => gateDays(g, chord) >= NEED);
+  const starsOf = (ids, chord) => TEMPOS.reduce((n, T) => n + tempoDays(ids, chord, T) / NEED, 0); // 0 to 4, in halves
+  // A chord's own rating is its lowest across the three exercises that show it is known. Two stars (100, on two
+  // days, in each) makes it known, which opens its neighbours.
+  const chordStars = (chord) => Math.min(...GATES.map((g) => starsOf(g.ids, chord)));
+  const known = (chord) => chordStars(chord) >= 2;
+  const starText = (n) => (n ? '★'.repeat(Math.floor(n)) + (n % 1 ? '½' : '') : 'none');
+  function starRow(n) {
+    const row = el('span', 'stars');
+    for (let i = 0; i < 4; i++) row.append(el('i', n >= i + 1 ? 'f' : n > i ? 'h' : '', '★'));
+    return row;
+  }
   const OPEN_ALL = new URLSearchParams(location.search).has('all');
   const before = (root, t) => (t ? [[root, t - 1]] : []).concat(root ? [[(root + 7) % 12, t]] : []); // the chords that open this one
   const isOpen = (root, t) => OPEN_ALL || (!root && !t) || before(root, t).some(([r, k]) => known(r + '-' + TYPES[k].id));
@@ -91,8 +105,7 @@
   function renderKnow() {
     if (!cur) return;
     if (cur.quiz) { $('know').textContent = 'Play the note each box asks for. The next box shows when you reach the one before it. In real time each box is a bar: play its note on beat 1. A wrong first try scores nothing.'; return; }
-    $('know').textContent = known(cur.key) ? '★ You know this chord.'
-      : 'To know this chord, pass each at 100 or faster on two different days: ' + GATES.map((g) => g.label + ' ' + gateDays(g, cur.key) + '/' + NEED).join(' · ');
+    $('know').textContent = 'This chord: ' + starText(chordStars(cur.key)) + ' (the lowest of ' + GATES.map((g) => g.label + ' ' + starText(starsOf(g.ids, cur.key))).join(', ') + '). Two stars opens the next chords.';
   }
   let latency = load('walker-latency', null);   // seconds from a scheduled beat to that beat's note arriving at the input
 
@@ -129,9 +142,10 @@
           g.append(b);
           return;
         }
-        const key = pkey(root + '-' + type.id), done = STAGES.filter((s) => passed(key, s));
-        const fastest = done.filter((s) => s !== 's').pop();
-        const b = el('button', 'cell ' + (progress[key] ? 'lv' + done.length : 'new') + (passed(key, 's') ? ' dot' : '') + (known(root + '-' + type.id) ? ' known' : ''), fastest || '');
+        const chord = root + '-' + type.id, key = pkey(chord), n = starsOf([exercise().id], chord);
+        const b = el('button', 'cell ' + (progress[key] ? 'tried' : 'new') + (passed(key, 's') ? ' dot' : '') + (known(chord) ? ' known' : ''));
+        b.append(starRow(n));
+        b.title = r + type.label + ': ' + starText(n);
         b.setAttribute('aria-label', r + type.label);
         b.onclick = () => { history.pushState({ chord: 1 }, ''); openChord(root, type); };
         g.append(b);
@@ -174,13 +188,16 @@
         b.classList.toggle('on', prefs[pref] === v);
         b.disabled = !!run;
         if (!b.dataset.label) b.dataset.label = b.textContent;
-        b.textContent = b.dataset.label + (stage && cur && passed(pkey(cur.key), stage) ? ' ✓' : '');
+        // Stepped (and the quiz) show a tick for a pass. A tempo shows its star: half after one day, full after two.
+        const d = pref === 'tempo' && cur && !cur.quiz ? tempoDays([exercise().id], cur.key, v) : 0;
+        b.textContent = b.dataset.label + (pref === 'tempo' && cur && !cur.quiz ? (d === NEED ? ' ★' : d ? ' ½' : '') : stage && cur && passed(pkey(cur.key), stage) ? ' ✓' : '');
       });
     });
     $('exercise-name').textContent = exercise().label; $('exercise').disabled = $('chord-quiz').disabled = !!run; $('ex-row').hidden = !!(cur && cur.quiz);
     $('rt-opts').hidden = prefs.mode !== 'rt';
     $('go').textContent = run ? 'Stop' : 'Start';
     $('go').classList.toggle('stop', !!run);
+    $('restart').hidden = !run; // while a run is on, Start becomes Stop and Restart
     $('undo').hidden = !run || run.rt;
     const quiz = !!(cur && cur.quiz), keys = quiz && !!prefs.kbd;
     $('kbd-toggle').hidden = !quiz; $('kbd-toggle').classList.toggle('on', keys);
@@ -648,13 +665,15 @@
     p[r.stage] = Math.max(p[r.stage] || 0, r.good);
     save('walker-progress', progress);
     const pass = passOf(r.ex);
-    if (!cur.quiz && r.good >= pass && FAST.includes(String(r.stage))) {
-      const d = days[key] = days[key] || [], was = known(cur.key);
+    let star = '';
+    if (!cur.quiz && r.rt && r.good >= pass) {
+      const all = days[key] = dayList(days[key]), d = all[r.stage] = all[r.stage] || [], was = known(cur.key);
       if (!d.includes(today())) { d.push(today()); save('walker-days', days); }
-      if (!was && known(cur.key)) toast('★ You know ' + cur.name + '. New chords are open.');
+      star = tempoDays([r.ex.id], cur.key, r.stage) === NEED ? ' Full star at ' + r.stage + '.' : ' Half a star at ' + r.stage + ': pass it on another day to fill it.';
+      if (!was && known(cur.key)) toast(cur.name + ' has two stars. New chords are open.');
     }
     renderKnow();
-    say(r.good + ' of ' + maxOf(r.ex) + (r.ex.quiz ? ' notes' : marks(r.ex) ? ' marks' : ' bars') + (r.good >= pass ? '. Passed ✓' : '. ' + pass + ' to pass.'), r.good >= pass ? '' : 'bad');
+    say(r.good + ' of ' + maxOf(r.ex) + (r.ex.quiz ? ' notes' : marks(r.ex) ? ' marks' : ' bars') + (r.good >= pass ? '. Passed ✓' + star : '. ' + pass + ' to pass.'), r.good >= pass ? '' : 'bad');
     renderPrefs();
   }
 
@@ -802,6 +821,7 @@
   $('chord-quiz').onclick = () => { if (run || !cur || cur.quiz) return; history.pushState({ quiz: 1 }, ''); openChord(null, null, cur); };
   window.addEventListener('popstate', () => { if (!$('picker').hidden) $('picker').hidden = true; else if (cur && cur.only) { stop(); openChord(cur.only.root, cur.only.type); } else if (cur) closeChord(); });
   $('go').onclick = () => (run ? stop() : start());
+  $('restart').onclick = () => { if (endRun()) { say(''); start(); } };
   $('undo').onclick = backspace;
   $('show-notes').onclick = () => { showNotes = !showNotes; labelBars(); };
   // An example line for the picker, drawn like the bars. 'C2:1 D2:any ...': note, then what it is (a degree, the
@@ -826,15 +846,14 @@
     list.textContent = '';
     EXERCISES.forEach((e) => {
       const b = el('button', 'pick' + (e.id === exercise().id ? ' on' : ''));
-      // Top right: how many of the 60 chords are mastered (every stage passed) and how many are started but not there yet.
-      const pre = ({ tones: 'g', triad: 'g3' }[e.id] || e.id) + ':', st = el('div', 'pick-stats');
+      // Top right: how many of the 60 chords have all four stars in this exercise, and how many are started.
+      const st = el('div', 'pick-stats');
       let done = 0, going = 0;
       ROOTS.forEach((_, root) => TYPES.forEach((type) => {
-        const p = progress[pre + root + '-' + type.id];
-        if (!p) return;
-        if (STAGES.every((stage) => p[stage] >= passOf(e))) done++; else going++;
+        const chord = root + '-' + type.id;
+        if (starsOf([e.id], chord) === 4) done++; else if (progress[pre(e.id) + ':' + chord]) going++;
       }));
-      if (done) st.append(el('b', 'done', done + ' mastered'));
+      if (done) st.append(el('b', 'done', done + ' at ★★★★'));
       if (going) st.append(el('b', 'going', going + ' in progress'));
       if (!done && !going) st.append(el('b', '', 'not started'));
       const head = el('div', 'pick-top');

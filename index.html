@@ -27,11 +27,8 @@
       <button id="quiz" class="quizbtn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.2 9.3a2.9 2.9 0 1 1 4.4 2.5c-.9.6-1.6 1.1-1.6 2.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.2" fill="currentColor"/></svg>Quiz</button>
     </div>
     <div id="grid"></div>
-    <div class="legend">
-      <span class="cell new"></span><span class="cell lv0"></span><span class="cell lv1"></span><span class="cell lv2"></span><span class="cell lv3"></span><span class="cell lv4"></span><span class="cell lv5"></span>
-    </div>
-    <p class="hint">Grey is new, red is tried. Each step greener is one more passed: stepped, 80, 100, 120, 160. A dot means stepped is passed; the number is the fastest tempo passed. <span id="pass-hint"></span></p>
-    <p class="hint">A ★ chord is known: Chord tones, Approach notes (up or down) and Called tones each passed at 100 or faster on two different days. Knowing a chord opens the next chord to its right and the same chord type a fourth up.</p>
+    <p class="hint">Each tempo is a star: 80, 100, 120, 160. A real-time pass gives half a star, and a pass on another day fills it. A faster pass counts for the slower stars too. Stepped gives no star; a dot means stepped is passed. <span id="pass-hint"></span></p>
+    <p class="hint">A gold border means the chord has two stars in each of Chord tones, Approach notes (up or down) and Called tones. That opens the next chord to its right and the same chord type a fourth up.</p>
   </main>
 
   <main id="chord" hidden>
@@ -71,6 +68,7 @@
     <div class="actions">
       <button id="kbd-toggle" hidden aria-label="Note keyboard"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 10h1M10 10h1M14 10h1M18 10h0M8 14h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       <button id="go">Start</button>
+      <button id="restart" hidden>Restart</button>
       <button id="undo" hidden aria-label="Delete the last note">⌫</button>
     </div>
   </main>
