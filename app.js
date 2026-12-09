@@ -220,8 +220,8 @@
     if (octs) octTally();
   }
   // Rows are the chord's four notes (by degree, so the answers are not given away), columns the three octaves each
-  // one has between F1 and E4, lowest first. A lit square is an octave already used for that note: playing it
-  // again misses the second point. An empty square is a fresh one. A row empties when its octaves start over.
+  // one has between F1 and E4, lowest first. A square lights when its note is played in that octave, and stays lit.
+  // Each note is asked four times, so filling all twelve squares gets every point.
   function octTally() {
     const box = $('tone-grid');
     box.classList.remove('join', 'one');
@@ -229,7 +229,7 @@
     box.append(el('span'));
     ['low', 'middle', 'high'].forEach((h) => box.append(el('span', 'tg-head', h)));
     cur.only.pcs.forEach((pc, k) => {
-      const used = octState(BARS, pc).used();
+      const used = octState(BARS, pc).used;
       box.append(el('span', 'tg-name', cur.only.degs[k]));
       for (let m = LOW; m <= HIGH; m++) {
         if (m % 12 !== pc) continue;
@@ -343,8 +343,17 @@
   // The quiz questions: for each box a chord that is open and one of its four notes, never the same question twice running.
   let qs = [];
   function newQuiz() {
-    const open = cur.only ? [cur.only] : [];
-    if (!cur.only) ROOTS.forEach((_, r) => TYPES.forEach((type, t) => { if (isOpen(r, t)) open.push(chordOf(r, type)); }));
+    if (cur.only) { // one chord: each of its four notes four times, never the same one twice running
+      let ks;
+      do {
+        ks = [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3];
+        for (let i = ks.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ks[i], ks[j]] = [ks[j], ks[i]]; }
+      } while (ks.some((k, i) => k === ks[i + 1]));
+      qs = ks.map((k) => ({ chord: cur.only, k }));
+      return;
+    }
+    const open = [];
+    ROOTS.forEach((_, r) => TYPES.forEach((type, t) => { if (isOpen(r, t)) open.push(chordOf(r, type)); }));
     qs = [];
     while (qs.length < BARS) {
       const chord = open[Math.floor(Math.random() * open.length)], k = Math.floor(Math.random() * 4), p = qs[qs.length - 1];
@@ -465,23 +474,17 @@
   // played this bar, in another octave: allowed, but not ideal) or 'no' (not in the chord, or the very same note again).
   // The quiz: the note has to be the one the box asks for (in any octave). Stepped: found after a wrong try, it
   // is shown but scores nothing.
-  // The quiz's second point: is this the note in an octave not yet used for it in this run? The octaves used for a
-  // note start over once there are three of them, since a bass has no more, and also after a repeat: a note the
-  // bass only has in two octaves then loses the point one time in three, not every time from the third on.
-  // Typed notes have no octave: they always count as fresh and use none up.
+  // The quiz's second point: is this the note in an octave it has not been played in yet in this run? Each note has
+  // three octaves (F1 to E4). Once a note has been played in all three, any octave earns the point for it.
+  // Typed notes have no octave: they always earn the point and fill nothing in.
   function octState(upto, pc) {
-    let used = new Set();
-    const take = (m) => {
-      if (used.size >= 3) used = new Set();
-      const fresh = !used.has(m);
-      if (fresh) used.add(m); else used = new Set();
-      return fresh;
-    };
+    const used = new Set();
+    const take = (m) => { const fresh = used.size >= 3 || !used.has(m); used.add(m); return fresh; };
     for (let j = 0; j < upto; j++) {
       const n = run.bars[j].notes[0];
       if (n && n.state !== 'no' && !n.keyed && n.pc === pc) take(n.midi);
     }
-    return { take, used: () => (used.size >= 3 ? new Set() : used) }; // (three used means all three are fresh again)
+    return { take, used };
   }
   const freshOctave = (b, pc, midi) => octState(b, pc).take(midi);
   function placeQuiz(i, midi) {
