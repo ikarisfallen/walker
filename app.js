@@ -105,7 +105,7 @@
   }
   function renderKnow() {
     if (!cur) return;
-    if (cur.quiz) { $('know').textContent = 'Play the note each box asks for. The next box shows when you reach the one before it. In real time each box is a bar: play its note on beat 1. A box is worth 2: one for the right note, and one for playing it in an octave you have not used for that note yet (typed notes always get both). A wrong first try scores nothing.' + (cur.only ? ' The grid at the bottom shows the octaves already used for each note: an empty square is a fresh one.' : ''); return; }
+    if (cur.quiz) { $('know').textContent = ''; return; } // the quiz is explained on its info screen
     $('know').textContent = 'This chord: ' + starText(chordStars(cur.key)) + ' (the lowest of ' + GATES.map((g) => g.label + ' ' + starText(starsOf(g.ids, cur.key))).join(', ') + '). Two stars opens the next chords.';
   }
   let latency = load('walker-latency', null);   // seconds from a scheduled beat to that beat's note arriving at the input
@@ -163,9 +163,9 @@
   // openChord(root, type) is a chord's page. openChord() is the quiz over every open chord; openChord(null, null, chord)
   // is the quiz on that one chord, opened from its page (back returns there).
   function openChord(root, type, only) {
-    cur = type ? chordOf(root, type) : only ? { quiz: true, only, key: only.key, name: only.name + ' quiz' } : { quiz: true, key: 'quiz', name: 'Quiz' };
+    cur = type ? chordOf(root, type) : only ? { quiz: true, only, key: only.key, name: only.name } : { quiz: true, key: 'quiz', name: 'Quiz' };
     $('title').textContent = cur.name;
-    $('home').hidden = true; $('chord').hidden = false; $('back').hidden = false; $('show-notes').hidden = !!cur.quiz; $('info-btn').hidden = $('backup-btn').hidden = true;
+    $('home').hidden = true; $('chord').hidden = false; $('back').hidden = false; $('show-notes').hidden = !!cur.quiz; $('info-btn').hidden = !cur.quiz; $('backup-btn').hidden = true;
     buildBars();
     say('');
     $('score').hidden = true;
@@ -203,7 +203,7 @@
     $('undo').hidden = !run || run.rt;
     const quiz = !!(cur && cur.quiz), keys = quiz && !!prefs.kbd;
     $('kbd-toggle').hidden = !quiz; $('kbd-toggle').classList.toggle('on', keys);
-    $('kbd').hidden = !keys; $('know').hidden = keys; // the keyboard takes the room of the explanation
+    $('kbd').hidden = !keys; $('know').hidden = quiz;
   }
 
   // The running score at the bottom: points so far out of 16, and a bar that fills toward the pass mark.
@@ -966,7 +966,15 @@
     KEPT.forEach((k) => { if (typeof got.data[k] === 'string') localStorage.setItem(k, got.data[k]); else localStorage.removeItem(k); });
     location.reload();
   };
-  $('info-btn').onclick = () => { history.pushState({ info: 1 }, ''); $('info').hidden = false; $('info-list').scrollTop = 0; };
+  // The (i) button: what the home page shows, or, from a quiz, how the quiz works.
+  $('info-btn').onclick = () => {
+    const quiz = !!(cur && cur.quiz);
+    history.pushState({ info: 1 }, '');
+    $('info-title').textContent = quiz ? 'The quiz' : 'What it all means';
+    $('info-list').hidden = quiz; $('info-quiz').hidden = !quiz;
+    $('info').hidden = false;
+    $('info-list').scrollTop = $('info-quiz').scrollTop = 0;
+  };
   document.querySelectorAll('.seg button').forEach((b) => {
     b.onclick = () => { prefs[b.parentElement.dataset.pref] = b.dataset.v; save('walker-prefs', prefs); renderPrefs(); };
   });

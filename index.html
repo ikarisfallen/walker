@@ -84,10 +84,10 @@
 
   <div id="info" hidden>
     <div class="picker-head">
-      <h2>What it all means</h2>
+      <h2 id="info-title">What it all means</h2>
       <button id="info-close" aria-label="Close">✕</button>
     </div>
-    <div id="info-list">
+    <div id="info-list" class="info-body">
       <h3>The squares</h3>
       <p>Each square is one chord. Its stars are for the exercise chosen at the top of the home page.</p>
       <div class="info-row"><div class="info-pic"><span class="cell locked"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="10.5" width="13" height="10" rx="2" fill="currentColor"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg></span></div><p><b>Locked.</b> Tap it to see which chord opens it.</p></div>
@@ -109,6 +109,26 @@
       <div class="info-row"><div class="info-pic"><span class="info-btnpic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.2 9.3a2.9 2.9 0 1 1 4.4 2.5c-.9.6-1.6 1.1-1.6 2.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.2" fill="currentColor"/></svg>Quiz</span></div><p><b>Quiz.</b> Asks for single notes from every chord you have opened. The Quiz button inside a chord asks only that chord. Quiz scores give no stars.</p></div>
       <div class="info-row"><div class="info-pic"><span class="info-btnpic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="9" cy="7" r="2.4" fill="var(--panel)" stroke="currentColor" stroke-width="2"/><circle cx="15.5" cy="12" r="2.4" fill="var(--panel)" stroke="currentColor" stroke-width="2"/><circle cx="7.5" cy="17" r="2.4" fill="var(--panel)" stroke="currentColor" stroke-width="2"/></svg></span></div><p><b>Sound settings.</b> Opens Android's sound settings, where you can choose whether the sound plays on the phone or through USB.</p></div>
       <div class="info-row"><div class="info-pic"><span class="info-btnpic small">USB connected<span class="meter"><i style="width:60%"></i></span></span></div><p><b>USB input.</b> Shows whether your bass is connected, and its level. Tap it to connect.</p></div>
+    </div>
+
+    <div id="info-quiz" class="info-body" hidden>
+      <h3>How it works</h3>
+      <p>Each box names a chord and asks for one of its notes: the 1, 3, 5 or 7. Play that note. The next box shows when you reach the one before it.</p>
+      <p><b>Stepped:</b> take your time; a wrong note turns the box red and waits. <b>Real time:</b> each box is one bar, and its note goes on beat 1.</p>
+      <p>The Quiz button on the home page draws from every chord you have opened. The one inside a chord asks only that chord.</p>
+      <h3>The boxes</h3>
+      <div class="info-row"><div class="info-pic"><span class="info-box bar "><span class="slot "><span class="ghost">♭3</span></span></span></div><p><b>The question.</b> The chord is written above the box.</p></div>
+      <div class="info-row"><div class="info-pic"><span class="info-box bar good"><span class="slot ok"><span>E♭</span><small>2</small></span></span></div><p><b>Right, in a fresh octave.</b> 2 points.</p></div>
+      <div class="info-row"><div class="info-pic"><span class="info-box bar part"><span class="slot same"><span>E♭</span><small>2</small></span></span></div><p><b>Right, but in an octave already used for that note.</b> 1 point.</p></div>
+      <div class="info-row"><div class="info-pic"><span class="info-box bar bad"><span class="slot over"><span>E♭</span><small>2</small></span></span></div><p><b>Found after a wrong try.</b> No points. Stepped only.</p></div>
+      <div class="info-row"><div class="info-pic"><span class="info-box bar "><span class="slot no"><span>D</span><small>2</small></span></span></div><p><b>Wrong.</b> In stepped it waits for the right note; backspace wipes it and forgives it.</p></div>
+      <h3>Scoring</h3>
+      <p>A box is worth 2: one for the right note, and one for playing it in an octave you have not used for that note yet. That makes 32, and 28 passes. The quiz gives no stars.</p>
+      <p>Each note has three octaves between F1 and E4. Once you have used all three for a note, or repeated one, they all count as fresh again.</p>
+      <h3>The octave grid</h3>
+      <div class="info-row"><div class="info-pic"><span class="info-grid"><span class="tg-head"></span><span class="tg-head">low</span><span class="tg-head">mid</span><span class="tg-head">high</span><span class="tg-name">1</span><span class="tg-cell"><i class="on"></i></span><span class="tg-cell"><i></i></span><span class="tg-cell"><i></i></span><span class="tg-name">3</span><span class="tg-cell"><i class="on"></i></span><span class="tg-cell"><i class="on"></i></span><span class="tg-cell"><i></i></span><span class="tg-name">5</span><span class="tg-cell"><i></i></span><span class="tg-cell"><i></i></span><span class="tg-cell"><i></i></span><span class="tg-name">7</span><span class="tg-cell"><i></i></span><span class="tg-cell"><i class="on"></i></span><span class="tg-cell"><i></i></span></span></div><p><b>One-chord quiz, keyboard closed.</b> A green square is an octave already used for that note. An empty square is a fresh one. Low, middle and high are that note&rsquo;s own three octaves.</p></div>
+      <h3>The keyboard</h3>
+      <div class="info-row"><div class="info-pic"><span class="info-btnpic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 10h1M10 10h1M14 10h1M18 10h0M8 14h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span></div><p><b>Answer by typing.</b> Opens a row of note letters. Hold ♭ or ♯ and tap a letter for a flat or sharp. Typed notes always get both points, and nothing needs to be plugged in.</p></div>
     </div>
   </div>
 
