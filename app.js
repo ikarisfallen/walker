@@ -96,6 +96,7 @@
   const OPEN_ALL = new URLSearchParams(location.search).has('all');
   const before = (root, t) => (t ? [[root, t - 1]] : []).concat(root ? [[(root + 7) % 12, t]] : []); // the chords that open this one
   const isOpen = (root, t) => OPEN_ALL || (!root && !t) || before(root, t).some(([r, k]) => known(r + '-' + TYPES[k].id));
+  const LOGO = '<img class="logo" src="icon-192.png" alt="Walker">';
   const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="10.5" width="13" height="10" rx="2" fill="currentColor"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
   let toastT = 0;
   function toast(text) {
@@ -175,7 +176,7 @@
   function closeChord() {
     stop();
     cur = null;
-    $('title').textContent = 'Walker';
+    $('title').innerHTML = LOGO; // the home page shows the app's icon in place of its name
     $('home').hidden = false; $('chord').hidden = true; $('back').hidden = true; $('show-notes').hidden = true; $('info-btn').hidden = $('backup-btn').hidden = false;
     renderHome();
   }
