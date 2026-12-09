@@ -119,6 +119,7 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 .slot.over { color: var(--dim); }
 .slot.free { color: var(--text); }
 .slot .ghost { color: #44536a; font-weight: 500; }
+.slot .ghost.blank { display: inline-block; width: .9em; height: .9em; border: 1.5px solid #44536a; border-radius: 2px; vertical-align: -.1em; box-sizing: border-box; }
 .slot.rep { color: #1a1206; background: var(--warn); }
 .slot.no { color: #fff; background: var(--bad); }
 .slot.now { box-shadow: inset 0 -3px 0 var(--accent); }

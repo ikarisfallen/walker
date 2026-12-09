@@ -36,7 +36,7 @@
     { id: 'arpexit', demo: 'C2:1 E2:3 G2:5 B2:7 | A2:any G2:any D2:any E♭2:½ | E2:3 G2:5 B2:7 C3:1', label: 'Arpeggio, then exit', tones: 4, first: null, noRepeat: 0, join: true, two: true, units: [0, 1, 2, 3, 3, 2, 1, 0], max: 8, pass: 7,
       play: 'Two bars at a time. Bar one is the arpeggio going up, starting one chord tone higher each time and then coming back down: 1 3 5 7, 3 5 7 1, 5 7 1 3, 7 1 3 5, then 7 1 3 5, 5 7 1 3, 3 5 7 1, 1 3 5 7. Bar two is the way out: beats 1 to 3 are free, and beat 4 is an approach note, a half step above or below the note that starts the next arpeggio. Then you land on that very note. The last bar leads back to the 1. Every landing after a clean arpeggio adds a mark. Fill the grid: land on each of the four notes once from below and once from above.' },
     { id: 'called', demo: 'C2:1 D2:any F2:any E♭2:½ | E2:3 G2:any A2:any B♭2:½ | B2:7', label: 'Called tones', tones: 4, first: null, noRepeat: 0, join: true, called: true, max: 16, pass: 14,
-      play: 'The app calls the notes. Beat 1 of every bar is a chord tone the app picks, in a new random order each run, and you have to find it. Each note stays hidden ("?") until you are in the bar before it. Beats 2 and 3 are free: play anything. Beat 4 is an approach note, a half step above or below the called note of the next bar, and then you land on that very note. The last bar leads back to the 1. Every called note you land on from its approach note adds a mark. In stepped mode it only counts if you find the called note on the first try.' },
+      play: 'The app calls the notes. Beat 1 of every bar is a chord tone the app picks, in a new random order each run, and you have to find it. Each note stays hidden (an empty square) until you are in the bar before it. Beats 2 and 3 are free: play anything. Beat 4 is an approach note, a half step above or below the called note of the next bar, and then you land on that very note. The last bar leads back to the 1. Every called note you land on from its approach note adds a mark. In stepped mode it only counts if you find the called note on the first try.' },
   ];
   // The quiz: 16 boxes, each one chord (from the chords opened so far) and one of its notes to play. It runs on the
   // same bars as the exercises, using only beat 1 of each: in real time a box is a bar and its note goes on beat 1.
@@ -382,11 +382,11 @@
     if (octave !== undefined) s.append(el('small', '', String(octave)));
     // Approach notes and its relatives: an empty slot says what goes there (the degree, or the half step on beat 4).
     const ex = run ? run.ex : exercise();
-    if (ex.quiz) { if (!cls && !name && !(i & 3)) s.append(el('span', 'ghost', (i >> 2) > seen ? '?' : qs[i >> 2].chord.degs[qs[i >> 2].k])); return; }
+    if (ex.quiz) { if (!cls && !name && !(i & 3)) s.append((i >> 2) > seen ? el('span', 'ghost blank') : el('span', 'ghost', qs[i >> 2].chord.degs[qs[i >> 2].k])); return; }
     if (!cls && !name && cur && ex.join) {
       const slot = i & 3, st = startOf(i >> 2);
       const arp = ex.two && !((i >> 2) & 1), exit = ex.two && !arp; // Arpeggio, then exit: which of the two bars this is
-      if (ex.called && slot === 0 && (i >> 2) > seen) s.append(el('span', 'ghost', '?')); // not called yet
+      if (ex.called && slot === 0 && (i >> 2) > seen) s.append(el('span', 'ghost blank')); // not called yet: an empty square, which no number can be taken for
       else if (arp || (!exit && (slot === 0 || (ex.climb && slot < 3)))) s.append(el('span', 'ghost', cur.degs[(st + slot) % 4]));
       if (ex.beat3 && slot === 2) s.append(el('span', 'ghost', 'ct')); // any chord tone but the one on beat 1
       if (slot === 3 && !arp) s.append(el('span', 'ghost', '½'));
