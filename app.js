@@ -181,7 +181,7 @@
     $('rt-opts').hidden = prefs.mode !== 'rt';
     $('go').textContent = run ? 'Stop' : 'Start';
     $('go').classList.toggle('stop', !!run);
-    $('undo').hidden = !run || run.rt || !!run.ex.quiz;
+    $('undo').hidden = !run || run.rt;
     const quiz = !!(cur && cur.quiz), keys = quiz && !!prefs.kbd;
     $('kbd-toggle').hidden = !quiz; $('kbd-toggle').classList.toggle('on', keys);
     $('kbd').hidden = !keys; $('know').hidden = keys; // the keyboard takes the room of the explanation
@@ -431,6 +431,7 @@
     const n = run.bars[b].notes[0], q = qs[b], point = n && n.state === 'ok' ? 1 : 0;
     if (!n) show(b * 4, 'no', '–');
     barEls[b].classList.add(point ? 'good' : 'bad');
+    run.bars[b].points = point;
     run.good += point;
     score(run.good);
     say(point ? '' : 'Box ' + (b + 1) + ': the ' + q.chord.degs[q.k] + ' of ' + q.chord.name + ' is ' + q.chord.names[q.k] + '.', 'bad');
@@ -564,6 +565,17 @@
     run.dead = { midi: run.last, at: run.lastAt }; // the note being taken back: don't take that same attack again
     run.last = null;
     const bar = run.bars[run.pos >> 2];
+    if (run.ex.quiz) { // a red answer is wiped and forgotten; otherwise the last box answered is opened again
+      if (slots[run.pos].classList.contains('no')) { show(run.pos); bar.missed = false; return; }
+      if (run.pos === 0) return;
+      run.pos -= 4;
+      const q = run.pos >> 2, last = run.bars[q];
+      run.good -= last.points || 0; run.judged = q;
+      barEls[q].classList.remove('good', 'bad');
+      last.notes[0] = null; last.missed = false;
+      show(run.pos); say(''); score(run.good); markNow(run.pos);
+      return;
+    }
     if (slots[run.pos].classList.contains('no')) { show(run.pos); bar.slips--; return; }
     if (run.pos === 0) return;
     run.pos--;
