@@ -164,7 +164,7 @@
   function openChord(root, type, only) {
     cur = type ? chordOf(root, type) : only ? { quiz: true, only, key: only.key, name: only.name + ' quiz' } : { quiz: true, key: 'quiz', name: 'Quiz' };
     $('title').textContent = cur.name;
-    $('home').hidden = true; $('chord').hidden = false; $('back').hidden = false; $('show-notes').hidden = !!cur.quiz;
+    $('home').hidden = true; $('chord').hidden = false; $('back').hidden = false; $('show-notes').hidden = !!cur.quiz; $('info-btn').hidden = true;
     buildBars();
     say('');
     $('score').hidden = true;
@@ -176,7 +176,7 @@
     stop();
     cur = null;
     $('title').textContent = 'Walker';
-    $('home').hidden = false; $('chord').hidden = true; $('back').hidden = true; $('show-notes').hidden = true;
+    $('home').hidden = false; $('chord').hidden = true; $('back').hidden = true; $('show-notes').hidden = true; $('info-btn').hidden = false;
     renderHome();
   }
 
@@ -819,7 +819,7 @@
   });
   $('quiz').onclick = () => { history.pushState({ chord: 1 }, ''); openChord(); };
   $('chord-quiz').onclick = () => { if (run || !cur || cur.quiz) return; history.pushState({ quiz: 1 }, ''); openChord(null, null, cur); };
-  window.addEventListener('popstate', () => { if (!$('picker').hidden) $('picker').hidden = true; else if (cur && cur.only) { stop(); openChord(cur.only.root, cur.only.type); } else if (cur) closeChord(); });
+  window.addEventListener('popstate', () => { if (!$('info').hidden) $('info').hidden = true; else if (!$('picker').hidden) $('picker').hidden = true; else if (cur && cur.only) { stop(); openChord(cur.only.root, cur.only.type); } else if (cur) closeChord(); });
   $('go').onclick = () => (run ? stop() : start());
   $('restart').onclick = () => { if (endRun()) { say(''); start(); } };
   $('undo').onclick = backspace;
@@ -867,7 +867,8 @@
     $('picker').hidden = false;
     list.scrollTop = 0;
   };
-  $('picker-close').onclick = () => history.back();
+  $('picker-close').onclick = $('info-close').onclick = () => history.back();
+  $('info-btn').onclick = () => { history.pushState({ info: 1 }, ''); $('info').hidden = false; $('info-list').scrollTop = 0; };
   document.querySelectorAll('.seg button').forEach((b) => {
     b.onclick = () => { prefs[b.parentElement.dataset.pref] = b.dataset.v; save('walker-prefs', prefs); renderPrefs(); };
   });

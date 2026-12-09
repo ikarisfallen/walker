@@ -59,10 +59,24 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 #bars.quiz .slot { font-size: 18px; }
 #bars.quiz .barname { color: var(--text); font-size: 15px; height: 20px; }
 #exercise, #home-ex { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: none; height: 44px; padding: 0 12px; text-align: left; }
-#picker { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; background: var(--bg); max-width: 480px; margin: 0 auto; padding: env(safe-area-inset-top) 8px env(safe-area-inset-bottom); }
+#picker, #info { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; background: var(--bg); max-width: 480px; margin: 0 auto; padding: env(safe-area-inset-top) 8px env(safe-area-inset-bottom); }
 .picker-head { display: flex; align-items: center; height: 56px; flex: none; }
 .picker-head h2 { flex: 1; margin: 0; font-size: 24px; font-weight: 650; }
-#picker-close { width: 44px; height: 44px; font-size: 18px; }
+#picker-close, #info-close { width: 44px; height: 44px; font-size: 18px; }
+#info-btn { flex: none; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: var(--dim); }
+#info-btn svg { width: 22px; height: 22px; }
+#info-list { flex: 1; overflow-y: auto; padding: 0 4px 16px; }
+#info-list h3 { margin: 18px 0 6px; font-size: 16px; }
+#info-list p { margin: 0 0 8px; font-size: 14px; line-height: 1.4; color: var(--dim); }
+#info-list p b { color: var(--text); font-weight: 600; }
+.info-row { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.info-row p { margin: 0; flex: 1; }
+.info-pic { flex: none; width: 96px; display: flex; justify-content: center; }
+.info-pic .cell { width: 66px; }
+.info-btnpic { display: flex; align-items: center; gap: 5px; padding: 8px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.info-btnpic svg { width: 16px; height: 16px; color: #8fb0ff; }
+.info-btnpic.small { flex-direction: column; align-items: stretch; width: 88px; font-weight: 400; }
+.info-btnpic .meter i { display: block; height: 100%; background: var(--good); }
 #picker-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-bottom: 12px; }
 .pick { display: flex; flex-direction: column; gap: 5px; padding: 12px; text-align: left; flex: none; }
 .pick strong { font-size: 17px; }

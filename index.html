@@ -14,6 +14,7 @@
   <header>
     <button id="back" hidden aria-label="Back to all chords">‹</button>
     <h1 id="title">Walker</h1>
+    <button id="info-btn" aria-label="What the stars and icons mean"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="7.4" r="1.3" fill="currentColor"/></svg></button>
     <button id="show-notes" hidden aria-label="Show the chord's notes" title="Show notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1.1 2h5c.1-.8.5-1.5 1.1-2A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button id="input" aria-label="USB input">
       <span id="input-label">Connect USB</span>
@@ -27,8 +28,6 @@
       <button id="quiz" class="quizbtn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.2 9.3a2.9 2.9 0 1 1 4.4 2.5c-.9.6-1.6 1.1-1.6 2.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.2" fill="currentColor"/></svg>Quiz</button>
     </div>
     <div id="grid"></div>
-    <p class="hint">Each tempo is a star: 80, 100, 120, 160. A real-time pass gives half a star, and a pass on another day fills it. A faster pass counts for the slower stars too. Stepped gives no star; a dot means stepped is passed. <span id="pass-hint"></span></p>
-    <p class="hint">A gold border means the chord has two stars in each of Chord tones, Approach notes (up or down) and Called tones. That opens the next chord to its right and the same chord type a fourth up.</p>
   </main>
 
   <main id="chord" hidden>
@@ -79,6 +78,35 @@
       <button id="picker-close" aria-label="Close">✕</button>
     </div>
     <div id="picker-list"></div>
+  </div>
+
+  <div id="info" hidden>
+    <div class="picker-head">
+      <h2>What it all means</h2>
+      <button id="info-close" aria-label="Close">✕</button>
+    </div>
+    <div id="info-list">
+      <h3>The squares</h3>
+      <p>Each square is one chord. Its stars are for the exercise chosen at the top of the home page.</p>
+      <div class="info-row"><div class="info-pic"><span class="cell locked"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="10.5" width="13" height="10" rx="2" fill="currentColor"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg></span></div><p><b>Locked.</b> Tap it to see which chord opens it.</p></div>
+      <div class="info-row"><div class="info-pic"><span class="cell new"><span class="stars"><i>★</i><i>★</i><i>★</i><i>★</i></span></span></div><p><b>Open, not played yet.</b> </p></div>
+      <div class="info-row"><div class="info-pic"><span class="cell tried"><span class="stars"><i>★</i><i>★</i><i>★</i><i>★</i></span></span></div><p><b>Tried,</b> with no star yet.</p></div>
+      <div class="info-row"><div class="info-pic"><span class="cell tried dot"><span class="stars"><i>★</i><i>★</i><i>★</i><i>★</i></span></span></div><p><b>Dot: stepped passed.</b> Stepped gives no star.</p></div>
+      <div class="info-row"><div class="info-pic"><span class="cell tried known"><span class="stars"><i class="f">★</i><i class="f">★</i><i class="h">★</i><i>★</i></span></span></div><p><b>Gold border: the chord is known.</b> It has two stars in each of Chord tones, Approach notes (up or down) and Called tones. That opens the next chord to its right and the same chord type a fourth up.</p></div>
+
+      <h3>The stars</h3>
+      <p>Each star is a tempo: 80 and 100 on the top row, 120 and 160 below. Stars come from real-time passes only. <span id="pass-hint"></span></p>
+      <div class="info-row"><div class="info-pic"><span class="cell tried"><span class="stars"><i class="h">★</i><i>★</i><i>★</i><i>★</i></span></span></div><p><b>Half a star.</b> Passed at 80 once.</p></div>
+      <div class="info-row"><div class="info-pic"><span class="cell tried"><span class="stars"><i class="f">★</i><i>★</i><i>★</i><i>★</i></span></span></div><p><b>One star.</b> Passed at 80 on two different days.</p></div>
+      <div class="info-row"><div class="info-pic"><span class="cell tried"><span class="stars"><i class="f">★</i><i class="f">★</i><i>★</i><i>★</i></span></span></div><p><b>Two stars.</b> The same at 100.</p></div>
+      <div class="info-row"><div class="info-pic"><span class="cell tried"><span class="stars"><i class="f">★</i><i class="f">★</i><i class="f">★</i><i>★</i></span></span></div><p><b>Three stars.</b> The same at 120.</p></div>
+      <div class="info-row"><div class="info-pic"><span class="cell tried"><span class="stars"><i class="f">★</i><i class="f">★</i><i class="f">★</i><i class="f">★</i></span></span></div><p><b>Four stars.</b> The same at 160.</p></div>
+      <p>A faster pass counts for the slower stars too, so passing at 120 also half-fills 80 and 100.</p>
+      <h3>The buttons</h3>
+      <div class="info-row"><div class="info-pic"><span class="info-btnpic">Chord tones ▾</span></div><p><b>Exercise.</b> Chooses the exercise. The stars on the squares change with it.</p></div>
+      <div class="info-row"><div class="info-pic"><span class="info-btnpic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.2 9.3a2.9 2.9 0 1 1 4.4 2.5c-.9.6-1.6 1.1-1.6 2.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.2" fill="currentColor"/></svg>Quiz</span></div><p><b>Quiz.</b> Asks for single notes from every chord you have opened. The Quiz button inside a chord asks only that chord. Quiz scores give no stars.</p></div>
+      <div class="info-row"><div class="info-pic"><span class="info-btnpic small">USB connected<span class="meter"><i style="width:60%"></i></span></span></div><p><b>USB input.</b> Shows whether your bass is connected, and its level. Tap it to connect.</p></div>
+    </div>
   </div>
 
   <p id="toast" hidden></p>
