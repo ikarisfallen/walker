@@ -866,7 +866,8 @@
     });
     history.pushState({ picker: 1 }, '');
     $('picker').hidden = false;
-    list.scrollTop = 0;
+    const on = list.querySelector('.pick.on'); // open with the chosen exercise in view
+    list.scrollTop = on ? on.offsetTop - list.offsetTop : 0;
   };
   $('picker-close').onclick = $('info-close').onclick = () => history.back();
   $('info-btn').onclick = () => { history.pushState({ info: 1 }, ''); $('info').hidden = false; $('info-list').scrollTop = 0; };
