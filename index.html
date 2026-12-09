@@ -87,6 +87,12 @@
       <button id="info-close" aria-label="Close">✕</button>
     </div>
     <div id="info-list">
+      <!-- A test, to be removed: can a link from this page open Android's sound screens? -->
+      <h3>Sound output test</h3>
+      <p>Tap each one and see whether Android opens anything.</p>
+      <a class="try" href="intent:#Intent;action=com.android.settings.panel.action.MEDIA_OUTPUT;end">1. Media will play on</a>
+      <a class="try" href="intent:#Intent;action=android.settings.panel.action.VOLUME;end">2. Volume panel</a>
+      <a class="try" href="intent:#Intent;action=android.settings.SOUND_SETTINGS;end">3. Sound settings</a>
       <h3>The squares</h3>
       <p>Each square is one chord. Its stars are for the exercise chosen at the top of the home page.</p>
       <div class="info-row"><div class="info-pic"><span class="cell locked"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="10.5" width="13" height="10" rx="2" fill="currentColor"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg></span></div><p><b>Locked.</b> Tap it to see which chord opens it.</p></div>
