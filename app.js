@@ -190,7 +190,8 @@
         if (!b.dataset.label) b.dataset.label = b.textContent;
         // Stepped (and the quiz) show a tick for a pass. A tempo shows its star: half after one day, full after two.
         const d = pref === 'tempo' && cur && !cur.quiz ? tempoDays([exercise().id], cur.key, v) : 0;
-        b.textContent = b.dataset.label + (pref === 'tempo' && cur && !cur.quiz ? (d === NEED ? ' ★' : d ? ' ½' : '') : stage && cur && passed(pkey(cur.key), stage) ? ' ✓' : '');
+        b.textContent = b.dataset.label + (pref === 'tempo' && cur && !cur.quiz ? '' : stage && cur && passed(pkey(cur.key), stage) ? ' ✓' : '');
+        if (d) b.append(el('i', 'tstar ' + (d === NEED ? 'f' : 'h'), '★'));
       });
     });
     $('exercise-name').textContent = exercise().label; $('exercise').disabled = $('chord-quiz').disabled = !!run; $('ex-row').hidden = !!(cur && cur.quiz);
