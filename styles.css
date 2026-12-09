@@ -45,10 +45,10 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 
 /* Chord screen */
 .home-top { display: flex; gap: 8px; flex: none; }
-.home-top #home-ex { flex: 1; min-width: 0; }
-#quiz { flex: none; display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px; font-weight: 600; }
-#quiz svg { width: 20px; height: 20px; color: #8fb0ff; }
-#exercise[hidden] { display: none; }
+.home-top > #home-ex, .home-top > #exercise { flex: 1; min-width: 0; }
+.home-top[hidden] { display: none; }
+.quizbtn { flex: none; display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px; font-weight: 600; }
+.quizbtn svg { width: 20px; height: 20px; color: #8fb0ff; }
 #bars.quiz .bar { grid-template-columns: 1fr; }
 #bars.quiz .slot:not(:first-child) { display: none; }
 #bars.quiz .slot { font-size: 18px; }

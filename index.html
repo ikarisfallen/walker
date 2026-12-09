@@ -24,7 +24,7 @@
   <main id="home">
     <div class="home-top">
       <button id="home-ex" aria-label="Choose exercise"><span id="home-ex-name"></span><span aria-hidden="true">▾</span></button>
-      <button id="quiz"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.2 9.3a2.9 2.9 0 1 1 4.4 2.5c-.9.6-1.6 1.1-1.6 2.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.2" fill="currentColor"/></svg>Quiz</button>
+      <button id="quiz" class="quizbtn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.2 9.3a2.9 2.9 0 1 1 4.4 2.5c-.9.6-1.6 1.1-1.6 2.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.2" fill="currentColor"/></svg>Quiz</button>
     </div>
     <div id="grid"></div>
     <div class="legend">
@@ -35,7 +35,10 @@
   </main>
 
   <main id="chord" hidden>
-    <button id="exercise" aria-label="Choose exercise"><span id="exercise-name"></span><span aria-hidden="true">▾</span></button>
+    <div class="home-top" id="ex-row">
+      <button id="exercise" aria-label="Choose exercise"><span id="exercise-name"></span><span aria-hidden="true">▾</span></button>
+      <button id="chord-quiz" class="quizbtn" aria-label="Quiz on this chord"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.2 9.3a2.9 2.9 0 1 1 4.4 2.5c-.9.6-1.6 1.1-1.6 2.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.2" fill="currentColor"/></svg>Quiz</button>
+    </div>
     <p class="hint" id="know"></p>
     <div class="seg" data-pref="mode">
       <button data-v="step">Stepped</button>

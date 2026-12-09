@@ -144,9 +144,11 @@
   let cur = null;  // the chord on screen
   let run = null;  // the exercise in progress
 
-  const chordOf = (root, type) => ({ key: root + '-' + type.id, name: ROOTS[root] + type.label, pcs: type.iv.map((iv) => (root + iv) % 12), names: spell(root, type), degs: type.deg });
-  function openChord(root, type) {
-    cur = type ? chordOf(root, type) : { quiz: true, key: 'quiz', name: 'Quiz' };
+  const chordOf = (root, type) => ({ root, type, key: root + '-' + type.id, name: ROOTS[root] + type.label, pcs: type.iv.map((iv) => (root + iv) % 12), names: spell(root, type), degs: type.deg });
+  // openChord(root, type) is a chord's page. openChord() is the quiz over every open chord; openChord(null, null, chord)
+  // is the quiz on that one chord, opened from its page (back returns there).
+  function openChord(root, type, only) {
+    cur = type ? chordOf(root, type) : only ? { quiz: true, only, key: only.key, name: only.name + ' quiz' } : { quiz: true, key: 'quiz', name: 'Quiz' };
     $('title').textContent = cur.name;
     $('home').hidden = true; $('chord').hidden = false; $('back').hidden = false; $('show-notes').hidden = !!cur.quiz;
     buildBars();
@@ -175,7 +177,7 @@
         b.textContent = b.dataset.label + (stage && cur && passed(pkey(cur.key), stage) ? ' ✓' : '');
       });
     });
-    $('exercise-name').textContent = exercise().label; $('exercise').disabled = !!run; $('exercise').hidden = !!(cur && cur.quiz);
+    $('exercise-name').textContent = exercise().label; $('exercise').disabled = $('chord-quiz').disabled = !!run; $('ex-row').hidden = !!(cur && cur.quiz);
     $('rt-opts').hidden = prefs.mode !== 'rt';
     $('go').textContent = run ? 'Stop' : 'Start';
     $('go').classList.toggle('stop', !!run);
@@ -294,8 +296,8 @@
   // The quiz questions: for each box a chord that is open and one of its four notes, never the same question twice running.
   let qs = [];
   function newQuiz() {
-    const open = [];
-    ROOTS.forEach((_, r) => TYPES.forEach((type, t) => { if (isOpen(r, t)) open.push(chordOf(r, type)); }));
+    const open = cur.only ? [cur.only] : [];
+    if (!cur.only) ROOTS.forEach((_, r) => TYPES.forEach((type, t) => { if (isOpen(r, t)) open.push(chordOf(r, type)); }));
     qs = [];
     while (qs.length < BARS) {
       const chord = open[Math.floor(Math.random() * open.length)], k = Math.floor(Math.random() * 4), p = qs[qs.length - 1];
@@ -762,7 +764,8 @@
   $('input').onclick = connect;
   $('back').onclick = () => history.back();
   $('quiz').onclick = () => { history.pushState({ chord: 1 }, ''); openChord(); };
-  window.addEventListener('popstate', () => { if (!$('picker').hidden) $('picker').hidden = true; else if (cur) closeChord(); });
+  $('chord-quiz').onclick = () => { if (run || !cur || cur.quiz) return; history.pushState({ quiz: 1 }, ''); openChord(null, null, cur); };
+  window.addEventListener('popstate', () => { if (!$('picker').hidden) $('picker').hidden = true; else if (cur && cur.only) { stop(); openChord(cur.only.root, cur.only.type); } else if (cur) closeChord(); });
   $('go').onclick = () => (run ? stop() : start());
   $('undo').onclick = backspace;
   $('show-notes').onclick = () => { showNotes = !showNotes; labelBars(); };
