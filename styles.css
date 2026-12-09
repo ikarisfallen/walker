@@ -124,12 +124,12 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 .tg-cell i.on { background: var(--good); }
 .tg-cell.full i.on { background: #6fdc92; }
 .actions button { height: 56px; }
-#kbd { display: flex; gap: 8px; flex: none; margin-top: auto; touch-action: none; user-select: none; -webkit-user-select: none; }
+#kbd { display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: 54px 54px; gap: 6px; flex: none; margin-top: auto; touch-action: none; user-select: none; -webkit-user-select: none; }
 #score:not([hidden]) + #kbd { margin-top: 0; }
 #kbd:not([hidden]) + .actions { margin-top: 0; }
-.kbd-keys { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(13, 1fr); grid-template-rows: repeat(3, 46px); gap: 6px 0; }
-#kbd .key { margin: 0 2px; font-size: 20px; font-weight: 600; touch-action: none; }
-#kbd .mod { flex: none; width: 54px; font-size: 26px; touch-action: none; }
+#kbd .key { font-size: 22px; font-weight: 600; touch-action: none; }
+#kbd .mod { font-size: 28px; touch-action: none; grid-column: 1 / span 3; }
+#kbd .mod + .mod { grid-column: 5 / span 3; }
 #kbd .held { background: var(--accent); border-color: var(--accent); color: #fff; }
 #kbd-toggle { flex: none; width: 64px; display: flex; align-items: center; justify-content: center; color: var(--dim); }
 #kbd-toggle svg { width: 26px; height: 26px; }
