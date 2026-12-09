@@ -40,7 +40,7 @@
   ];
   // The quiz: 16 boxes, each one chord (from the chords opened so far) and one of its notes to play. It runs on the
   // same bars as the exercises, using only beat 1 of each: in real time a box is a bar and its note goes on beat 1.
-  const QUIZ = { id: 'quiz', label: 'Quiz', tones: 4, first: null, noRepeat: 0, quiz: true, max: 16, pass: 14 };
+  const QUIZ = { id: 'quiz', label: 'Quiz', tones: 4, first: null, noRepeat: 0, quiz: true, max: 32, pass: 28 }; // 2 a box: the note, and a fresh octave
   const LOW = 29, HIGH = 69; // notes taken: F1 to A4
   const STAGES = ['s', '80', '100', '120', '160']; // stepped, then each tempo
   // The drum loops are four bars of 4/4 each. There is no 160 loop, so 160 plays the 180 one slowed down.
@@ -105,7 +105,7 @@
   }
   function renderKnow() {
     if (!cur) return;
-    if (cur.quiz) { $('know').textContent = 'Play the note each box asks for. The next box shows when you reach the one before it. In real time each box is a bar: play its note on beat 1. A wrong first try scores nothing.'; return; }
+    if (cur.quiz) { $('know').textContent = 'Play the note each box asks for. The next box shows when you reach the one before it. In real time each box is a bar: play its note on beat 1. A box is worth 2: one for the right note, and one for playing it in an octave you have not used for that note yet (typed notes always get both). A wrong first try scores nothing.'; return; }
     $('know').textContent = 'This chord: ' + starText(chordStars(cur.key)) + ' (the lowest of ' + GATES.map((g) => g.label + ' ' + starText(starsOf(g.ids, cur.key))).join(', ') + '). Two stars opens the next chords.';
   }
   let latency = load('walker-latency', null);   // seconds from a scheduled beat to that beat's note arriving at the input
@@ -440,20 +440,34 @@
   // played this bar, in another octave: allowed, but not ideal) or 'no' (not in the chord, or the very same note again).
   // The quiz: the note has to be the one the box asks for (in any octave). Stepped: found after a wrong try, it
   // is shown but scores nothing.
+  // The quiz's second point: is this the note in an octave not yet used for it in this run? The octaves used for a
+  // note start over once there are three of them, since a bass has no more. Typed notes have no octave: they
+  // always count as fresh and use none up.
+  function freshOctave(b, pc, midi) {
+    let used = new Set();
+    for (let j = 0; j < b; j++) {
+      const n = run.bars[j].notes[0];
+      if (!n || n.state === 'no' || n.keyed || n.pc !== pc) continue;
+      if (used.size >= 3) used = new Set();
+      used.add(n.midi);
+    }
+    return used.size >= 3 || !used.has(midi);
+  }
   function placeQuiz(i, midi) {
     const b = i >> 2, bar = run.bars[b], q = qs[b], pc = midi % 12, k = q.chord.pcs.indexOf(pc);
-    const state = k !== q.k ? 'no' : bar.missed ? 'over' : 'ok', name = k >= 0 ? q.chord.names[k] : ROOTS[pc];
-    bar.notes[0] = { pc, midi, k, state };
+    const state = k !== q.k ? 'no' : bar.missed ? 'over' : keyed || freshOctave(b, pc, midi) ? 'ok' : 'same', name = k >= 0 ? q.chord.names[k] : ROOTS[pc];
+    bar.notes[0] = { pc, midi, k, state, keyed };
     show(i, state, name, keyed ? undefined : Math.floor(midi / 12) - 1 + (name[0] === 'C' && pc === 11 ? 1 : 0)); // a typed note has no octave
   }
   function judgeQuiz(b) {
-    const n = run.bars[b].notes[0], q = qs[b], point = n && n.state === 'ok' ? 1 : 0;
+    const n = run.bars[b].notes[0], q = qs[b], point = n && n.state === 'ok' ? 2 : n && n.state === 'same' ? 1 : 0;
     if (!n) show(b * 4, 'no', '–');
-    barEls[b].classList.add(point ? 'good' : 'bad');
+    barEls[b].classList.add(point === 2 ? 'good' : point ? 'part' : 'bad');
     run.bars[b].points = point;
     run.good += point;
     score(run.good);
-    say(point ? '' : 'Box ' + (b + 1) + ': the ' + q.chord.degs[q.k] + ' of ' + q.chord.name + ' is ' + q.chord.names[q.k] + '.', 'bad');
+    if (point === 1) say('Box ' + (b + 1) + ': ' + q.chord.names[q.k] + ' again in octave ' + (Math.floor(n.midi / 12) - 1) + '. Another octave scores more.', 'warn');
+    else say(point ? '' : 'Box ' + (b + 1) + ': the ' + q.chord.degs[q.k] + ' of ' + q.chord.name + ' is ' + q.chord.names[q.k] + '.', 'bad');
     run.judged = b + 1;
     if (run.judged === BARS) finish();
   }
@@ -590,7 +604,7 @@
       run.pos -= 4;
       const q = run.pos >> 2, last = run.bars[q];
       run.good -= last.points || 0; run.judged = q;
-      barEls[q].classList.remove('good', 'bad');
+      barEls[q].classList.remove('good', 'part', 'bad');
       last.notes[0] = null; last.missed = false;
       show(run.pos); say(''); score(run.good); markNow(run.pos);
       return;
@@ -675,7 +689,7 @@
       if (!was && known(cur.key)) toast(cur.name + ' has two stars. New chords are open.');
     }
     renderKnow();
-    say(r.good + ' of ' + maxOf(r.ex) + (r.ex.quiz ? ' notes' : marks(r.ex) ? ' marks' : ' bars') + (r.good >= pass ? '. Passed ✓' + star : '. ' + pass + ' to pass.'), r.good >= pass ? '' : 'bad');
+    say(r.good + ' of ' + maxOf(r.ex) + (r.ex.quiz ? ' points' : marks(r.ex) ? ' marks' : ' bars') + (r.good >= pass ? '. Passed ✓' + star : '. ' + pass + ' to pass.'), r.good >= pass ? '' : 'bad');
     renderPrefs();
   }
 
