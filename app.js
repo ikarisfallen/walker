@@ -105,7 +105,7 @@
   }
   function renderKnow() {
     if (!cur) return;
-    if (cur.quiz) { $('know').textContent = 'Play the note each box asks for. The next box shows when you reach the one before it. In real time each box is a bar: play its note on beat 1. A box is worth 2: one for the right note, and one for playing it in an octave you have not used for that note yet (typed notes always get both). A wrong first try scores nothing.'; return; }
+    if (cur.quiz) { $('know').textContent = 'Play the note each box asks for. The next box shows when you reach the one before it. In real time each box is a bar: play its note on beat 1. A box is worth 2: one for the right note, and one for playing it in an octave you have not used for that note yet (typed notes always get both). A wrong first try scores nothing.' + (cur.only ? ' The grid at the bottom shows the octaves already used for each note: an empty square is a fresh one.' : ''); return; }
     $('know').textContent = 'This chord: ' + starText(chordStars(cur.key)) + ' (the lowest of ' + GATES.map((g) => g.label + ' ' + starText(starsOf(g.ids, cur.key))).join(', ') + '). Two stars opens the next chords.';
   }
   let latency = load('walker-latency', null);   // seconds from a scheduled beat to that beat's note arriving at the input
@@ -213,7 +213,31 @@
     $('score-text').textContent = points + ' / ' + max;
     $('score-fill').style.width = (points / max) * 100 + '%';
     $('score').classList.toggle('pass', points >= passOf(ex));
-    $('scorebar').hidden = marks(ex); $('tone-grid').hidden = !marks(ex);
+    // A one-chord quiz played on the instrument shows which octaves of each note are used up, in place of the bar.
+    const octs = !!(ex.quiz && cur.only && !prefs.kbd), grid = marks(ex) || octs;
+    $('scorebar').hidden = grid; $('tone-grid').hidden = !grid;
+    $('tone-grid').classList.toggle('oct', octs);
+    if (octs) octTally();
+  }
+  // Rows are the chord's four notes (by degree, so the answers are not given away), columns the three octaves each
+  // one has between F1 and E4, lowest first. A lit square is an octave already used for that note: playing it
+  // again misses the second point. An empty square is a fresh one. A row empties when its octaves start over.
+  function octTally() {
+    const box = $('tone-grid');
+    box.classList.remove('join', 'one');
+    box.textContent = '';
+    box.append(el('span'));
+    ['low', 'middle', 'high'].forEach((h) => box.append(el('span', 'tg-head', h)));
+    cur.only.pcs.forEach((pc, k) => {
+      const used = octState(BARS, pc).used();
+      box.append(el('span', 'tg-name', cur.only.degs[k]));
+      for (let m = LOW; m <= HIGH; m++) {
+        if (m % 12 !== pc) continue;
+        const cell = el('span', 'tg-cell');
+        cell.append(el('i', used.has(m) ? 'on' : ''));
+        box.append(cell);
+      }
+    });
   }
 
   // Grid scoring. How many times each chord tone (row) has been played on each beat (column) in this run.
@@ -280,6 +304,7 @@
 
   // The score is the marks in the grid, each square holding CELL of them. Draws the grid too.
   function tally() {
+    $('tone-grid').classList.remove('oct');
     $('tone-grid').classList.toggle('join', !!run.ex.join);
     if (run.ex.join) return tallyJoin();
     const g = counts(), box = $('tone-grid');
@@ -444,7 +469,7 @@
   // note start over once there are three of them, since a bass has no more, and also after a repeat: a note the
   // bass only has in two octaves then loses the point one time in three, not every time from the third on.
   // Typed notes have no octave: they always count as fresh and use none up.
-  function freshOctave(b, pc, midi) {
+  function octState(upto, pc) {
     let used = new Set();
     const take = (m) => {
       if (used.size >= 3) used = new Set();
@@ -452,12 +477,13 @@
       if (fresh) used.add(m); else used = new Set();
       return fresh;
     };
-    for (let j = 0; j < b; j++) {
+    for (let j = 0; j < upto; j++) {
       const n = run.bars[j].notes[0];
       if (n && n.state !== 'no' && !n.keyed && n.pc === pc) take(n.midi);
     }
-    return take(midi);
+    return { take, used: () => (used.size >= 3 ? new Set() : used) }; // (three used means all three are fresh again)
   }
+  const freshOctave = (b, pc, midi) => octState(b, pc).take(midi);
   function placeQuiz(i, midi) {
     const b = i >> 2, bar = run.bars[b], q = qs[b], pc = midi % 12, k = q.chord.pcs.indexOf(pc);
     const state = k !== q.k ? 'no' : bar.missed ? 'over' : keyed || freshOctave(b, pc, midi) ? 'ok' : 'same', name = k >= 0 ? q.chord.names[k] : ROOTS[pc];
@@ -825,7 +851,10 @@
   // The quiz keyboard: the seven note letters where they sit on a phone keyboard, and two buttons to hold for a
   // flat or a sharp. A letter tapped while one is held is that note flattened or sharpened.
   let accidental = 0;
-  $('kbd-toggle').onclick = () => { prefs.kbd = !prefs.kbd; save('walker-prefs', prefs); renderPrefs(); };
+  $('kbd-toggle').onclick = () => {
+    prefs.kbd = !prefs.kbd; save('walker-prefs', prefs); renderPrefs();
+    if (run) score(run.good); else if (prefs.kbd) { $('tone-grid').hidden = true; $('scorebar').hidden = false; } // the octave tally goes with the keyboard closed
+  };
   document.querySelectorAll('#kbd .mod').forEach((b) => {
     const set = (on) => { accidental = on ? +b.dataset.d : accidental === +b.dataset.d ? 0 : accidental; b.classList.toggle('held', on); };
     b.addEventListener('pointerdown', (e) => { e.preventDefault(); set(true); });
