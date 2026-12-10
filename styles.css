@@ -122,6 +122,10 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 #picker-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-bottom: 12px; }
 .pick { display: flex; flex-direction: column; gap: 5px; padding: 12px; text-align: left; flex: none; }
 .pick strong { font-size: 17px; }
+.pick-group { margin: 10px 2px 0; font-size: 15px; }
+.pick-group:first-child { margin-top: 0; }
+.pick-note { margin: -4px 2px 0; font-size: 13px; color: var(--dim); }
+.pick strong small { margin-left: 8px; font-size: 12px; font-weight: 400; color: var(--dim); }
 .pick-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .pick-stats { display: flex; gap: 8px; flex: none; font-size: 12px; }
 .pick-stats b { font-weight: 500; color: var(--dim); }

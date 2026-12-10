@@ -927,7 +927,15 @@
   $('exercise').onclick = $('home-ex').onclick = () => {
     const list = $('picker-list');
     list.textContent = '';
-    EXERCISES.forEach((e) => {
+    // Required first: the exercises a chord needs two stars in before it counts as known and opens others.
+    const need = GATES.flatMap((g) => g.ids), req = (e) => need.includes(e.id);
+    const either = GATES.filter((g) => g.ids.length > 1).flatMap((g) => g.ids);
+    let group = null;
+    EXERCISES.filter(req).concat(EXERCISES.filter((e) => !req(e))).forEach((e) => {
+      if (group !== req(e)) {
+        group = req(e);
+        list.append(el('h3', 'pick-group', group ? 'Required' : 'Extra'), el('p', 'pick-note', group ? 'Two stars in each of these makes a chord known, which opens new chords.' : 'More practice. These do not open chords.'));
+      }
       const b = el('button', 'pick' + (e.id === exercise().id ? ' on' : ''));
       // Top right: how many of the 60 chords have all four stars in this exercise, and how many are started.
       const st = el('div', 'pick-stats');
@@ -940,7 +948,9 @@
       if (going) st.append(el('b', 'going', going + ' in progress'));
       if (!done && !going) st.append(el('b', '', 'not started'));
       const head = el('div', 'pick-top');
-      head.append(el('strong', '', e.label), st);
+      const name = el('strong', '', e.label);
+      if (either.includes(e.id)) name.append(el('small', '', 'either one counts'));
+      head.append(name, st);
       b.append(head); // what to play is on the exercise's (i) screen
       b.onclick = () => { prefs.exercise = e.id; save('walker-prefs', prefs); if (cur) { renderPrefs(); buildBars(); $('score').hidden = true; say(''); } renderHome(); history.back(); };
       list.append(b);
