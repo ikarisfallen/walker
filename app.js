@@ -32,6 +32,8 @@
       play: 'Approach notes with the bar starts going down the chord: in each line of four bars, the bars start on the 1, the 7, the 5, then the 3. Beats 2 and 3 are free: play anything. Beat 4 is an approach note, a half step above or below the note that starts the next bar, and then you land on that very note. The last bar leads back to the 1. Every landing adds a mark. Fill the grid: land on each of the four notes from below and from above.' },
     { id: 'climb', demo: 'C2:1 E2:3 G2:5 F2:½ | E2:3 G2:5 B2:7 F♯2:½ | G2:5', label: 'Climb', tones: 4, first: null, noRepeat: 0, join: true, climb: true, max: 16, pass: 14,
       play: 'In each line of four bars, the bars start on the 1, the 3, the 5, then the 7. Beats 2 and 3 climb: each is the next chord tone up from the note before it (from the 3: 5 then 7; from the 7: 1 then 3). Beat 4 is an approach note, a half step above or below the note that starts the next bar, and then you land on that very note. The last bar leads back to the 1. Every landing after a clean climb adds a mark. Fill the grid: land on each of the four notes from below and from above.' },
+    { id: 'enclose', demo: 'C2:1 G2:any F2:↑ D♯2:↓ | E2:3 C3:any F♯2:↓ A2:↑ | G2:5', label: 'Enclosures', tones: 4, first: null, noRepeat: 0, join: true, enc: true, max: 16, pass: 14,
+      play: 'In each line of four bars, the bars start on the 1, the 3, the 5, then the 7. Beat 2 is free: play anything. Beats 3 and 4 enclose the note that starts the next bar: one of them is just above it (a half step or a whole step), the other a half step below it, in either order, and then you land on that very note. The last bar leads back to the 1. Every landing adds a mark. Fill the grid: land on each of 1, 3, 5 and 7 twice from above-then-below and twice from below-then-above.' },
     { id: 'targets', demo: 'C2:1 D2:any G2:5 F2:½ | E2:3 G♭2:any B2:7 A♭2:½ | G2:5', label: 'Targets on 1 and 3', tones: 4, first: null, noRepeat: 0, join: true, beat3: true, max: 16, pass: 14,
       play: 'In each line of four bars, the bars start on the 1, the 3, the 5, then the 7. Beat 2 is free: play anything. Beat 3 is a chord tone, any one but the note the bar started on. Beat 4 is an approach note, a half step above or below the note that starts the next bar, and then you land on that very note. The last bar leads back to the 1. Every bar that gets all of that right adds a mark for its beat 3 note. Fill the grid: put each of the four notes on beat 3 four times.' },
     { id: 'arpexit', demo: 'C2:1 E2:3 G2:5 B2:7 | A2:any G2:any D2:any D♯2:½ | E2:3 G2:5 B2:7 C3:1', label: 'Arpeggio, then exit', tones: 4, first: null, noRepeat: 0, join: true, two: true, units: [0, 1, 2, 3, 3, 2, 1, 0], max: 8, pass: 7,
@@ -318,6 +320,7 @@
     run.bars.forEach((bar, b) => bar.notes.forEach((n, slot) => {
       if (!n || !n.join) return;
       const from = run.bars[slot ? b : b - 1]; // the bar the approach note is in
+      if (run.ex.enc && !good(from.notes[2])) return; // an enclosure needs both of its notes
       if (run.ex.climb && !(good(from.notes[1]) && good(from.notes[2]))) return;
       if (run.ex.two && !run.bars[(slot ? b : b - 1) - 1].notes.every(good)) return;
       g[n.join.row][n.join.col]++;
@@ -347,7 +350,7 @@
     box.classList.toggle('one', one);
     box.textContent = '';
     box.append(el('span'));
-    (one ? [run.ex.called ? 'landed on' : 'on beat 3'] : ['from below', 'from above']).forEach((h) => box.append(el('span', 'tg-head', h)));
+    (one ? [run.ex.called ? 'landed on' : 'on beat 3'] : (run.ex.enc ? ['above, below', 'below, above'] : ['from below', 'from above'])).forEach((h) => box.append(el('span', 'tg-head', h)));
     g.forEach((row, k) => {
       box.append(el('span', 'tg-name', cur.prog ? '1357'[k] : cur.degs[k]));
       row.forEach((v) => {
@@ -483,7 +486,8 @@
       if (ex.called && slot === 0 && (i >> 2) > seen) s.append(el('span', 'ghost blank')); // not called yet: an empty square, which no number can be taken for
       else if (arp || (!exit && (slot === 0 || (ex.climb && slot < 3)))) s.append(el('span', 'ghost', chordAt(i >> 2).degs[(st + slot) % 4]));
       if (ex.beat3 && slot === 2) s.append(el('span', 'ghost', 'ct')); // any chord tone but the one on beat 1
-      if (slot === 3 && !arp) s.append(el('span', 'ghost', '½'));
+      if (ex.enc && slot >= 2) s.append(el('span', 'ghost', '↕')); // one of the two notes around the next bar's start
+      else if (slot === 3 && !arp) s.append(el('span', 'ghost', '½'));
     }
   }
 
@@ -501,15 +505,15 @@
     const b = i >> 2, slot = i & 3, bar = run.bars[b], pc = midi % 12, ch = chordAt(b), k = ch.pcs.indexOf(pc);
     const ex = run.ex, full = (j) => !ex.beat3 && !ex.called && joins()[j.row][j.col] >= joinCap(ex);
     const arp = ex.two && !(b & 1), exit = ex.two && !arp; // Arpeggio, then exit: 1 3 5 7 up, then a free bar ending on an approach note
-    let state = 'free', join = null;
+    let state = 'free', join = null, aim = null, order = 0; // aim: the pitch an enclosure leads to; order: 0 above then below, 1 below then above
     if (exit && slot < 3) state = 'free';
     else if (slot === 0) {
       const prev = b > 0 ? run.bars[b - 1].notes[3] : null;
       if (k !== startOf(b)) state = 'no';
       else if (b === 0) state = 'ok';
       else if (!prev || prev.state === 'no') state = 'over'; // real time: nothing to land from, so nothing to score
-      else if (Math.abs(midi - prev.midi) !== 1) state = 'no';
-      else { join = { row: k, col: ex.called ? 0 : midi > prev.midi ? 0 : 1 }; state = full(join) ? 'over' : 'ok'; }
+      else if (ex.enc ? midi !== prev.aim : Math.abs(midi - prev.midi) !== 1) state = 'no';
+      else { join = { row: k, col: ex.called ? 0 : ex.enc ? prev.order : midi > prev.midi ? 0 : 1 }; state = full(join) ? 'over' : 'ok'; }
       if (ex.called && bar.missed && state === 'ok') { state = 'over'; join = null; } // stepped: found, but not on the first try
     } else if ((slot < 3 && ex.climb) || arp) {
       const prev = bar.notes[slot - 1]; // (in real time it can be missing or wrong: then only the note's name is checked)
@@ -517,6 +521,18 @@
     } else if (slot === 2 && ex.beat3) {
       const used = run.bars.filter((o, j) => j !== b && good(o.notes[2]) && o.notes[2].k === k).length;
       state = k < 0 || k === startOf(b) ? 'no' : used >= B3CAP ? 'over' : 'ok';
+    } else if (ex.enc && slot >= 2) {
+      // Enclosures: beats 3 and 4 sit either side of the note the next bar starts on, one a half or whole step above
+      // it and one a half step below, in either order, and both around the same pitch.
+      const d = (pc - chordAt(b + 1).pcs[startOf(b + 1)] + 12) % 12, up = d === 1 || d === 2, down = d === 11;
+      const first = slot === 3 ? bar.notes[2] : null; // (in real time it can be missing or wrong: then this note stands alone)
+      aim = down ? midi + 1 : midi - d;
+      if ((!up && !down) || aim < LOW || aim > HIGH) state = 'no';
+      else if (first && first.state !== 'no' && (first.aim !== aim || (first.midi > aim) === up)) state = 'no'; // same side twice, or around another octave
+      else {
+        state = 'ok'; order = up ? 1 : 0;
+        if (slot === 3 && b === BARS - 1) { join = { row: 0, col: order }; state = full(join) ? 'over' : 'ok'; } // the last bar leads back to the root
+      }
     } else if (slot === 3) {
       const d = (pc - chordAt(b + 1).pcs[startOf(b + 1)] + 12) % 12; // 11 = a half step below the target, 1 = a half step above
       const land = d === 11 ? midi + 1 : d === 1 ? midi - 1 : null;
@@ -525,9 +541,9 @@
       else state = 'ok';
     }
     // An approach note is spelled by where it is going: a sharp when it leads up (F♯ to G), a flat when it leads down (A♭ to G).
-    const lead = slot === 3 && ROOTS[pc].length > 1 ? (pc - chordAt(b + 1).pcs[startOf(b + 1)] + 12) % 12 : 0;
+    const lead = (slot === 3 || (ex.enc && slot === 2)) && ROOTS[pc].length > 1 ? (pc - chordAt(b + 1).pcs[startOf(b + 1)] + 12) % 12 : 0;
     const name = lead === 11 ? SHARPS[pc] : lead === 1 ? ROOTS[pc] : k >= 0 ? ch.names[k] : ROOTS[pc];
-    bar.notes[slot] = { pc, midi, k, state, join };
+    bar.notes[slot] = { pc, midi, k, state, join, aim, order };
     show(i, state, name, Math.floor(midi / 12) - 1 + (name[0] === 'C' && pc === 11 ? 1 : 0));
   }
 
@@ -614,6 +630,7 @@
       why = run.ex.two ? (b & 1 ? (bad(bar.notes[3]) ? 'beat 4 has to be a half step from the next ' + tgt(b + 1) : '') : bar.notes.some(bad) ? 'has to be ' + [0, 1, 2, 3].map((n) => cur.degs[(startOf(b) + n) % 4]).join(' ') + ' going up' : '')
         : bad(bar.notes[0]) ? 'has to start on the ' + tgt(b)
         : run.ex.climb && (bad(bar.notes[1]) || bad(bar.notes[2])) ? 'beats 2 and 3 have to climb to the next chord tones'
+        : run.ex.enc && (bad(bar.notes[2]) || bad(bar.notes[3])) ? 'beats 3 and 4 have to enclose the next ' + tgt(b + 1) + ': one just above it, one a half step below'
         : run.ex.beat3 && bad(bar.notes[2]) ? 'beat 3 has to be a chord tone other than the ' + tgt(b)
         : bad(bar.notes[3]) ? 'beat 4 has to be a half step from the next ' + tgt(b + 1) : '';
     } else if (bar.notes.every((n) => n && n.state !== 'no')) {
