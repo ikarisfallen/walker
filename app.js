@@ -611,15 +611,25 @@
     return { take, used };
   }
   const freshOctave = (b, pc, midi) => octState(b, pc).take(midi);
+  // A wrong answer: what was played, crossed out, with the right note next to it.
+  function fix(i, wrong, right) {
+    const s = slots[i], row = el('span', 'fixrow');
+    s.textContent = ''; s.className = 'slot fix' + (i === nowSlot ? ' now' : '');
+    if (wrong) row.append(el('s', '', wrong));
+    row.append(el('b', '', right));
+    s.append(row);
+  }
   function placeQuiz(i, midi) {
     const b = i >> 2, bar = run.bars[b], q = qs[b], pc = midi % 12, k = q.chord.pcs.indexOf(pc);
     const state = k !== q.k ? 'no' : bar.missed ? 'over' : keyed || freshOctave(b, pc, midi) ? 'ok' : 'same', name = k >= 0 ? q.chord.names[k] : ROOTS[pc];
     bar.notes[0] = { pc, midi, k, state, keyed };
+    if (state === 'no') bar.wrong = name;
+    if (bar.wrong && (state === 'no' || state === 'over')) return fix(i, bar.wrong, q.chord.names[q.k]);
     show(i, state, name, keyed ? undefined : Math.floor(midi / 12) - 1 + (name[0] === 'C' && pc === 11 ? 1 : 0)); // a typed note has no octave
   }
   function judgeQuiz(b) {
     const n = run.bars[b].notes[0], q = qs[b], point = n && n.state === 'ok' ? 2 : n && n.state === 'same' ? 1 : 0;
-    if (!n) show(b * 4, 'no', '–');
+    if (!n) fix(b * 4, '', q.chord.names[q.k]);
     barEls[b].classList.add(point === 2 ? 'good' : point ? 'part' : 'bad');
     run.bars[b].points = point;
     run.good += point;

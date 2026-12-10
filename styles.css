@@ -186,6 +186,9 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 .slot .ghost.blank { display: inline-block; width: .9em; height: .9em; border: 1.5px solid #44536a; border-radius: 2px; vertical-align: -.1em; box-sizing: border-box; }
 .slot.rep { color: #1a1206; background: var(--warn); }
 .slot.no { color: #fff; background: var(--bad); }
+.slot.fix .fixrow { display: flex; align-items: baseline; gap: 7px; }
+.slot.fix s { color: #ff8a8a; font-weight: 500; text-decoration-thickness: 2px; }
+.slot.fix b { color: var(--text); font-weight: 700; }
 .slot.now { box-shadow: inset 0 -3px 0 var(--accent); }
 
 #status { margin: 0; min-height: 44px; font-size: 15px; text-align: center; display: flex; align-items: center; justify-content: center; }
