@@ -128,10 +128,10 @@
     $('toast').textContent = text; $('toast').hidden = false;
     clearTimeout(toastT); toastT = setTimeout(() => { $('toast').hidden = true; }, 6000);
   }
-  function renderKnow() {
+  function renderKnow() { // where this chord stands, for its info screen
     if (!cur) return;
-    if (cur.quiz) { $('know').textContent = ''; return; } // the quiz is explained on its info screen
-    $('know').textContent = 'This chord: ' + starText(chordStars(cur.key)) + ' (the lowest of ' + GATES.map((g) => g.label + ' ' + starText(starsOf(g.ids, cur.key))).join(', ') + '). Two stars opens the next chords.';
+    if (cur.quiz) return ''; // the quiz is explained on its own info screen
+    return 'This chord: ' + starText(chordStars(cur.key)) + ' (the lowest of ' + GATES.map((g) => g.label + ' ' + starText(starsOf(g.ids, cur.key))).join(', ') + '). Two stars opens the next chords.';
   }
   let latency = load('walker-latency', null);   // seconds from a scheduled beat to that beat's note arriving at the input
 
@@ -193,12 +193,11 @@
   function openChord(root, type, only) {
     cur = type ? chordOf(root, type) : only ? { quiz: true, only, key: only.key, name: only.name } : { quiz: true, key: 'quiz', name: 'Quiz' };
     $('title').textContent = cur.name;
-    $('home').hidden = true; $('chord').hidden = false; $('back').hidden = false; $('show-notes').hidden = !!cur.quiz; $('info-btn').hidden = !cur.quiz; $('backup-btn').hidden = true;
+    $('home').hidden = true; $('chord').hidden = false; $('back').hidden = false; $('show-notes').hidden = !!cur.quiz; $('info-btn').hidden = false; $('backup-btn').hidden = true;
     buildBars();
     say('');
     $('score').hidden = true;
     renderPrefs();
-    renderKnow();
   }
 
   function closeChord() {
@@ -231,7 +230,7 @@
     $('undo').hidden = !run || run.rt;
     const quiz = !!(cur && cur.quiz), keys = quiz && !!prefs.kbd;
     $('kbd-toggle').hidden = !quiz; $('kbd-toggle').classList.toggle('on', keys);
-    $('kbd').hidden = !keys; $('know').hidden = quiz;
+    $('kbd').hidden = !keys;
   }
 
   // The running score at the bottom: points so far out of 16, and a bar that fills toward the pass mark.
@@ -750,7 +749,6 @@
       star = tempoDays([r.ex.id], cur.key, r.stage) === NEED ? ' Full star at ' + r.stage + '.' : ' Half a star at ' + r.stage + ': pass it on another day to fill it.';
       if (!was && known(cur.key)) toast(cur.name + ' has two stars. New chords are open.');
     }
-    renderKnow();
     say(r.good + ' of ' + maxOf(r.ex) + (r.ex.quiz ? ' points' : marks(r.ex) ? ' marks' : ' bars') + (r.good >= pass ? '. Passed ✓' + star : '. ' + pass + ' to pass.'), r.good >= pass ? '' : 'bad');
     renderPrefs();
   }
@@ -807,8 +805,12 @@
   registerProcessor('capture', Capture);`;
 
   function setInput(label) {
+    const bad = !input && label !== 'Connect USB';
     $('input-label').textContent = label;
+    $('input').title = label;
     $('input').classList.toggle('on', !!input);
+    $('input').classList.toggle('bad', bad);
+    if (bad) toast(label === 'Allow the mic' ? 'Walker needs permission to use the microphone input.' : label + '.'); // the icon alone does not say why
   }
 
   function closeInput() {
@@ -870,7 +872,7 @@
 
   function meter() {
     const db = level > 0 ? 20 * Math.log10(level) : -100; // -60 dB..0 dB across the bar
-    $('level').style.width = Math.max(0, Math.min(100, ((db + 60) / 60) * 100)) + '%';
+    $('level').style.height = Math.max(0, Math.min(100, ((db + 60) / 60) * 100)) + '%';
     $('level').style.background = level > 0.95 ? 'var(--bad)' : '';
     requestAnimationFrame(meter);
   }
@@ -1005,12 +1007,20 @@
   };
   // The (i) button: what the home page shows, or, from a quiz, how the quiz works.
   $('info-btn').onclick = () => {
-    const quiz = !!(cur && cur.quiz);
+    const quiz = !!(cur && cur.quiz), ex = !!cur && !quiz; // home, a quiz, or an exercise on a chord
     history.pushState({ info: 1 }, '');
-    $('info-title').textContent = quiz ? 'The quiz' : 'What it all means';
-    $('info-list').hidden = quiz; $('info-quiz').hidden = !quiz;
+    $('info-title').textContent = quiz ? 'The quiz' : ex ? exercise().label : 'What it all means';
+    $('info-list').hidden = quiz || ex; $('info-quiz').hidden = !quiz; $('info-ex').hidden = !ex;
+    if (ex) {
+      const e = exercise(), box = $('info-ex');
+      box.textContent = '';
+      box.append(el('h3', '', 'What to play'), el('p', '', e.play));
+      if (e.demo) box.append(el('p', 'cap', 'Example in C△7:'), demo(e.demo));
+      box.append(el('h3', '', 'Passing'), el('p', '', 'A pass is ' + passOf(e) + ' of ' + maxOf(e) + (marks(e) ? ' marks.' : ' bars.') + ' Stepped shows a tick. Real time earns stars: half a star for a pass at a tempo, the full star for passing it on a second day.'));
+      box.append(el('h3', '', cur.name), el('p', '', renderKnow()));
+    }
     $('info').hidden = false;
-    $('info-list').scrollTop = $('info-quiz').scrollTop = 0;
+    $('info-list').scrollTop = $('info-quiz').scrollTop = $('info-ex').scrollTop = 0;
   };
   document.querySelectorAll('.seg button').forEach((b) => {
     b.onclick = () => { prefs[b.parentElement.dataset.pref] = b.dataset.v; save('walker-prefs', prefs); renderPrefs(); };
