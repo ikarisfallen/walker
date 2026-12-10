@@ -941,8 +941,7 @@
       if (!done && !going) st.append(el('b', '', 'not started'));
       const head = el('div', 'pick-top');
       head.append(el('strong', '', e.label), st);
-      b.append(head, el('span', 'play', e.play));
-      if (e.demo) b.append(el('span', '', 'Example in C△7:'), demo(e.demo));
+      b.append(head); // what to play is on the exercise's (i) screen
       b.onclick = () => { prefs.exercise = e.id; save('walker-prefs', prefs); if (cur) { renderPrefs(); buildBars(); $('score').hidden = true; say(''); } renderHome(); history.back(); };
       list.append(b);
     });
