@@ -45,6 +45,7 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 .cell.locked .cname { color: #4d5b6b; }
 #grid .cell.locked svg { width: 14px; height: 14px; }
 #grid .cell.dot::before { top: 3px; left: 3px; }
+#grid button.rowhead { height: 56px; border-radius: 8px; font-size: 13px; font-weight: 600; background: #18212c; border-color: #2a3644; }
 .colhead, .rowhead { display: flex; align-items: center; justify-content: center; font-size: 15px; color: var(--text); }
 .colhead { height: 20px; font-size: 13px; color: var(--dim); }
 .cell { position: relative; height: 48px; min-width: 0; border-radius: 8px; border: 0; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
@@ -141,6 +142,7 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 .demo-note.any b { color: var(--text); }
 .demo-note small { font-size: 10px; color: var(--dim); }
 .pick.on { border-color: var(--accent); background: #1b2740; }
+.seg[hidden] { display: none; }
 .seg { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .seg button { flex: 1; height: 44px; border: 0; border-radius: 0; background: transparent; color: var(--dim); }
 .seg button + button { border-left: 1px solid var(--line); }
