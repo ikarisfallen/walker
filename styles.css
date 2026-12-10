@@ -147,7 +147,10 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 .demo-note.any b { color: var(--text); }
 .demo-note small { font-size: 10px; color: var(--dim); }
 .pick.on { border-color: var(--accent); background: #1b2740; }
-.seg[hidden] { display: none; }
+.seg[hidden], .segrow[hidden] { display: none; }
+.segrow { display: flex; gap: 8px; flex: none; }
+.segrow .seg { flex: 1; min-width: 0; }
+.segrow .seg button { font-size: 14px; padding: 0 2px; }
 .seg { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .seg button { flex: 1; height: 44px; border: 0; border-radius: 0; background: transparent; color: var(--dim); }
 .seg button + button { border-left: 1px solid var(--line); }

@@ -38,9 +38,15 @@
       <button id="exercise" aria-label="Choose exercise"><span id="exercise-name"></span><span aria-hidden="true">▾</span></button>
       <button id="chord-quiz" class="quizbtn" aria-label="Quiz on this chord"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.2 9.3a2.9 2.9 0 1 1 4.4 2.5c-.9.6-1.6 1.1-1.6 2.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.2" fill="currentColor"/></svg>Quiz</button>
     </div>
-    <div class="seg" data-pref="tone" id="tone-row" hidden>
-      <button data-v="maj">Major</button>
-      <button data-v="min">Minor</button>
+    <div class="segrow" id="prog-row" hidden>
+      <div class="seg" data-pref="tone" id="tone-row">
+        <button data-v="maj">Major</button>
+        <button data-v="min">Minor</button>
+      </div>
+      <div class="seg" data-pref="style">
+        <button data-v="app">Approach</button>
+        <button data-v="enc">Enclose</button>
+      </div>
     </div>
     <div class="seg" data-pref="mode">
       <button data-v="step">Stepped</button>
@@ -96,7 +102,7 @@
       <p>Each row is a key, easiest first: C, F, G, B♭ and on to G♭. A row holds that key&rsquo;s major chords on the left, its minor chords on the right, and in the middle the V they share, with the vii° that can stand in for it.</p>
       <p><b>Major 2-5-1:</b> ii → V → I, such as Dm7, G7, C△7. <b>Minor 2-5-1:</b> iiø → V → i, such as Dø7, G7, Cm7.</p>
       <p>A minor seventh chord sits in two rows (Dm7 is the ii of C and the i of D). It is one chord with one set of stars. The vii° is the V with a ♭9 and no root: B°7 is G7♭9.</p>
-      <p><b>Tap a key&rsquo;s letter</b> at the left of its row to walk its 2-5-1: the ii, the V and the I, one after the other. It opens once those three chords are open, and has a Major / Minor switch.</p>
+      <p><b>Tap a key&rsquo;s letter</b> at the left of its row to walk its 2-5-1: the ii, the V and the I, one after the other. It opens once those three chords are open, and has a Major / Minor switch, and an Approach / Enclose switch for how you lead into each bar: one approach note, or an enclosure.</p>
       <h3>What opens next</h3>
       <p>In a key the I comes first. Knowing it opens the V and the ii. Knowing all three opens the minor side of that row and the I of the next key. The diminished chords open once you know six major 2-5-1s. A chord you have already played stays open.</p>
       <h3>The squares</h3>

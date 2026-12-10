@@ -49,6 +49,10 @@
   const PROG = { id: '251', label: '2-5-1', tones: 4, first: null, noRepeat: 0, join: true, prog: true, max: 16, pass: 14,
     cap: 'Example, the first line in C major (Dm7, G7, C△7, C△7):', demo: 'D2:1 F2:any A2:any A♭2:½ | G2:1 B2:any D3:any D♭3:½ | C3:1 E3:any G2:any A♭2:½ | G2:5',
     play: 'Walk the 2-5-1: one bar of the ii, one of the V and two of the I, four times over. Beat 1 of every bar is a chord tone of that bar’s chord, shown in its square: the 1 all through the first line, the 3 through the second, the 5 through the third and the 7 through the fourth. The last bar of each line moves two chord tones on (1 to 5, 3 to 7, 5 to 1, 7 to 3). Beats 2 and 3 are free: play anything. Beat 4 is an approach note, a half step above or below the note that starts the next bar, and then you land on that very note. The last bar leads back to the 1 of the ii. Every landing adds a mark: each of 1, 3, 5 and 7 is landed on four times, twice from below and twice from above. Fill the grid: 16.' };
+  // The same walk with an enclosure in place of the single approach note (the page's Approach / Enclose switch).
+  const PROGENC = Object.assign({}, PROG, { id: '251enc', label: '2-5-1, enclosures', enc: true,
+    demo: 'D2:1 A2:any A♭2:↑ F♯2:↓ | G2:1 D3:any B2:↓ D3:↑ | C3:1 E3:any A2:↑ F♯2:↓ | G2:5',
+    play: 'Walk the 2-5-1: one bar of the ii, one of the V and two of the I, four times over. Beat 1 of every bar is a chord tone of that bar’s chord, shown in its square: the 1 all through the first line, the 3 through the second, the 5 through the third and the 7 through the fourth. The last bar of each line moves two chord tones on (1 to 5, 3 to 7, 5 to 1, 7 to 3). Beat 2 is free: play anything. Beats 3 and 4 enclose the note that starts the next bar: one of them is just above it (a half step or a whole step), the other a half step below it, in either order, and then you land on that very note. The last bar leads back to the 1 of the ii. Every landing adds a mark: each of 1, 3, 5 and 7 is landed on four times, twice from above-then-below and twice from below-then-above. Fill the grid: 16.' });
   const LOW = 29, HIGH = 64; // notes taken: F1 to E4, three full octaves (every note name three times)
   const STAGES = ['s', '80', '100', '120', '160']; // stepped, then each tempo
   // The drum loops are four bars of 4/4 each. There is no 160 loop, so 160 plays the 180 one slowed down.
@@ -58,8 +62,8 @@
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } };
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage full or off */ } };
   const progress = load('walker-progress', {}); // { '0-maj7': { s: 16, 80: 12 } } = best bars per stage
-  const prefs = Object.assign({ exercise: 'tones', mode: 'step', backing: 'click', tempo: '80', tone: 'maj' }, load('walker-prefs', {}));
-  const exercise = () => (cur && cur.quiz ? QUIZ : cur && cur.prog ? PROG : EXERCISES.find((e) => e.id === prefs.exercise) || EXERCISES[0]);
+  const prefs = Object.assign({ exercise: 'tones', mode: 'step', backing: 'click', tempo: '80', tone: 'maj', style: 'app' }, load('walker-prefs', {}));
+  const exercise = () => (cur && cur.quiz ? QUIZ : cur && cur.prog ? (prefs.style === 'enc' ? PROGENC : PROG) : EXERCISES.find((e) => e.id === prefs.exercise) || EXERCISES[0]);
   // Each exercise keeps its own progress for a chord. (Chord tones has the bare chord key, as it always had.)
   // (Chord tones is 'g:' since it went to grid scoring; its old bar scores sit under the bare chord key, unused.)
   const pkey = (chord) => pre(exercise().id) + ':' + chord;
@@ -256,7 +260,7 @@
         if (d) b.append(el('i', 'tstar ' + (d === NEED ? 'f' : 'h'), '★'));
       });
     });
-    $('exercise-name').textContent = exercise().label; $('exercise').disabled = $('chord-quiz').disabled = !!run; $('ex-row').hidden = !!(cur && (cur.quiz || cur.prog)); $('tone-row').hidden = !(cur && cur.prog);
+    $('exercise-name').textContent = exercise().label; $('exercise').disabled = $('chord-quiz').disabled = !!run; $('ex-row').hidden = !!(cur && (cur.quiz || cur.prog)); $('prog-row').hidden = !(cur && cur.prog);
     $('rt-opts').hidden = prefs.mode !== 'rt';
     $('go').textContent = run ? 'Stop' : 'Start';
     $('go').classList.toggle('stop', !!run);
@@ -1098,7 +1102,7 @@
         return toast('This opens when ' + progChords(cur.tonic, b.dataset.v === 'min').slice(0, 3).map((c) => c.name).join(', ') + ' are open.');
       }
       prefs[pref] = b.dataset.v; save('walker-prefs', prefs);
-      if (pref === 'tone' && cur && cur.prog) openProg(cur.tonic); else renderPrefs();
+      if ((pref === 'tone' || pref === 'style') && cur && cur.prog) openProg(cur.tonic); else renderPrefs(); // a 2-5-1 page is drawn again
     };
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden && run) stop(); });
