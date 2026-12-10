@@ -63,7 +63,7 @@
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage full or off */ } };
   const progress = load('walker-progress', {}); // { '0-maj7': { s: 16, 80: 12 } } = best bars per stage
   const prefs = Object.assign({ exercise: 'tones', mode: 'step', backing: 'click', tempo: '80', tone: 'maj', style: 'app' }, load('walker-prefs', {}));
-  const exercise = () => (cur && cur.quiz ? QUIZ : cur && cur.prog ? (prefs.style === 'enc' ? PROGENC : PROG) : EXERCISES.find((e) => e.id === prefs.exercise) || EXERCISES[0]);
+  const exercise = () => (cur && cur.quiz ? QUIZ : cur && cur.prog ? (prefs.style === 'enc' && encOpen() ? PROGENC : PROG) : EXERCISES.find((e) => e.id === prefs.exercise) || EXERCISES[0]);
   // Each exercise keeps its own progress for a chord. (Chord tones has the bare chord key, as it always had.)
   // (Chord tones is 'g:' since it went to grid scoring; its old bar scores sit under the bare chord key, unused.)
   const pkey = (chord) => pre(exercise().id) + ':' + chord;
@@ -132,6 +132,24 @@
     if (id === 'm7b5') { const k = (root + 10) % 12; return [major(k), 'the ' + mname(k)]; }
     return [KEYS.filter(major).length >= DIM_AFTER, DIM_AFTER + ' major 2-5-1s'];
   }
+  // Staying on the path. The Required exercises are the work; the Additional ones open for a chord once it is known.
+  const REQUIRED = GATES.flatMap((g) => g.ids), isReq = (id) => REQUIRED.includes(id);
+  const extraOpen = (chord) => OPEN_ALL || (chord ? known(chord) : ROOTS.some((_, r) => TYPES.some((t) => known(r + '-' + t.id))));
+  // The 2-5-1 with enclosures opens for a key once the plain one (one approach note) has been passed there, at any stage.
+  const encOpen = () => OPEN_ALL || !!(cur && cur.prog && STAGES.some((st) => (progress['251:' + cur.key] || {})[st] >= passOf(PROG)));
+  // What to practise next: the earliest chord that is open but not known, and its weakest Required exercise.
+  // Order: the major 2-5-1 chords key by key (I, V, ii), then the minor sides, then the diminished chords.
+  function nextUp() {
+    const order = [];
+    KEYS.forEach((k) => order.push([k, 0], [(k + 7) % 12, 1], [(k + 2) % 12, 2]));
+    KEYS.forEach((k) => order.push([(k + 2) % 12, 3], [k, 2]));
+    KEYS.forEach((k) => order.push([(k + 11) % 12, 4]));
+    const at = order.find(([r, t]) => isOpen(r, t) && !knows(r, t));
+    if (!at) return null;
+    const chord = at[0] + '-' + TYPES[at[1]].id;
+    const gate = GATES.reduce((low, g) => (starsOf(g.ids, chord) < starsOf(low.ids, chord) ? g : low));
+    return { root: at[0], t: at[1], ex: gate.ids[0], label: gate.label, name: cname(at[0], at[1]) };
+  }
   const isOpen = (root, t) => OPEN_ALL || touched(root + '-' + TYPES[t].id) || gate(root, t)[0];
   const LOGO = '<img class="logo" src="icon-192.png" alt="Walker">';
   const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="10.5" width="13" height="10" rx="2" fill="currentColor"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
@@ -166,6 +184,15 @@
     const g = $('grid');
     $('home-ex-name').textContent = exercise().label;
     $('pass-hint').textContent = 'A pass is ' + passOf(exercise()) + ' of ' + maxOf(exercise()) + (marks(exercise()) ? ' marks.' : ' bars.');
+    const nx = nextUp(), nb = $('next');
+    let chords = 0;
+    ROOTS.forEach((_, r) => TYPES.forEach((_t, t) => { if (knows(r, t)) chords++; }));
+    nb.hidden = !nx;
+    if (nx) {
+      $('next-what').textContent = 'Next: ' + nx.label + ' on ' + nx.name;
+      nb.onclick = () => { prefs.exercise = nx.ex; save('walker-prefs', prefs); history.pushState({ chord: 1 }, ''); openChord(nx.root, TYPES[nx.t]); };
+    }
+    $('next-count').textContent = chords + ' of 60 chords known · ' + KEYS.filter(major).length + ' of 12 major 2-5-1s';
     g.textContent = '';
     g.append(el('div', 'famhead'), el('div', 'famhead', 'major'), el('div', 'famhead gap', 'dominant'), el('div', 'famhead gap', 'minor'));
     g.append(el('div', 'colhead'));
@@ -214,6 +241,10 @@
   // openChord(root, type) is a chord's page. openChord() is the quiz over every open chord; openChord(null, null, chord)
   // is the quiz on that one chord, opened from its page (back returns there).
   function openChord(root, type, only) {
+    if (type && !isReq(prefs.exercise) && !extraOpen(root + '-' + type.id)) { // back to the work that opens it
+      toast(exercise().label + ' is locked on ' + ROOTS[root] + type.label + ' until the chord is known.');
+      prefs.exercise = 'tones'; save('walker-prefs', prefs);
+    }
     cur = type ? chordOf(root, type) : only ? { quiz: true, only, key: only.key, name: only.name } : { quiz: true, key: 'quiz', name: 'Quiz' };
     $('title').textContent = cur.name;
     $('home').hidden = true; $('chord').hidden = false; $('back').hidden = false; $('show-notes').hidden = !!cur.quiz; $('info-btn').hidden = false; $('backup-btn').hidden = true;
@@ -258,6 +289,10 @@
         const d = pref === 'tempo' && cur && !cur.quiz ? tempoDays([exercise().id], cur.key, v) : 0;
         b.textContent = b.dataset.label + (pref === 'tempo' && cur && !cur.quiz ? '' : stage && cur && passed(pkey(cur.key), stage) ? ' ✓' : '');
         if (d) b.append(el('i', 'tstar ' + (d === NEED ? 'f' : 'h'), '★'));
+        if (pref === 'style' && v === 'enc' && cur && cur.prog) { // Enclose: locked until Approach is passed in this key
+          if (!encOpen()) b.insertAdjacentHTML('beforeend', LOCK);
+          b.classList.toggle('on', exercise().enc === true);
+        } else if (pref === 'style' && cur && cur.prog) b.classList.toggle('on', !exercise().enc);
       });
     });
     $('exercise-name').textContent = exercise().label; $('exercise').disabled = $('chord-quiz').disabled = !!run; $('ex-row').hidden = !!(cur && (cur.quiz || cur.prog)); $('prog-row').hidden = !(cur && cur.prog);
@@ -992,15 +1027,16 @@
     const list = $('picker-list');
     list.textContent = '';
     // Required first: the exercises a chord needs two stars in before it counts as known and opens others.
-    const need = GATES.flatMap((g) => g.ids), req = (e) => need.includes(e.id);
+    const req = (e) => isReq(e.id), shut = !extraOpen(cur && !cur.quiz && !cur.prog ? cur.key : null); // are the Additional ones locked here?
     const either = GATES.filter((g) => g.ids.length > 1).flatMap((g) => g.ids);
     let group = null;
     EXERCISES.filter(req).concat(EXERCISES.filter((e) => !req(e))).forEach((e) => {
       if (group !== req(e)) {
         group = req(e);
-        list.append(el('h3', 'pick-group', group ? 'Required' : 'Additional'), el('p', 'pick-note', group ? 'Two stars in each of these makes a chord known, which opens new chords.' : 'More practice. These do not open chords.'));
+        list.append(el('h3', 'pick-group', group ? 'Required' : 'Additional'), el('p', 'pick-note', group ? 'Two stars in each of these makes a chord known, which opens new chords.' : shut ? (cur ? 'Locked on this chord until it is known.' : 'Locked until you know a chord. They open chord by chord, as each one becomes known.') : 'More practice. These do not open chords.'));
       }
-      const b = el('button', 'pick' + (e.id === exercise().id ? ' on' : ''));
+      const locked = shut && !req(e);
+      const b = el('button', 'pick' + (e.id === exercise().id ? ' on' : '') + (locked ? ' locked' : ''));
       // Top right: how many of the 60 chords have all four stars in this exercise, and how many are started.
       const st = el('div', 'pick-stats');
       let done = 0, going = 0;
@@ -1014,9 +1050,13 @@
       const head = el('div', 'pick-top');
       const name = el('strong', '', e.label);
       if (either.includes(e.id)) name.append(el('small', '', 'either one counts'));
+      if (locked) name.insertAdjacentHTML('beforeend', LOCK);
       head.append(name, st);
       b.append(head); // what to play is on the exercise's (i) screen
-      b.onclick = () => { prefs.exercise = e.id; save('walker-prefs', prefs); if (cur) { renderPrefs(); buildBars(); $('score').hidden = true; say(''); } renderHome(); history.back(); };
+      b.onclick = () => {
+        if (locked) return toast(e.label + ' opens ' + (cur ? 'on this chord once it is known' : 'for a chord once it is known') + ': two stars in each Required exercise.');
+        prefs.exercise = e.id; save('walker-prefs', prefs); if (cur) { renderPrefs(); buildBars(); $('score').hidden = true; say(''); } renderHome(); history.back();
+      };
       list.append(b);
     });
     history.pushState({ picker: 1 }, '');
@@ -1101,6 +1141,7 @@
       if (pref === 'tone' && cur && cur.prog && !progOpen(cur.tonic, b.dataset.v === 'min')) { // Major or Minor of a 2-5-1: only once its chords are open
         return toast('This opens when ' + progChords(cur.tonic, b.dataset.v === 'min').slice(0, 3).map((c) => c.name).join(', ') + ' are open.');
       }
+      if (pref === 'style' && b.dataset.v === 'enc' && cur && cur.prog && !encOpen()) return toast('Enclose opens in this key once you have passed it with Approach.');
       prefs[pref] = b.dataset.v; save('walker-prefs', prefs);
       if ((pref === 'tone' || pref === 'style') && cur && cur.prog) openProg(cur.tonic); else renderPrefs(); // a 2-5-1 page is drawn again
     };
