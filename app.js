@@ -389,6 +389,13 @@
   }
 
   function say(text, cls) { const s = $('status'); s.textContent = text; s.className = cls || ''; }
+  // What was wrong with a bar is not said while playing: the bar turns red or orange, and once the run is over a tap
+  // on it shows the reason.
+  let whys = [];
+  function note(b, text, cls) {
+    whys[b] = text ? { text, cls } : null;
+    barEls[b].classList.toggle('why', !!text);
+  }
 
   let slots = [], barEls = [], labels = [], showNotes = false;
   // Called tones: the chord tone each bar starts on. Bar 1 is the root; the other fifteen are each tone four times
@@ -424,7 +431,7 @@
   }
   function buildBars() {
     const box = $('bars');
-    box.textContent = ''; slots = []; barEls = []; labels = [];
+    box.textContent = ''; slots = []; barEls = []; labels = []; whys = [];
     newCalls(); seen = 0;
     box.classList.toggle('quiz', !!cur.quiz);
     if (cur.quiz) newQuiz();
@@ -433,6 +440,7 @@
       for (let i = 0; i < 4; i++) { const s = el('div', 'slot'); slots.push(s); bar.append(s); }
       const wrap = el('div', 'barwrap'), label = el('div', 'barname');
       wrap.append(label, bar);
+      bar.onclick = () => { if (!run && whys[b]) { say(whys[b].text, whys[b].cls); barEls.forEach((x) => x.classList.toggle('asked', x === bar)); } };
       barEls.push(bar); labels.push(label); box.append(wrap);
     }
     slots.forEach((_, i) => show(i));
@@ -577,8 +585,8 @@
     run.bars[b].points = point;
     run.good += point;
     score(run.good);
-    if (point === 1) say('Box ' + (b + 1) + ': ' + q.chord.names[q.k] + ' again in octave ' + (Math.floor(n.midi / 12) - 1) + '. Another octave scores more.', 'warn');
-    else say(point ? '' : 'Box ' + (b + 1) + ': the ' + q.chord.degs[q.k] + ' of ' + q.chord.name + ' is ' + q.chord.names[q.k] + '.', 'bad');
+    if (point === 1) note(b, 'Box ' + (b + 1) + ': ' + q.chord.names[q.k] + ' again in octave ' + (Math.floor(n.midi / 12) - 1) + '. Another octave scores more.', 'warn');
+    else note(b, point ? '' : 'Box ' + (b + 1) + ': the ' + q.chord.degs[q.k] + ' of ' + q.chord.name + ' is ' + q.chord.names[q.k] + '.', 'bad');
     run.judged = b + 1;
     if (run.judged === BARS) finish();
   }
@@ -649,7 +657,7 @@
       run.good += points;
       score(run.good);
     }
-    say(why || soft ? 'Bar ' + (b + 1) + ': ' + (why || soft) : '', why ? 'bad' : 'warn');
+    note(b, why || soft ? 'Bar ' + (b + 1) + ': ' + (why || soft) : '', why ? 'bad' : 'warn');
     run.judged = b + 1;
     if (run.judged === BARS) finish();
   }
@@ -717,7 +725,7 @@
       run.pos -= 4;
       const q = run.pos >> 2, last = run.bars[q];
       run.good -= last.points || 0; run.judged = q;
-      barEls[q].classList.remove('good', 'part', 'bad');
+      barEls[q].classList.remove('good', 'part', 'bad'); note(q, '');
       last.notes[0] = null; last.missed = false;
       show(run.pos); say(''); score(run.good); markNow(run.pos);
       return;
@@ -729,7 +737,7 @@
     if ((run.pos & 3) === 3) { // the bar had been closed: open it again
       if (!marks(run.ex)) run.good -= prev.points;
       run.judged = b; prev.order = prev.pitches = null;
-      barEls[b].classList.remove('good', 'part', 'bad');
+      barEls[b].classList.remove('good', 'part', 'bad'); note(b, '');
     }
     prev.notes[run.pos & 3] = null;
     show(run.pos); say('');
@@ -801,11 +809,11 @@
       star = tempoDays([r.ex.id], cur.key, r.stage) === NEED ? ' Full star at ' + r.stage + '.' : ' Half a star at ' + r.stage + ': pass it on another day to fill it.';
       if (!was && known(cur.key)) toast(cur.name + ' has two stars. New chords are open.');
     }
-    say(r.good + ' of ' + maxOf(r.ex) + (r.ex.quiz ? ' points' : marks(r.ex) ? ' marks' : ' bars') + (r.good >= pass ? '. Passed ✓' + star : '. ' + pass + ' to pass.'), r.good >= pass ? '' : 'bad');
+    say(r.good + ' of ' + maxOf(r.ex) + (r.ex.quiz ? ' points' : marks(r.ex) ? ' marks' : ' bars') + (r.good >= pass ? '. Passed ✓' + star : '. ' + pass + ' to pass.') + (whys.some(Boolean) ? ' Tap a red or orange ' + (r.ex.quiz ? 'box' : 'bar') + ' to see why.' : ''), r.good >= pass ? '' : 'bad');
     renderPrefs();
   }
 
-  function stop() { if (endRun()) { say('Stopped.'); renderPrefs(); } }
+  function stop() { if (endRun()) { say('Stopped.' + (whys.some(Boolean) ? ' Tap a red or orange bar to see why.' : '')); renderPrefs(); } }
 
   /* ---------------- sound out: metronome and drums ---------------- */
 

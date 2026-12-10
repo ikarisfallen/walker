@@ -110,6 +110,8 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 .info-row p { margin: 0; flex: 1; }
 .info-pic { flex: none; width: 96px; display: flex; justify-content: center; }
 .info-pic .cell { width: 66px; }
+.bar.why { cursor: pointer; }
+.bar.asked { outline: 2px solid var(--text); outline-offset: 1px; }
 .info-box.bar { width: 66px; height: 52px; grid-template-columns: 1fr; }
 .info-box .slot { font-size: 17px; }
 .info-grid { display: grid; grid-template-columns: 14px repeat(3, 1fr); gap: 3px 4px; width: 92px; align-items: center; font-size: 10px; color: var(--dim); }
