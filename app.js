@@ -94,8 +94,31 @@
     return row;
   }
   const OPEN_ALL = new URLSearchParams(location.search).has('all');
-  const before = (root, t) => (t ? [[root, t - 1]] : []).concat(root ? [[(root + 7) % 12, t]] : []); // the chords that open this one
-  const isOpen = (root, t) => OPEN_ALL || (!root && !t) || before(root, t).some(([r, k]) => known(r + '-' + TYPES[k].id));
+  // The home page is one row per key, easiest keys first, holding that key's major and minor 2-5-1 around a shared V.
+  const KEYS = [0, 5, 7, 10, 2, 3, 9, 8, 4, 1, 11, 6]; // C F G B♭ D E♭ A A♭ E D♭ B G♭
+  const COLS = [ // [heading, semitones above the key note, index into TYPES]
+    ['ii', 2, 2], ['iiø', 2, 3], ['V', 7, 1], ['I', 0, 0], ['i', 0, 2], ['vii°', 11, 4],
+  ];
+  const DIM_AFTER = 6; // the diminished chords open once this many major 2-5-1s are known
+  const cname = (root, t) => ROOTS[root] + TYPES[t].label;
+  const knows = (root, t) => known(root + '-' + TYPES[t].id);
+  const major = (k) => knows(k, 0) && knows((k + 7) % 12, 1) && knows((k + 2) % 12, 2); // the key's major 2-5-1
+  const mname = (k) => ROOTS[k] + ' major 2-5-1 (' + cname((k + 2) % 12, 2) + ', ' + cname((k + 7) % 12, 1) + ', ' + cname(k, 0) + ')';
+  const touched = (chord) => EXERCISES.some((e) => progress[pre(e.id) + ':' + chord]); // played before: never locked again
+  // What opens a chord: [is it met, how to say it]. In a key the I comes first, then its V and ii, then the minor
+  // side (iiø and i) once the major 2-5-1 is known. A key's I opens when the key before it has its major 2-5-1.
+  function gate(root, t) {
+    const id = TYPES[t].id;
+    if (id === 'maj7') {
+      const i = KEYS.indexOf(root);
+      return i ? [major(KEYS[i - 1]), 'the ' + mname(KEYS[i - 1])] : [true, ''];
+    }
+    if (id === '7') { const k = (root + 5) % 12; return [knows(k, 0), cname(k, 0)]; }
+    if (id === 'm7') { const k = (root + 10) % 12; return [knows(k, 0) || major(root), cname(k, 0) + ', or the ' + mname(root)]; }
+    if (id === 'm7b5') { const k = (root + 10) % 12; return [major(k), 'the ' + mname(k)]; }
+    return [KEYS.filter(major).length >= DIM_AFTER, DIM_AFTER + ' major 2-5-1s'];
+  }
+  const isOpen = (root, t) => OPEN_ALL || touched(root + '-' + TYPES[t].id) || gate(root, t)[0];
   const LOGO = '<img class="logo" src="icon-192.png" alt="Walker">';
   const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="10.5" width="13" height="10" rx="2" fill="currentColor"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
   let toastT = 0;
@@ -131,23 +154,25 @@
     $('pass-hint').textContent = 'A pass is ' + passOf(exercise()) + ' of ' + maxOf(exercise()) + (marks(exercise()) ? ' marks.' : ' bars.');
     g.textContent = '';
     g.append(el('div'));
-    TYPES.forEach((type) => g.append(el('div', 'colhead', type.label)));
-    ROOTS.forEach((r, root) => {
-      g.append(el('div', 'rowhead', r));
-      TYPES.forEach((type, t) => {
+    COLS.forEach(([h]) => g.append(el('div', 'colhead', h)));
+    KEYS.forEach((k) => {
+      g.append(el('div', 'rowhead', ROOTS[k]));
+      COLS.forEach(([, up, t]) => {
+        const root = (k + up) % 12, type = TYPES[t], name = cname(root, t);
         if (!isOpen(root, t)) {
           const b = el('button', 'cell locked');
-          b.innerHTML = LOCK;
-          b.setAttribute('aria-label', r + type.label + ', locked');
-          b.onclick = () => toast(r + type.label + ' is locked. It opens when you know ' + before(root, t).map(([x, k]) => ROOTS[x] + TYPES[k].label).join(' or ') + '.');
+          b.append(el('span', 'cname', name));
+          b.insertAdjacentHTML('beforeend', LOCK);
+          b.setAttribute('aria-label', name + ', locked');
+          b.onclick = () => toast(name + ' is locked. It opens when you know ' + gate(root, t)[1] + '.');
           g.append(b);
           return;
         }
         const chord = root + '-' + type.id, key = pkey(chord), n = starsOf([exercise().id], chord);
         const b = el('button', 'cell ' + (progress[key] ? 'tried' : 'new') + (passed(key, 's') ? ' dot' : '') + (known(chord) ? ' known' : ''));
-        b.append(starRow(n));
-        b.title = r + type.label + ': ' + starText(n);
-        b.setAttribute('aria-label', r + type.label);
+        b.append(el('span', 'cname', name), starRow(n));
+        b.title = name + ': ' + starText(n);
+        b.setAttribute('aria-label', name);
         b.onclick = () => { history.pushState({ chord: 1 }, ''); openChord(root, type); };
         g.append(b);
       });
