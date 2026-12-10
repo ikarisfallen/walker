@@ -98,8 +98,8 @@
   const KEYS = [0, 5, 7, 10, 2, 3, 9, 8, 4, 1, 11, 6]; // C F G B♭ D E♭ A A♭ E D♭ B G♭
   const COLS = [ // [heading, semitones above the key note, index into TYPES]
     ['I', 0, 0], ['ii', 2, 2],                    // the major family
-    ['V', 7, 1],                                  // shared: both 2-5-1s go through it
-    ['iiø', 2, 3], ['i', 0, 2], ['vii°', 11, 4],  // the minor family
+    ['V', 7, 1], ['vii°', 11, 4],                 // the dominants: the V both 2-5-1s go through, and its stand-in
+    ['iiø', 2, 3], ['i', 0, 2],                   // the minor family
   ];
   const DIM_AFTER = 6; // the diminished chords open once this many major 2-5-1s are known
   const cname = (root, t) => ROOTS[root] + TYPES[t].label;
@@ -155,7 +155,7 @@
     $('home-ex-name').textContent = exercise().label;
     $('pass-hint').textContent = 'A pass is ' + passOf(exercise()) + ' of ' + maxOf(exercise()) + (marks(exercise()) ? ' marks.' : ' bars.');
     g.textContent = '';
-    g.append(el('div'), el('div', 'famhead maj', 'major'), el('div'), el('div', 'famhead min', 'minor'));
+    g.append(el('div'), el('div', 'famhead', 'major'), el('div', 'famhead gap', 'dominant'), el('div', 'famhead gap', 'minor'));
     g.append(el('div'));
     COLS.forEach(([h]) => g.append(el('div', 'colhead', h)));
     KEYS.forEach((k) => {

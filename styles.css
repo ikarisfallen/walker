@@ -23,10 +23,10 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 
 /* Start screen: chords across, notes down. */
 #grid { display: grid; grid-template-columns: 24px repeat(6, 1fr); gap: 4px; }
-#grid > :nth-child(7n + 1):nth-child(n + 8), #grid > :nth-child(7n + 2):nth-child(n + 8) { margin-left: 6px; } /* gaps either side of the V */
+#grid > :nth-child(7n + 1):nth-child(n + 8), #grid > :nth-child(7n + 3):nth-child(n + 8) { margin-left: 6px; } /* gaps between the three groups */
 .famhead { font-size: 12px; text-align: center; color: var(--dim); border-bottom: 1px solid var(--line); padding-bottom: 2px; }
-.famhead.maj { grid-column: span 2; }
-.famhead.min { grid-column: span 3; margin-left: 6px; }
+.famhead { grid-column: span 2; }
+.famhead.gap { margin-left: 6px; }
 #grid .cell { height: 56px; flex-direction: column; gap: 2px; }
 #grid .stars { font-size: 15px; gap: 0 3px; }
 .cname { font-size: 11px; font-weight: 600; line-height: 1; color: #c9d4e0; white-space: nowrap; }
