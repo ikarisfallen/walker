@@ -25,7 +25,7 @@
       play: 'Play the 1 3 5 7 of the chord. The grid at the bottom has a square for each chord tone on each beat. Every chord tone you play adds a mark to its square, and a square holds 4. Fill all 64: each chord tone on each beat, four times.' },
     { id: 'triad', demo: 'C2:1 G2:5 E2:3 C3:1 | E2:3 C2:1 G2:5 E3:3', label: 'Triads', tones: 3, first: null, noRepeat: 0, grid: true, cell: 5, max: 60, pass: 52,
       play: 'Play only the 1 3 5 of the chord. The grid at the bottom has a square for each of the three notes on each beat. Every one you play adds a mark to its square, and a square holds 5. Fill all 60: each note on each beat, five times.' },
-    { id: 'approach', demo: 'C2:1 D2:any F2:any E♭2:½ | E2:3 G2:any A2:any A♭2:½ | G2:5', label: 'Approach notes', tones: 4, first: null, noRepeat: 0, join: true, max: 16, pass: 14,
+    { id: 'approach', demo: 'C2:1 D2:any F2:any E♭2:½ | E2:3 G2:any A2:any A♭2:½ | G2:5', label: 'Approach notes, up', tones: 4, first: null, noRepeat: 0, join: true, max: 16, pass: 14,
       play: 'In each line of four bars, the bars start on the 1, the 3, the 5, then the 7. Beats 2 and 3 are free: play anything. Beat 4 is an approach note, a half step above or below the note that starts the next bar, and then you land on that very note. The last bar leads back to the 1. Every landing adds a mark. Fill the grid: land on each of the four notes from below and from above.' },
     { id: 'approachdown', demo: 'C3:1 A2:any G2:any B♭2:½ | B2:7 G2:any E2:any A♭2:½ | G2:5', label: 'Approach notes, down', tones: 4, first: null, noRepeat: 0, join: true, starts: [0, 3, 2, 1], max: 16, pass: 14,
       play: 'Approach notes with the bar starts going down the chord: in each line of four bars, the bars start on the 1, the 7, the 5, then the 3. Beats 2 and 3 are free: play anything. Beat 4 is an approach note, a half step above or below the note that starts the next bar, and then you land on that very note. The last bar leads back to the 1. Every landing adds a mark. Fill the grid: land on each of the four notes from below and from above.' },
@@ -66,7 +66,7 @@
   const days = load('walker-days', {});
   const TEMPOS = ['80', '100', '120', '160'], NEED = 2;
   const pre = (id) => ({ tones: 'g', triad: 'g3' }[id] || id);
-  const GATES = [{ label: 'Chord tones', ids: ['tones'] }, { label: 'Approach notes', ids: ['approach', 'approachdown'] }, { label: 'Called tones', ids: ['called'] }];
+  const GATES = [{ label: 'Chord tones', ids: ['tones'] }, { label: 'Approach notes, up', ids: ['approach'] }, { label: 'Approach notes, down', ids: ['approachdown'] }, { label: 'Called tones', ids: ['called'] }];
   const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
   // Stars. Each tempo is one star: half for a real-time pass at that tempo or faster, full once that has happened
   // on two different days. 'walker-days' holds { tempo: [days] } per exercise and chord (a bare list, from before
@@ -131,7 +131,7 @@
   function renderKnow() { // where this chord stands, for its info screen
     if (!cur) return;
     if (cur.quiz) return ''; // the quiz is explained on its own info screen
-    return 'This chord: ' + starText(chordStars(cur.key)) + ' (the lowest of ' + GATES.map((g) => g.label + ' ' + starText(starsOf(g.ids, cur.key))).join(', ') + '). Two stars opens the next chords.';
+    return 'This chord: ' + starText(chordStars(cur.key)) + ' (the lowest of ' + GATES.map((g) => g.label + ' ' + starText(starsOf(g.ids, cur.key))).join('; ') + '). Two stars opens the next chords.';
   }
   let latency = load('walker-latency', null);   // seconds from a scheduled beat to that beat's note arriving at the input
 
