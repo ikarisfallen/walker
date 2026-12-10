@@ -155,8 +155,8 @@
     $('home-ex-name').textContent = exercise().label;
     $('pass-hint').textContent = 'A pass is ' + passOf(exercise()) + ' of ' + maxOf(exercise()) + (marks(exercise()) ? ' marks.' : ' bars.');
     g.textContent = '';
-    g.append(el('div'), el('div', 'famhead', 'major'), el('div', 'famhead gap', 'dominant'), el('div', 'famhead gap', 'minor'));
-    g.append(el('div'));
+    g.append(el('div', 'famhead'), el('div', 'famhead', 'major'), el('div', 'famhead gap', 'dominant'), el('div', 'famhead gap', 'minor'));
+    g.append(el('div', 'colhead'));
     COLS.forEach(([h]) => g.append(el('div', 'colhead', h)));
     KEYS.forEach((k) => {
       g.append(el('div', 'rowhead', ROOTS[k]));
@@ -995,6 +995,12 @@
     const when = got.saved ? new Date(got.saved).toLocaleString() : 'an unknown date';
     if (!window.confirm('Replace everything on this device with the backup from ' + when + '? This cannot be undone.')) return;
     KEPT.forEach((k) => { if (typeof got.data[k] === 'string') localStorage.setItem(k, got.data[k]); else localStorage.removeItem(k); });
+    location.reload();
+  };
+  // Start fresh: scores, stars and the days behind them go; settings and the learned latency stay.
+  $('reset').onclick = () => {
+    if (!window.confirm('Clear all your progress? Every score and star on this device will be erased, and the chords lock again. This cannot be undone.')) return;
+    localStorage.removeItem('walker-progress'); localStorage.removeItem('walker-days');
     location.reload();
   };
   // The (i) button: what the home page shows, or, from a quiz, how the quiz works.

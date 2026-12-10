@@ -24,6 +24,14 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 /* Start screen: chords across, notes down. */
 #grid { display: grid; grid-template-columns: 24px repeat(6, 1fr); gap: 4px; }
 #grid > :nth-child(7n + 1):nth-child(n + 8), #grid > :nth-child(7n + 3):nth-child(n + 8) { margin-left: 6px; } /* gaps between the three groups */
+#home { overflow: hidden; } /* the exercise and Quiz buttons stay put; only the grid scrolls */
+#grid { flex: 1; min-height: 0; overflow-y: auto; align-content: start; padding-bottom: 12px; }
+.famhead, .colhead { position: sticky; background: var(--bg); box-shadow: 0 0 0 4px var(--bg), -7px 0 0 4px var(--bg); }
+.famhead { top: 0; z-index: 3; height: 18px; }
+.colhead { top: 22px; z-index: 2; }
+.famhead:empty { border: 0 !important; grid-column: auto !important; }
+#backup-list h3 { margin: 14px 0 8px; font-size: 16px; }
+#reset { border-color: var(--bad); color: var(--bad); }
 .famhead { font-size: 12px; text-align: center; color: var(--dim); border-bottom: 1px solid var(--line); padding-bottom: 2px; }
 .famhead { grid-column: span 2; }
 .famhead.gap { margin-left: 6px; }
