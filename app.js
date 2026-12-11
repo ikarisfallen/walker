@@ -221,7 +221,17 @@
           g.append(b);
           return;
         }
-        const chord = root + '-' + type.id, key = pkey(chord), n = starsOf([exercise().id], chord);
+        const chord = root + '-' + type.id;
+        if (!isReq(prefs.exercise) && !extraOpen(chord)) { // an Additional exercise: only chords that are known take it
+          const b = el('button', 'cell locked');
+          b.append(el('span', 'cname', name));
+          b.insertAdjacentHTML('beforeend', LOCK);
+          b.setAttribute('aria-label', name + ', locked');
+          b.onclick = () => toast(exercise().label + ' opens on ' + name + ' once the chord is known: two stars in each Required exercise.');
+          g.append(b);
+          return;
+        }
+        const key = pkey(chord), n = starsOf([exercise().id], chord);
         const b = el('button', 'cell ' + (progress[key] ? 'tried' : 'new') + (passed(key, 's') ? ' dot' : '') + (known(chord) ? ' known' : ''));
         b.append(el('span', 'cname', name), starRow(n));
         b.title = name + ': ' + starText(n);
