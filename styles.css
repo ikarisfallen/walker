@@ -266,6 +266,4 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 #grid .cell, .info-pic .cell { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 0; padding: 6px 2px 5px; }
 #grid .cell .stars, .info-pic .cell .stars { display: flex; gap: 1px; font-size: 11px; }
 #grid .cell .marks, .info-pic .cell .marks { justify-content: center; gap: 4px; }
-.marks .watch { width: 12px; height: 12px; color: #9fb0c4; flex: none; }
-.seg button .watch { width: 14px; height: 14px; margin: 0 6px 0 0; vertical-align: -2px; }
 #grid .cell .cname, .info-pic .cell .cname { align-self: center; }
