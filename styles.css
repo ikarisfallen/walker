@@ -71,6 +71,8 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 .cell.locked svg { width: 18px; height: 18px; }
 .cell.tried { background: #35506e; }
 .cell.tried .stars { --empty: #1d2a3a; }
+.cell.waits::after { content: '✓'; position: absolute; top: 2px; right: 5px; font-size: 11px; color: #8fd0a4; }
+#next.done { background: #16261d; border-color: #3f8f5c; }
 .cell.known { box-shadow: inset 0 0 0 2px #e0b23a; }
 .stars { display: grid; grid-template-columns: auto auto; gap: 1px 3px; font-size: 19px; line-height: 1; }
 .stars i { font-style: normal; color: var(--empty, #3d4a59); }

@@ -98,7 +98,18 @@
   // A chord's own rating is its lowest across the three exercises that show it is known. Two stars (100, on two
   // days, in each) makes it known, which opens its neighbours.
   const chordStars = (chord) => Math.min(...GATES.map((g) => starsOf(g.ids, chord)));
-  const known = (chord) => chordStars(chord) >= 2;
+  // Known: every Required exercise passed at 100 or faster on two different days (two full stars). One fast day
+  // half-fills every star but never makes a chord known.
+  const daysAt = (ids, chord) => tempoDays(ids, chord, '100');
+  const known = (chord) => GATES.every((g) => daysAt(g.ids, chord) === NEED);
+  // Pacing. An exercise on a chord counts once a day; DAILY of those is a day's work.
+  const DAILY = 8;
+  // Time in the app per day, in seconds ('walker-time'): counted while the page is on screen, a quarter minute at a time.
+  const time = load('walker-time', {});
+  setInterval(() => { if (!document.hidden) { time[today()] = (time[today()] || 0) + 15; save('walker-time', time); } }, 15000);
+  const minsToday = () => Math.round((time[today()] || 0) / 60) + ' min';
+  const didToday = (id, chord, from) => { const d = dayList(days[pre(id) + ':' + chord]); return TEMPOS.some((t) => +t >= (from || 0) && (d[t] || []).includes(today())); };
+  const todayCount = () => GATES.reduce((n, g) => n + ROOTS.reduce((m, _, r) => m + TYPES.filter((t) => didToday(g.ids[0], r + '-' + t.id)).length, 0), 0);
   const starText = (n) => (n ? '★'.repeat(Math.floor(n)) + (n % 1 ? '½' : '') : 'none');
   function starRow(n) {
     const row = el('span', 'stars');
@@ -144,11 +155,15 @@
     KEYS.forEach((k) => order.push([k, 0], [(k + 7) % 12, 1], [(k + 2) % 12, 2]));
     KEYS.forEach((k) => order.push([(k + 2) % 12, 3], [k, 2]));
     KEYS.forEach((k) => order.push([(k + 11) % 12, 4]));
-    const at = order.find(([r, t]) => isOpen(r, t) && !knows(r, t));
-    if (!at) return null;
-    const chord = at[0] + '-' + TYPES[at[1]].id;
-    const gate = GATES.reduce((low, g) => (starsOf(g.ids, chord) < starsOf(low.ids, chord) ? g : low));
-    return { root: at[0], t: at[1], ex: gate.ids[0], label: gate.label, name: cname(at[0], at[1]) };
+    // Something that can still count today: not finished, and not already passed today at 100 or faster.
+    let wait = false;
+    for (const at of order.filter(([r, t]) => isOpen(r, t) && !knows(r, t))) {
+      const chord = at[0] + '-' + TYPES[at[1]].id;
+      const gate = GATES.find((g) => daysAt(g.ids, chord) < NEED && !didToday(g.ids[0], chord, 100));
+      if (gate) return { root: at[0], t: at[1], ex: gate.ids[0], label: gate.label, name: cname(at[0], at[1]) };
+      wait = true;
+    }
+    return wait ? { wait: true } : null; // everything open has had today's pass: the rest takes another day
   }
   const isOpen = (root, t) => OPEN_ALL || touched(root + '-' + TYPES[t].id) || gate(root, t)[0];
   const LOGO = '<img class="logo" src="icon-192.png" alt="Walker">';
@@ -161,7 +176,7 @@
   function renderKnow() { // where this chord stands, for its info screen
     if (!cur) return;
     if (cur.quiz || cur.prog) return ''; // these are not chords: no stars to sum up
-    return 'This chord: ' + starText(chordStars(cur.key)) + ' (the lowest of ' + GATES.map((g) => g.label + ' ' + starText(starsOf(g.ids, cur.key))).join('; ') + '). Two stars opens the next chords.';
+    return 'This chord: ' + starText(chordStars(cur.key)) + ' (the lowest of ' + GATES.map((g) => g.label + ' ' + starText(starsOf(g.ids, cur.key))).join('; ') + '). The chord is known when each of these four has been passed at 100 or faster on two different days.';
   }
   let latency = load('walker-latency', null);   // seconds from a scheduled beat to that beat's note arriving at the input
 
@@ -187,12 +202,17 @@
     const nx = nextUp(), nb = $('next');
     let chords = 0;
     ROOTS.forEach((_, r) => TYPES.forEach((_t, t) => { if (knows(r, t)) chords++; }));
-    nb.hidden = !nx;
-    if (nx) {
+    const did = todayCount(), capped = did >= DAILY, done = !!nx && (capped || nx.wait);
+    nb.hidden = !nx; nb.classList.toggle('done', done);
+    if (done) {
+      $('next-what').textContent = 'Done for today';
+      $('next-count').textContent = (capped ? did + ' passes today' : 'Everything open needs its second day') + ' · ' + minsToday() + '. Go play some music.';
+      nb.onclick = () => toast(capped ? 'That is today’s ' + DAILY + '. Stop here: put a record on and play along. The rest will be here tomorrow.' : 'Each exercise counts once a day on a chord, and a chord needs two days. Come back tomorrow.');
+    } else if (nx) {
       $('next-what').textContent = 'Next: ' + nx.label + ' on ' + nx.name;
       nb.onclick = () => { prefs.exercise = nx.ex; save('walker-prefs', prefs); history.pushState({ chord: 1 }, ''); openChord(nx.root, TYPES[nx.t]); };
+      $('next-count').textContent = 'Today ' + did + ' of ' + DAILY + ' · ' + minsToday() + ' · ' + chords + ' of 60 known · ' + KEYS.filter(major).length + ' of 12 2-5-1s';
     }
-    $('next-count').textContent = chords + ' of 60 chords known · ' + KEYS.filter(major).length + ' of 12 major 2-5-1s';
     g.textContent = '';
     g.append(el('div', 'famhead'), el('div', 'famhead', 'major'), el('div', 'famhead gap', 'dominant'), el('div', 'famhead gap', 'minor'));
     g.append(el('div', 'colhead'));
@@ -227,14 +247,15 @@
           b.append(el('span', 'cname', name));
           b.insertAdjacentHTML('beforeend', LOCK);
           b.setAttribute('aria-label', name + ', locked');
-          b.onclick = () => toast(exercise().label + ' opens on ' + name + ' once the chord is known: two stars in each Required exercise.');
+          b.onclick = () => toast(exercise().label + ' opens on ' + name + ' once the chord is known: each Required exercise passed at 100 or faster on two different days.');
           g.append(b);
           return;
         }
         const key = pkey(chord), n = starsOf([exercise().id], chord);
-        const b = el('button', 'cell ' + (progress[key] ? 'tried' : 'new') + (passed(key, 's') ? ' dot' : '') + (known(chord) ? ' known' : ''));
+        const waits = isReq(prefs.exercise) && didToday(prefs.exercise, chord, 100) && daysAt([prefs.exercise], chord) < NEED; // day 1 was today
+        const b = el('button', 'cell ' + (progress[key] ? 'tried' : 'new') + (passed(key, 's') ? ' dot' : '') + (known(chord) ? ' known' : '') + (waits ? ' waits' : ''));
         b.append(el('span', 'cname', name), starRow(n));
-        b.title = name + ': ' + starText(n);
+        b.title = name + ': ' + starText(n) + (waits ? ', day 1 of 2 done today' : '');
         b.setAttribute('aria-label', name);
         b.onclick = () => { history.pushState({ chord: 1 }, ''); openChord(root, type); };
         g.append(b);
@@ -873,10 +894,13 @@
     const pass = passOf(r.ex);
     let star = '';
     if (!cur.quiz && r.rt && r.good >= pass) {
-      const all = days[key] = dayList(days[key]), d = all[r.stage] = all[r.stage] || [], was = known(cur.key);
+      const all = days[key] = dayList(days[key]), d = all[r.stage] = all[r.stage] || [], was = known(cur.key), before = todayCount();
       if (!d.includes(today())) { d.push(today()); save('walker-days', days); }
-      star = tempoDays([r.ex.id], cur.key, r.stage) === NEED ? ' Full star at ' + r.stage + '.' : ' Half a star at ' + r.stage + ': pass it on another day to fill it.';
-      if (!was && known(cur.key)) toast(cur.name + ' has two stars. New chords are open.');
+      if (!isReq(r.ex.id) || cur.prog) star = tempoDays([r.ex.id], cur.key, r.stage) === NEED ? ' Full star at ' + r.stage + '.' : ' Half a star at ' + r.stage + ': pass it on another day to fill it.';
+      else if (+r.stage < 100) star = ' That counts for the 80 star. Knowing the chord takes 100 or faster.';
+      else star = daysAt([r.ex.id], cur.key) === NEED ? ' Day 2 of 2: ' + r.ex.label + ' is done on ' + cur.name + '.' : ' Day 1 of 2: pass it again on another day and it is done here. More passes today add nothing.';
+      if (!was && known(cur.key)) toast(cur.name + ' is known. New chords are open.');
+      else if (before < DAILY && todayCount() >= DAILY) toast('That is ' + DAILY + ' passes today. Done for today: go play some music.');
     }
     say(r.good + ' of ' + maxOf(r.ex) + (r.ex.quiz ? ' points' : marks(r.ex) ? ' marks' : ' bars') + (r.good >= pass ? '. Passed ✓' + star : '. ' + pass + ' to pass.') + (whys.some(Boolean) ? ' Tap a red or orange ' + (r.ex.quiz ? 'box' : 'bar') + ' to see why.' : ''), r.good >= pass ? '' : 'bad');
     renderPrefs();
@@ -1063,7 +1087,7 @@
     EXERCISES.filter(req).concat(EXERCISES.filter((e) => !req(e))).forEach((e) => {
       if (group !== req(e)) {
         group = req(e);
-        list.append(el('h3', 'pick-group', group ? 'Required' : 'Additional'), el('p', 'pick-note', group ? 'Two stars in each of these makes a chord known, which opens new chords.' : shut ? (cur ? 'Locked on this chord until it is known.' : 'Locked until you know a chord. They open chord by chord, as each one becomes known.') : 'More practice. These do not open chords.'));
+        list.append(el('h3', 'pick-group', group ? 'Required' : 'Additional'), el('p', 'pick-note', group ? 'Pass each of these at 100 or faster on two different days and the chord is known, which opens new chords.' : shut ? (cur ? 'Locked on this chord until it is known.' : 'Locked until you know a chord. They open chord by chord, as each one becomes known.') : 'More practice. These do not open chords.'));
       }
       const locked = shut && !req(e);
       const b = el('button', 'pick' + (e.id === exercise().id ? ' on' : '') + (locked ? ' locked' : ''));
@@ -1084,7 +1108,7 @@
       head.append(name, st);
       b.append(head); // what to play is on the exercise's (i) screen
       b.onclick = () => {
-        if (locked) return toast(e.label + ' opens ' + (cur ? 'on this chord once it is known' : 'for a chord once it is known') + ': two stars in each Required exercise.');
+        if (locked) return toast(e.label + ' opens ' + (cur ? 'on this chord once it is known' : 'for a chord once it is known') + ': each Required exercise passed at 100 or faster on two different days.');
         prefs.exercise = e.id; save('walker-prefs', prefs); if (cur) { renderPrefs(); buildBars(); $('score').hidden = true; say(''); } renderHome(); history.back();
       };
       list.append(b);
@@ -1098,7 +1122,7 @@
 
   // Backup. Everything Walker keeps (scores, pass days, settings, the learned delay) goes into one small text file,
   // shared through the phone's share sheet or saved as a download. Importing a file replaces what is on this device.
-  const KEPT = ['walker-progress', 'walker-days', 'walker-prefs', 'walker-latency'];
+  const KEPT = ['walker-progress', 'walker-days', 'walker-prefs', 'walker-latency', 'walker-time'];
   const backupSay = (text, bad) => { $('backup-msg').textContent = text; $('backup-msg').className = bad ? 'bad' : ''; };
   function backupFile() {
     const data = {};
