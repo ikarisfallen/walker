@@ -334,6 +334,7 @@
         const d = pref === 'tempo' && cur && !cur.quiz ? tempoDays([exercise().id], cur.key, v) : 0;
         b.textContent = b.dataset.label + (pref === 'tempo' && cur && !cur.quiz ? '' : stage && cur && passed(pkey(cur.key), stage) ? ' ✓' : '');
         if (d) b.append(el('i', 'tstar ' + (d === NEED ? 'f' : 'h'), '★'));
+        if (pref === 'tone' && cur && cur.prog && !progOpen(cur.tonic, v === 'min')) b.insertAdjacentHTML('beforeend', LOCK); // Major or Minor: locked until its three chords are open
         if (pref === 'style' && v === 'enc' && cur && cur.prog) { // Enclose: locked until Approach is passed in this key
           if (!encOpen()) b.insertAdjacentHTML('beforeend', LOCK);
           b.classList.toggle('on', exercise().enc === true);
