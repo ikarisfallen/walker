@@ -218,7 +218,7 @@
       nb.onclick = () => {
         if (nx.ex !== 'quiz') { prefs.exercise = nx.ex; save('walker-prefs', prefs); }
         history.pushState({ chord: 1 }, ''); openChord(nx.root, TYPES[nx.t]);
-        if (nx.ex === 'quiz') { history.pushState({ quiz: 1 }, ''); openChord(null, null, cur); } // the chord's page, then its quiz on top
+        if (nx.ex === 'quiz') { prefs.kbd = true; save('walker-prefs', prefs); history.pushState({ quiz: 1 }, ''); openChord(null, null, cur); } // the chord's page, then its quiz on top, keyboard open: only a typed pass counts
       };
       $('next-count').textContent = 'Today ' + did + ' of ' + DAILY + ' · ' + minsToday() + ' · ' + chords + ' of 60 known · ' + KEYS.filter(major).length + ' of 12 2-5-1s';
     }
