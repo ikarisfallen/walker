@@ -275,6 +275,4 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 #today-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-bottom: 12px; }
 #today-list .pick-note { margin: 0 2px 4px; }
 .today-item { font-size: 16px; font-weight: 600; }
-.today-item.more { opacity: 0.55; }
-.today-line { margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--warn); font-size: 13px; color: var(--warn); }
 .today-done { margin: 0 2px; font-size: 14px; color: #8fd0a4; }

@@ -186,17 +186,16 @@
     openChord(nx.root, TYPES[nx.t]);
     if (nx.ex === 'quiz') { prefs.kbd = true; prefs.mode = 'rt'; save('walker-prefs', prefs); history.pushState({ quiz: 1 }, ''); openChord(null, null, cur); } // the chord's page, then its quiz on top, keyboard open: only a typed pass counts
   }
-  // The Today screen: what is left that can count today, chord by chord, with a line where the day's ten ends,
-  // and under it what has been passed today.
+  // The Today screen: what is left of the day's ten, chord by chord (only passes that can count today, on chords
+  // that are open), and under it what has been passed today. Nothing past the ten is listed.
   function openToday() {
     const list = $('today-list'), l = todayList(), did = todayCount(), room = Math.max(0, DAILY - did);
     list.textContent = '';
-    list.append(el('p', 'pick-note', 'Today ' + did + ' of ' + DAILY + ' · ' + minsToday() + '. ' + (!l.left.length ? 'Nothing is left that can count today.' : room ? 'Tap one to open it. You do not have to finish the list.' : 'You have done today’s ' + DAILY + '. Everything below is extra.')));
+    list.append(el('p', 'pick-note', 'Today ' + did + ' of ' + DAILY + ' · ' + minsToday() + '. ' + (!room ? 'That is today’s ' + DAILY + '. Done for today.' : !l.left.length ? 'Nothing is left that can count today: everything open needs its second day.' : 'Tap one to open it. You do not have to finish the list.')));
     let name = null;
-    l.left.forEach((it, i) => {
-      if (i === room && room) { list.append(el('p', 'today-line', 'That makes ' + DAILY + ' for today. The rest is extra.')); name = null; }
+    l.left.slice(0, room).forEach((it) => {
       if (it.name !== name) { name = it.name; list.append(el('h3', 'pick-group', name)); }
-      const b = el('button', 'pick today-item' + (i >= room ? ' more' : ''), it.label);
+      const b = el('button', 'pick today-item', it.label);
       b.onclick = () => { $('today').hidden = true; goTo(it, true); };
       list.append(b);
     });
