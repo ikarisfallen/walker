@@ -326,13 +326,13 @@
     document.querySelectorAll('.seg').forEach((seg) => {
       const pref = seg.dataset.pref;
       seg.querySelectorAll('button').forEach((b) => {
-        const v = b.dataset.v, stage = pref === 'tempo' ? v : null;
+        const v = b.dataset.v;
         b.classList.toggle('on', prefs[pref] === v);
         b.disabled = !!run;
         if (!b.dataset.label) b.dataset.label = b.textContent;
-        // In a quiz a tempo shows a tick for a pass. In an exercise it shows its star: half after one day, full after two.
+        // In an exercise a tempo shows its star: half after one day, full after two.
         const d = pref === 'tempo' && cur && !cur.quiz ? tempoDays([exercise().id], cur.key, v) : 0;
-        b.textContent = b.dataset.label + (pref === 'tempo' && cur && !cur.quiz ? '' : stage && cur && passed(pkey(cur.key), stage) ? ' ✓' : '');
+        b.textContent = b.dataset.label;
         if (d) b.append(el('i', 'tstar ' + (d === NEED ? 'f' : 'h'), '★'));
         if (pref === 'tone' && cur && cur.prog && !progOpen(cur.tonic, v === 'min')) b.insertAdjacentHTML('beforeend', LOCK); // Major or Minor: locked until its three chords are open
         if (pref === 'style' && v === 'enc' && cur && cur.prog) { // Enclose: locked until Approach is passed in this key
