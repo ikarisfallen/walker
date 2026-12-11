@@ -105,15 +105,16 @@
   const fromOf = (id) => (id === 'quiz' ? '80' : '160');
   const daysAt = (ids, chord) => tempoDays(ids, chord, fromOf(ids[0]));
   const known = (chord) => GATES.every((g) => daysAt(g.ids, chord) === NEED);
-  // Pacing. An exercise on a chord counts once a day; DAILY of those is a day's work.
+  // Pacing. An exercise on a chord counts once a day (a pass that counts toward knowing it); DAILY of those is a day's work.
   const DAILY = 10;
   // Time practising per day, in seconds ('walker-time'): counted only while an exercise or quiz is running, from
-  // Start to its end or Stop. The home page and the other screens do not count.
+  // Start to its end or Stop. The home page and the other screens do not count, and neither does a stepped run in
+  // which no note has been heard for half a minute.
   const time = load('walker-time', {});
-  setInterval(() => { if (run && !document.hidden) { time[today()] = (time[today()] || 0) + 1; save('walker-time', time); } }, 1000);
+  setInterval(() => { if (run && !document.hidden && (run.rt || Date.now() - run.act < 30000)) { time[today()] = (time[today()] || 0) + 1; save('walker-time', time); } }, 1000);
   const minsToday = () => Math.round((time[today()] || 0) / 60) + ' min';
   const didToday = (id, chord, from) => { const d = dayList(days[pre(id) + ':' + chord]); return TEMPOS.some((t) => +t >= (from || 0) && (d[t] || []).includes(today())); };
-  const todayCount = () => GATES.reduce((n, g) => n + ROOTS.reduce((m, _, r) => m + TYPES.filter((t) => didToday(g.ids[0], r + '-' + t.id)).length, 0), 0);
+  const todayCount = () => GATES.reduce((n, g) => n + ROOTS.reduce((m, _, r) => m + TYPES.filter((t) => didToday(g.ids[0], r + '-' + t.id, +fromOf(g.ids[0]))).length, 0), 0);
   const starText = (n) => (n ? '★'.repeat(Math.floor(n)) + (n % 1 ? '½' : '') : 'none');
   function starRow(n) {
     const row = el('span', 'stars');
@@ -696,7 +697,7 @@
     run.good += point;
     score(run.good);
     if (point === 1) note(b, 'Box ' + (b + 1) + ': ' + q.chord.names[q.k] + ' again in octave ' + (Math.floor(n.midi / 12) - 1) + '. Another octave scores more.', 'warn');
-    else note(b, point ? '' : 'Box ' + (b + 1) + ': ' + (n ? '' : 'no note was heard on beat 1. ') + (n ? 'the ' : 'The ') + q.chord.degs[q.k] + ' of ' + q.chord.name + ' is ' + q.chord.names[q.k] + '.', 'bad');
+    else note(b, point ? '' : 'Box ' + (b + 1) + ': ' + (n ? '' : 'no note was heard in the first half of the bar. ') + (n ? 'the ' : 'The ') + q.chord.degs[q.k] + ' of ' + q.chord.name + ' is ' + q.chord.names[q.k] + '.', 'bad');
     run.judged = b + 1;
     if (run.judged === BARS) finish();
   }
@@ -775,6 +776,7 @@
   let keyed = false; // the note being taken was typed on the quiz keyboard, not played
   function heard(note) {
     if (!run) return;
+    run.act = Date.now();
     keyed = !!note.key;
     const midi = Math.round(note.midi);
     if (midi < LOW || midi > HIGH) return;
@@ -813,11 +815,16 @@
     // Real time: the note belongs to the beat nearest to when it was played. How late notes arrive (the sound
     // getting out, then back in through USB) is learned from the notes themselves and remembered.
     // (A typed note is not delayed by the USB input: it is only as late as the click the player is tapping along to.)
-    const at = note.t - (note.key ? getCtx().outputLatency || 0 : latency), i = Math.round((at - run.start) / run.spb);
-    if (run.ex.quiz && (i & 3)) return; // only beat 1 of a box is an answer
+    const at = note.t - (note.key ? getCtx().outputLatency || 0 : latency), x = (at - run.start) / run.spb;
+    let i = Math.round(x), onBeat = true;
+    if (run.ex.quiz) { // a box's answer: the first note from just before beat 1 to the end of beat 2
+      const b = Math.floor((x + 0.5) / 4), off = x - b * 4;
+      if (off >= 2) return;
+      i = b * 4; onBeat = off < 0.5;
+    }
     if (i < 0 || i >= BARS * 4 || i < run.judged * 4 || run.bars[i >> 2].notes[i & 3] || sameAgain(i & 3)) return;
     run.last = midi; run.lastAt = note.t;
-    if (!note.key) latency = Math.max(0, Math.min(0.4, latency + 0.15 * (at - (run.start + i * run.spb))));
+    if (!note.key && onBeat) latency = Math.max(0, Math.min(0.4, latency + 0.15 * (at - (run.start + i * run.spb)))); // (a quiz answer played late in its window says nothing about the delay)
     place(i, midi);
     if (marks(run.ex)) tally();
   }
@@ -868,7 +875,7 @@
       let loop = null;
       if (rt && prefs.backing === 'drums') { try { loop = await drumLoop(tempo); } catch (e) { /* falls back to the metronome */ } }
       buildBars();
-      run = { rt, ex: exercise(), stage: rt ? prefs.tempo : 's', pos: 0, good: 0, judged: 0, bars: Array.from({ length: BARS }, () => ({ notes: [null, null, null, null], order: null })) };
+      run = { rt, act: Date.now(), ex: exercise(), stage: rt ? prefs.tempo : 's', pos: 0, good: 0, judged: 0, bars: Array.from({ length: BARS }, () => ({ notes: [null, null, null, null], order: null })) };
       if (marks(run.ex)) tally(); else score(0);
       if (rt) {
         if (latency === null) latency = (c.outputLatency || 0.04) + 0.02;
@@ -892,7 +899,7 @@
     if (beat < 0) say(String(Math.max(1, beat + 5)), 'big');
     else if ($('status').className === 'big') say('');
     markNow(beat < BARS * 4 ? beat : -1);
-    while (run && run.judged < BARS && c.currentTime - latency > run.start + (run.ex.quiz ? run.judged * 4 + 0.5 : (run.judged + 1) * 4) * run.spb + (run.ex.quiz ? 0.25 : 0.4)) judge(run.judged);
+    while (run && run.judged < BARS && c.currentTime - latency > run.start + (run.ex.quiz ? run.judged * 4 + 2 : (run.judged + 1) * 4) * run.spb + (run.ex.quiz ? 0.25 : 0.4)) judge(run.judged);
     if (run) requestAnimationFrame(tick);
   }
 
@@ -926,7 +933,7 @@
     renderPrefs();
   }
 
-  function stop() { if (endRun()) { say('Stopped.' + (whys.some(Boolean) ? ' Tap a red or orange bar to see why.' : '')); renderPrefs(); } }
+  function stop() { if (endRun()) { say('Stopped.' + (whys.some(Boolean) ? ' Tap a red or orange ' + (cur && cur.quiz ? 'box' : 'bar') + ' to see why.' : '')); renderPrefs(); } }
 
   /* ---------------- sound out: metronome and drums ---------------- */
 
