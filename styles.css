@@ -183,6 +183,10 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 #rt-opts { display: flex; flex-direction: column; gap: 12px; flex: none; }
 
 #bars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 6px; }
+/* The exercise page never scrolls as a whole: the buttons at the bottom stay put, and when the screen is short the bars scroll inside their own box. */
+#chord { overflow: hidden; }
+#chord > * { flex-shrink: 0; }
+#chord > #bars { flex-shrink: 1; min-height: 84px; overflow-y: auto; align-content: start; }
 .barwrap { min-width: 0; }
 .barname { height: 18px; padding-left: 2px; font-size: 13px; font-weight: 600; color: var(--dim); white-space: nowrap; overflow: hidden; }
 .barname.notes { color: #8fb0ff; }
