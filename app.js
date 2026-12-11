@@ -101,7 +101,7 @@
   const chordStars = (chord) => Math.min(...GATES.map((g) => starsOf(g.ids, chord)));
   // Known: every Required exercise passed at 160 on two different days (all four stars full). One fast day
   // half-fills every star but never makes a chord known.
-  // The chord's own quiz, in real time, is the fifth: any tempo counts there, since each answer has a whole bar.
+  // The chord's own quiz, in real time, is the fifth: typed on the keyboard, at any tempo. A quiz played on the bass is practice.
   const fromOf = (id) => (id === 'quiz' ? '80' : '160');
   const daysAt = (ids, chord) => tempoDays(ids, chord, fromOf(ids[0]));
   const known = (chord) => GATES.every((g) => daysAt(g.ids, chord) === NEED);
@@ -181,7 +181,7 @@
   function renderKnow() { // where this chord stands, for its info screen
     if (!cur) return;
     if (cur.quiz || cur.prog) return ''; // these are not chords: no stars to sum up
-    return 'Known when each of these has two days: ' + GATES.map((g) => g.label + ' ' + daysAt(g.ids, cur.key) + '/2').join(', ') + '. A day is a real-time pass at 160; this chord’s quiz counts at any tempo.';
+    return 'Known when each of these has two days: ' + GATES.map((g) => g.label + ' ' + daysAt(g.ids, cur.key) + '/2').join(', ') + '. A day is a real-time pass at 160; this chord’s quiz counts typed on the keyboard, in real time at any tempo.';
   }
   let latency = load('walker-latency', null);   // seconds from a scheduled beat to that beat's note arriving at the input
 
@@ -686,6 +686,7 @@
     const b = i >> 2, bar = run.bars[b], q = qs[b], pc = midi % 12, k = q.chord.pcs.indexOf(pc);
     const state = k !== q.k ? 'no' : bar.missed ? 'over' : keyed || freshOctave(b, pc, midi) ? 'ok' : 'same', name = k >= 0 ? q.chord.names[k] : ROOTS[pc];
     bar.notes[0] = { pc, midi, k, state, keyed };
+    if (!keyed) run.bass = true; // an answer played on the bass: the run is practice, and does not count toward knowing the chord
     if (run.rt && state === 'no') return fix(i, name, q.chord.names[q.k]); // real time only: stepped waits for the right note instead
     show(i, state, name, keyed ? undefined : Math.floor(midi / 12) - 1 + (name[0] === 'C' && pc === 11 ? 1 : 0)); // a typed note has no octave
   }
@@ -920,7 +921,8 @@
     save('walker-progress', progress);
     const pass = passOf(r.ex);
     let star = '';
-    if ((!cur.quiz || cur.only) && r.rt && r.good >= pass) {
+    if (cur.quiz && cur.only && r.rt && r.good >= pass && r.bass) star = ' Played on the bass, so this one is practice. A typed pass in real time is what counts toward knowing the chord.';
+    else if ((!cur.quiz || cur.only) && r.rt && r.good >= pass) {
       const all = days[key] = dayList(days[key]), d = all[r.stage] = all[r.stage] || [], was = known(cur.key), before = todayCount();
       if (!d.includes(today())) { d.push(today()); save('walker-days', days); }
       if (!isReq(r.ex.id) || cur.prog) star = tempoDays([r.ex.id], cur.key, r.stage) === NEED ? ' Full star at ' + r.stage + '.' : ' Half a star at ' + r.stage + ': pass it on another day to fill it.';
@@ -1114,7 +1116,7 @@
     EXERCISES.filter(req).concat(EXERCISES.filter((e) => !req(e))).forEach((e) => {
       if (group !== req(e)) {
         group = req(e);
-        list.append(el('h3', 'pick-group', group ? 'Required' : 'Additional'), el('p', 'pick-note', group ? 'Pass each of these at 160 on two different days, and the chord’s own quiz in real time on two days, and the chord is known. That opens new chords.' : shut ? (cur ? 'Locked on this chord until it is known.' : 'Locked until you know a chord. They open chord by chord, as each one becomes known.') : 'More practice. These do not open chords.'));
+        list.append(el('h3', 'pick-group', group ? 'Required' : 'Additional'), el('p', 'pick-note', group ? 'Pass each of these at 160 on two different days, and the chord’s own quiz, typed in real time, on two days, and the chord is known. That opens new chords.' : shut ? (cur ? 'Locked on this chord until it is known.' : 'Locked until you know a chord. They open chord by chord, as each one becomes known.') : 'More practice. These do not open chords.'));
       }
       const locked = shut && !req(e);
       const b = el('button', 'pick' + (e.id === exercise().id ? ' on' : '') + (locked ? ' locked' : ''));
