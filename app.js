@@ -155,20 +155,58 @@
   const encOpen = () => OPEN_ALL || !!(cur && cur.prog && STAGES.some((st) => (progress['251:' + cur.key] || {})[st] >= passOf(PROG)));
   // What to practise next: the earliest chord that is open but not known, and its weakest Required exercise.
   // Order: the major 2-5-1 chords key by key (I, V, ii), then the minor sides, then the diminished chords.
-  function nextUp() {
-    const order = [];
+  // Today's list, over every open chord in that order. left: what can still count today (not finished, and not
+  // already passed today with a pass that counts). done: what was passed today. wait: an open chord is not known yet.
+  function todayList() {
+    const order = [], seen = new Set(), left = [], done = [];
     KEYS.forEach((k) => order.push([k, 0], [(k + 7) % 12, 1], [(k + 2) % 12, 2]));
     KEYS.forEach((k) => order.push([(k + 2) % 12, 3], [k, 2]));
     KEYS.forEach((k) => order.push([(k + 11) % 12, 4]));
-    // Something that can still count today: not finished, and not already passed today at 160.
     let wait = false;
-    for (const at of order.filter(([r, t]) => isOpen(r, t) && !knows(r, t))) {
-      const chord = at[0] + '-' + TYPES[at[1]].id;
-      const gate = GATES.find((g) => daysAt(g.ids, chord) < NEED && !didToday(g.ids[0], chord, +fromOf(g.ids[0])));
-      if (gate) return { root: at[0], t: at[1], ex: gate.ids[0], label: gate.label, name: cname(at[0], at[1]) };
-      wait = true;
+    order.forEach(([root, t]) => {
+      const chord = root + '-' + TYPES[t].id;
+      if (seen.has(chord) || !isOpen(root, t)) return; // (a minor seventh chord sits in two rows)
+      seen.add(chord);
+      if (!knows(root, t)) wait = true;
+      GATES.forEach((g) => {
+        const it = { root, t, ex: g.ids[0], label: g.label, name: cname(root, t) };
+        if (didToday(g.ids[0], chord, +fromOf(g.ids[0]))) done.push(it); else if (daysAt(g.ids, chord) < NEED) left.push(it);
+      });
+    });
+    return { left, done, wait };
+  }
+  function nextUp() {
+    const l = todayList();
+    return l.left[0] || (l.wait ? { wait: true } : null); // everything open has had today's pass: the rest takes another day
+  }
+  // Open an exercise (or the chord's quiz) on a chord, from Next or from the Today list.
+  function goTo(nx, replace) {
+    if (nx.ex !== 'quiz') { prefs.exercise = nx.ex; save('walker-prefs', prefs); }
+    if (replace) history.replaceState({ chord: 1 }, ''); else history.pushState({ chord: 1 }, '');
+    openChord(nx.root, TYPES[nx.t]);
+    if (nx.ex === 'quiz') { prefs.kbd = true; prefs.mode = 'rt'; save('walker-prefs', prefs); history.pushState({ quiz: 1 }, ''); openChord(null, null, cur); } // the chord's page, then its quiz on top, keyboard open: only a typed pass counts
+  }
+  // The Today screen: what is left that can count today, chord by chord, with a line where the day's ten ends,
+  // and under it what has been passed today.
+  function openToday() {
+    const list = $('today-list'), l = todayList(), did = todayCount(), room = Math.max(0, DAILY - did);
+    list.textContent = '';
+    list.append(el('p', 'pick-note', 'Today ' + did + ' of ' + DAILY + ' · ' + minsToday() + '. ' + (!l.left.length ? 'Nothing is left that can count today.' : room ? 'Tap one to open it. You do not have to finish the list.' : 'You have done today’s ' + DAILY + '. Everything below is extra.')));
+    let name = null;
+    l.left.forEach((it, i) => {
+      if (i === room && room) { list.append(el('p', 'today-line', 'That makes ' + DAILY + ' for today. The rest is extra.')); name = null; }
+      if (it.name !== name) { name = it.name; list.append(el('h3', 'pick-group', name)); }
+      const b = el('button', 'pick today-item' + (i >= room ? ' more' : ''), it.label);
+      b.onclick = () => { $('today').hidden = true; goTo(it, true); };
+      list.append(b);
+    });
+    if (l.done.length) {
+      list.append(el('h3', 'pick-group', 'Passed today'));
+      l.done.forEach((it) => list.append(el('p', 'today-done', '✓ ' + it.label + ' on ' + it.name)));
     }
-    return wait ? { wait: true } : null; // everything open has had today's pass: the rest takes another day
+    history.pushState({ today: 1 }, '');
+    $('today').hidden = false;
+    list.scrollTop = 0;
   }
   const isOpen = (root, t) => OPEN_ALL || touched(root + '-' + TYPES[t].id) || gate(root, t)[0];
   const LOGO = '<img class="logo" src="icon-192.png" alt="Walker">';
@@ -208,18 +246,14 @@
     let chords = 0;
     ROOTS.forEach((_, r) => TYPES.forEach((_t, t) => { if (knows(r, t)) chords++; }));
     const did = todayCount(), capped = did >= DAILY, done = !!nx && (capped || nx.wait);
-    nb.hidden = !nx; nb.classList.toggle('done', done);
+    $('next-row').hidden = !nx; nb.classList.toggle('done', done);
     if (done) {
       $('next-what').textContent = 'Done for today';
       $('next-count').textContent = (capped ? did + ' passes today' : 'Everything open needs its second day') + ' · ' + minsToday() + '. Go play some music.';
       nb.onclick = () => toast(capped ? 'That is today’s ' + DAILY + '. Stop here: put a record on and play along. The rest will be here tomorrow.' : 'Each exercise counts once a day on a chord, and a chord needs two days. Come back tomorrow.');
     } else if (nx) {
       $('next-what').textContent = 'Next: ' + nx.label + ' on ' + nx.name;
-      nb.onclick = () => {
-        if (nx.ex !== 'quiz') { prefs.exercise = nx.ex; save('walker-prefs', prefs); }
-        history.pushState({ chord: 1 }, ''); openChord(nx.root, TYPES[nx.t]);
-        if (nx.ex === 'quiz') { prefs.kbd = true; prefs.mode = 'rt'; save('walker-prefs', prefs); history.pushState({ quiz: 1 }, ''); openChord(null, null, cur); } // the chord's page, then its quiz on top, keyboard open: only a typed pass counts
-      };
+      nb.onclick = () => goTo(nx);
       $('next-count').textContent = 'Today ' + did + ' of ' + DAILY + ' · ' + minsToday() + ' · ' + chords + ' of 60 known · ' + KEYS.filter(major).length + ' of 12 2-5-1s';
     }
     g.textContent = '';
@@ -1083,7 +1117,8 @@
   });
   $('quiz').onclick = () => { history.pushState({ chord: 1 }, ''); openChord(); };
   $('chord-quiz').onclick = () => { if (run || !cur || cur.quiz) return; history.pushState({ quiz: 1 }, ''); openChord(null, null, cur); };
-  window.addEventListener('popstate', () => { if (!$('backup').hidden) $('backup').hidden = true; else if (!$('info').hidden) $('info').hidden = true; else if (!$('picker').hidden) $('picker').hidden = true; else if (cur && cur.only) { stop(); openChord(cur.only.root, cur.only.type); } else if (cur) closeChord(); });
+  $('today-btn').onclick = openToday;
+  window.addEventListener('popstate', () => { if (!$('today').hidden) $('today').hidden = true; else if (!$('backup').hidden) $('backup').hidden = true; else if (!$('info').hidden) $('info').hidden = true; else if (!$('picker').hidden) $('picker').hidden = true; else if (cur && cur.only) { stop(); openChord(cur.only.root, cur.only.type); } else if (cur) closeChord(); });
   $('go').onclick = () => (run ? stop() : start());
   $('restart').onclick = () => { if (endRun()) { say(''); start(); } };
   $('undo').onclick = backspace;
@@ -1146,7 +1181,7 @@
     const on = list.querySelector('.pick.on'); // open with the chosen exercise in view
     list.scrollTop = on ? on.offsetTop - list.offsetTop : 0;
   };
-  $('picker-close').onclick = $('info-close').onclick = $('backup-close').onclick = () => history.back();
+  $('today-close').onclick = $('picker-close').onclick = $('info-close').onclick = $('backup-close').onclick = () => history.back();
 
   // Backup. Everything Walker keeps (scores, pass days, settings, the learned delay) goes into one small text file,
   // shared through the phone's share sheet or saved as a download. Importing a file replaces what is on this device.
