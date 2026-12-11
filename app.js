@@ -326,11 +326,11 @@
     document.querySelectorAll('.seg').forEach((seg) => {
       const pref = seg.dataset.pref;
       seg.querySelectorAll('button').forEach((b) => {
-        const v = b.dataset.v, stage = pref === 'tempo' ? v : pref === 'mode' && v === 'step' ? 's' : null;
+        const v = b.dataset.v, stage = pref === 'tempo' ? v : null;
         b.classList.toggle('on', prefs[pref] === v);
         b.disabled = !!run;
         if (!b.dataset.label) b.dataset.label = b.textContent;
-        // Stepped (and the quiz) show a tick for a pass. A tempo shows its star: half after one day, full after two.
+        // In a quiz a tempo shows a tick for a pass. In an exercise it shows its star: half after one day, full after two.
         const d = pref === 'tempo' && cur && !cur.quiz ? tempoDays([exercise().id], cur.key, v) : 0;
         b.textContent = b.dataset.label + (pref === 'tempo' && cur && !cur.quiz ? '' : stage && cur && passed(pkey(cur.key), stage) ? ' ✓' : '');
         if (d) b.append(el('i', 'tstar ' + (d === NEED ? 'f' : 'h'), '★'));
@@ -1211,7 +1211,7 @@
       box.textContent = '';
       box.append(el('h3', '', 'What to play'), el('p', '', e.play));
       if (e.demo) box.append(el('p', 'cap', e.cap || 'Example in C△7:'), demo(e.demo));
-      box.append(el('h3', '', 'Passing'), el('p', '', 'A pass is ' + passOf(e) + ' of ' + maxOf(e) + (marks(e) ? ' marks.' : ' bars.') + ' Stepped shows a tick. Real time earns stars: half a star for a pass at a tempo, the full star for passing it on a second day.'));
+      box.append(el('h3', '', 'Passing'), el('p', '', 'A pass is ' + passOf(e) + ' of ' + maxOf(e) + (marks(e) ? ' marks.' : ' bars.') + ' Stepped earns no star. Real time earns stars: half a star for a pass at a tempo, the full star for passing it on a second day.'));
       if (renderKnow()) box.append(el('h3', '', cur.name), el('p', '', renderKnow()));
     }
     $('info').hidden = false;
