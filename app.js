@@ -76,6 +76,7 @@
   // The matrix opens outward from C△7: a known chord opens the next chord type on its root, and the same type on
   // the next root round the cycle of fourths. ?all opens everything.
   const days = load('walker-days', {});
+  if (prefs.ask === '0') prefs.ask = 'all'; // the quiz no longer asks roots
   const TEMPOS = ['80', '100', '120', '160'], NEED = 2;
   const pre = (id) => ({ tones: 'g', triad: 'g3' }[id] || id);
   const GATES = [{ label: 'Chord tones', ids: ['tones'] }, { label: 'Approach notes, up', ids: ['approach'] }, { label: 'Approach notes, down', ids: ['approachdown'] }, { label: 'Called tones', ids: ['called'] }, { label: 'Quiz', ids: ['quiz'] }]; // the quiz is the chord's own, opened from its page
@@ -260,7 +261,13 @@
         const key = pkey(chord), n = starsOf([exercise().id], chord);
         const waits = isReq(prefs.exercise) && didToday(prefs.exercise, chord, 100) && daysAt([prefs.exercise], chord) < NEED; // day 1 was today
         const b = el('button', 'cell ' + (progress[key] ? 'tried' : 'new') + (passed(key, 's') ? ' dot' : '') + (known(chord) ? ' known' : '') + (waits ? ' waits' : ''));
-        b.append(el('span', 'cname', name), starRow(n), el('span', 'qz d' + daysAt(['quiz'], chord), '?')); // the ? is the chord's quiz: dim, then lit, then gold
+        // The card: name over a row of marks on the left, the four tempo stars down the right. The ? is the chord's
+        // quiz (dim, then lit, then gold); the tick says day 1 was today; the dot is a stepped pass.
+        const mk = el('span', 'marks');
+        mk.append(el('span', 'qz d' + daysAt(['quiz'], chord), '?'));
+        if (waits) mk.append(el('span', 'mk-tick', '✓'));
+        if (passed(key, 's')) mk.append(el('span', 'mk-dot'));
+        b.append(el('span', 'cname', name), starRow(n), mk);
         b.title = name + ': ' + starText(n) + (waits ? ', day 1 of 2 done today' : '');
         b.setAttribute('aria-label', name);
         b.onclick = () => { history.pushState({ chord: 1 }, ''); openChord(root, type); };
@@ -360,7 +367,7 @@
   }
   // Rows are the chord's four notes (by degree, so the answers are not given away), columns the three octaves each
   // one has between F1 and E4, lowest first. A square lights when its note is played in that octave, and stays lit.
-  // Each note is asked four times, so filling all twelve squares gets every point.
+  // Each note is asked at least five times, so filling all nine squares gets every point.
   function octTally() {
     const box = $('tone-grid');
     box.classList.remove('join', 'one');
@@ -368,6 +375,7 @@
     box.append(el('span'));
     ['low', 'middle', 'high'].forEach((h) => box.append(el('span', 'tg-head', h)));
     cur.only.pcs.forEach((pc, k) => {
+      if (!k) return; // the root is not asked
       const used = octState(BARS, pc).used;
       box.append(el('span', 'tg-name', cur.only.degs[k]));
       for (let m = LOW; m <= HIGH; m++) {
@@ -493,7 +501,7 @@
     if (cur.only) { // one chord: each of its four notes four times, never the same one twice running
       let ks;
       do {
-        ks = [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3];
+        ks = [1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 1 + Math.floor(Math.random() * 3)]; // the 3, 5 and 7 five times each and one more: the root is never asked
         for (let i = ks.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ks[i], ks[j]] = [ks[j], ks[i]]; }
       } while (ks.some((k, i) => k === ks[i + 1]));
       qs = ks.map((k) => ({ chord: cur.only, k }));
@@ -513,7 +521,7 @@
       return;
     }
     while (qs.length < BARS) {
-      const chord = open[Math.floor(Math.random() * open.length)], k = Math.floor(Math.random() * 4), p = qs[qs.length - 1];
+      const chord = open[Math.floor(Math.random() * open.length)], k = 1 + Math.floor(Math.random() * 3), p = qs[qs.length - 1]; // never the root
       if (!p || p.chord.key !== chord.key || p.k !== k) qs.push({ chord, k });
     }
   }

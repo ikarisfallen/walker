@@ -51,7 +51,6 @@
     </div>
     <div class="seg" data-pref="ask" id="ask-row" hidden>
       <button data-v="all">All</button>
-      <button data-v="0">1</button>
       <button data-v="1">3</button>
       <button data-v="2">5</button>
       <button data-v="3">7</button>
@@ -129,7 +128,7 @@
       <div class="info-row"><div class="info-pic"><span class="cell tried waits"><span class="stars"><i class="h">★</i><i class="h">★</i><i>★</i><i>★</i></span></span></div><p><b>Tick: day 1 of 2 was today.</b> Nothing more to gain here today in this exercise. Pass it again on another day.</p></div>
 
       <h3>The stars</h3>
-      <p>Each star is a tempo: 80 and 100 on the top row, 120 and 160 below. Stars come from real-time passes only. <span id="pass-hint"></span></p>
+      <p>Each star is a tempo. On a card they run down the right side: 80 at the top, then 100, 120 and 160. Stars come from real-time passes only. <span id="pass-hint"></span></p>
       <div class="info-row"><div class="info-pic"><span class="cell tried"><span class="stars"><i class="h">★</i><i>★</i><i>★</i><i>★</i></span></span></div><p><b>Half a star.</b> Passed at 80 once.</p></div>
       <div class="info-row"><div class="info-pic"><span class="cell tried"><span class="stars"><i class="f">★</i><i>★</i><i>★</i><i>★</i></span></span></div><p><b>One star.</b> Passed at 80 on two different days.</p></div>
       <div class="info-row"><div class="info-pic"><span class="cell tried"><span class="stars"><i class="f">★</i><i class="f">★</i><i>★</i><i>★</i></span></span></div><p><b>Two stars.</b> The same at 100.</p></div>
@@ -146,10 +145,10 @@
     <div id="info-ex" class="info-body" hidden></div>
     <div id="info-quiz" class="info-body" hidden>
       <h3>How it works</h3>
-      <p>Each box names a chord and asks for one of its notes: the 1, 3, 5 or 7. Play that note. The next box shows when you reach the one before it.</p>
+      <p>Each box names a chord and asks for one of its notes: the 3, 5 or 7. Play that note. The root is never asked: the chord&rsquo;s name already gives it away. The next box shows when you reach the one before it.</p>
       <p><b>Stepped:</b> take your time; a wrong note turns the box red and waits. <b>Real time:</b> each box is one bar, and its note goes on beat 1.</p>
       <p>The Quiz button on the home page draws from every chord you have opened. The one inside a chord asks only that chord.</p>
-      <p><b>All, 1, 3, 5, 7:</b> on the home-page quiz, pick one of these to be asked only that note, across every chord you have opened. All fifths in a row, say. Each has its own pass mark.</p>
+      <p><b>All, 3, 5, 7:</b> on the home-page quiz, pick one of these to be asked only that note, across every chord you have opened. All fifths in a row, say. Each has its own pass mark.</p>
       <h3>The boxes</h3>
       <div class="info-row"><div class="info-pic"><span class="info-box bar "><span class="slot "><span class="ghost">♭3</span></span></span></div><p><b>The question.</b> The chord is written above the box.</p></div>
       <div class="info-row"><div class="info-pic"><span class="info-box bar good"><span class="slot ok"><span>E♭</span><small>2</small></span></span></div><p><b>Right, in a fresh octave.</b> 2 points.</p></div>
@@ -161,7 +160,7 @@
       <p><b>The one-chord quiz counts toward knowing the chord.</b> Pass it in real time, at any tempo, on two different days. It is the fifth requirement, next to the four Required exercises. The home-page quiz does not count.</p>
       <p>Each note has three octaves between F1 and E4. Once you have played a note in all three, any octave gets both points for it.</p>
       <h3>The octave grid</h3>
-      <div class="info-row"><div class="info-pic"><span class="info-grid"><span class="tg-head"></span><span class="tg-head">low</span><span class="tg-head">mid</span><span class="tg-head">high</span><span class="tg-name">1</span><span class="tg-cell"><i class="on"></i></span><span class="tg-cell"><i></i></span><span class="tg-cell"><i></i></span><span class="tg-name">3</span><span class="tg-cell"><i class="on"></i></span><span class="tg-cell"><i class="on"></i></span><span class="tg-cell"><i></i></span><span class="tg-name">5</span><span class="tg-cell"><i></i></span><span class="tg-cell"><i></i></span><span class="tg-cell"><i></i></span><span class="tg-name">7</span><span class="tg-cell"><i></i></span><span class="tg-cell"><i class="on"></i></span><span class="tg-cell"><i></i></span></span></div><p><b>One-chord quiz, keyboard closed.</b> A square lights up when you play that note in that octave, and stays lit. Each note is asked four times, so filling all twelve squares gets every point. Low, middle and high are that note&rsquo;s own three octaves.</p></div>
+      <div class="info-row"><div class="info-pic"><span class="info-grid"><span class="tg-head"></span><span class="tg-head">low</span><span class="tg-head">mid</span><span class="tg-head">high</span><span class="tg-name">3</span><span class="tg-cell"><i class="on"></i></span><span class="tg-cell"><i class="on"></i></span><span class="tg-cell"><i></i></span><span class="tg-name">5</span><span class="tg-cell"><i></i></span><span class="tg-cell"><i></i></span><span class="tg-cell"><i></i></span><span class="tg-name">7</span><span class="tg-cell"><i></i></span><span class="tg-cell"><i class="on"></i></span><span class="tg-cell"><i></i></span></span></div><p><b>One-chord quiz, keyboard closed.</b> A square lights up when you play that note in that octave, and stays lit. Each note is asked at least five times, so filling all nine squares gets every point. Low, middle and high are that note&rsquo;s own three octaves.</p></div>
       <h3>The keyboard</h3>
       <div class="info-row"><div class="info-pic"><span class="info-btnpic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 10h1M10 10h1M14 10h1M18 10h0M8 14h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span></div><p><b>Answer by typing.</b> Opens a row of note letters. Hold ♭ or ♯ and tap a letter for a flat or sharp. Typed notes always get both points, and nothing needs to be plugged in.</p></div>
     </div>

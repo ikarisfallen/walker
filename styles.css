@@ -47,7 +47,15 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 .famhead { grid-column: span 2; }
 .famhead.gap { margin-left: 6px; }
 #grid .cell { height: 56px; flex-direction: column; gap: 2px; }
-#grid .stars { font-size: 15px; gap: 0 3px; }
+#grid .cell:not(.locked) { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 1fr auto; align-items: center; justify-items: start; gap: 2px; padding: 6px 4px 6px 6px; }
+#grid .cell .cname { grid-area: 1 / 1; }
+#grid .cell .marks { grid-area: 2 / 1; display: flex; align-items: center; gap: 3px; height: 12px; }
+#grid .cell .stars { grid-area: 1 / 2 / 3 / 3; grid-template-columns: auto; font-size: 11px; gap: 0; }
+#grid .marks .qz { position: static; flex: none; }
+#grid .cell.dot::before, #grid .cell.waits::after { content: none; }
+.mk-tick { font-size: 11px; line-height: 1; color: #8fd0a4; }
+.mk-dot { width: 5px; height: 5px; border-radius: 50%; background: #9fb0c4; }
+.info-pic .stars { grid-template-columns: auto; font-size: 11px; gap: 0; }
 .cname { font-size: 11px; font-weight: 600; line-height: 1; color: #c9d4e0; white-space: nowrap; }
 .cell.locked .cname { color: #4d5b6b; }
 #grid .cell.locked svg { width: 14px; height: 14px; }
