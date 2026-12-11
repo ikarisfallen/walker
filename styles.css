@@ -208,6 +208,7 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 .slot.no { color: #fff; background: var(--bad); }
 .slot.fix .fixrow { display: flex; align-items: baseline; gap: 7px; }
 .slot.fix s { color: #ff8a8a; font-weight: 500; text-decoration-thickness: 2px; }
+.slot.fix .miss { color: #ff8a8a; font-weight: 500; }
 .slot.fix b { color: var(--text); font-weight: 700; }
 .slot.now { box-shadow: inset 0 -3px 0 var(--accent); }
 

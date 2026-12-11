@@ -677,7 +677,7 @@
   function fix(i, wrong, right) {
     const s = slots[i], row = el('span', 'fixrow');
     s.textContent = ''; s.className = 'slot fix' + (i === nowSlot ? ' now' : '');
-    if (wrong) row.append(el('s', '', wrong));
+    row.append(wrong ? el('s', '', wrong) : el('span', 'miss', '–')); // a dash: nothing was heard for this box
     row.append(el('b', '', right));
     s.append(row);
   }
@@ -696,7 +696,7 @@
     run.good += point;
     score(run.good);
     if (point === 1) note(b, 'Box ' + (b + 1) + ': ' + q.chord.names[q.k] + ' again in octave ' + (Math.floor(n.midi / 12) - 1) + '. Another octave scores more.', 'warn');
-    else note(b, point ? '' : 'Box ' + (b + 1) + ': the ' + q.chord.degs[q.k] + ' of ' + q.chord.name + ' is ' + q.chord.names[q.k] + '.', 'bad');
+    else note(b, point ? '' : 'Box ' + (b + 1) + ': ' + (n ? '' : 'no note was heard on beat 1. ') + (n ? 'the ' : 'The ') + q.chord.degs[q.k] + ' of ' + q.chord.name + ' is ' + q.chord.names[q.k] + '.', 'bad');
     run.judged = b + 1;
     if (run.judged === BARS) finish();
   }
@@ -1221,6 +1221,16 @@
     };
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden && run) stop(); });
+  // A new version: when the app comes back on screen with its files changed on the server, load them. An installed
+  // app can sit open for days, and would otherwise keep running the version it was opened with.
+  const FILES = ['index.html', 'styles.css', 'app.js'];
+  const latest = () => Promise.all(FILES.map((f) => fetch(f, { cache: 'no-cache' }).then((r) => (r.ok ? r.text() : Promise.reject())))).then((t) => t.join('')).catch(() => null);
+  let loaded = null;
+  latest().then((t) => { loaded = t; });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden || run || !loaded) return;
+    latest().then((t) => { if (t && t !== loaded && !run) location.reload(); });
+  });
   // The browser only lets sound run after a touch.
   document.addEventListener('pointerdown', () => { if (ctx && ctx.state === 'suspended') ctx.resume(); });
 
