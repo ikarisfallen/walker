@@ -107,9 +107,10 @@
   const known = (chord) => GATES.every((g) => daysAt(g.ids, chord) === NEED);
   // Pacing. An exercise on a chord counts once a day; DAILY of those is a day's work.
   const DAILY = 10;
-  // Time in the app per day, in seconds ('walker-time'): counted while the page is on screen, a quarter minute at a time.
+  // Time practising per day, in seconds ('walker-time'): counted only while an exercise or quiz is running, from
+  // Start to its end or Stop. The home page and the other screens do not count.
   const time = load('walker-time', {});
-  setInterval(() => { if (!document.hidden) { time[today()] = (time[today()] || 0) + 15; save('walker-time', time); } }, 15000);
+  setInterval(() => { if (run && !document.hidden) { time[today()] = (time[today()] || 0) + 1; save('walker-time', time); } }, 1000);
   const minsToday = () => Math.round((time[today()] || 0) / 60) + ' min';
   const didToday = (id, chord, from) => { const d = dayList(days[pre(id) + ':' + chord]); return TEMPOS.some((t) => +t >= (from || 0) && (d[t] || []).includes(today())); };
   const todayCount = () => GATES.reduce((n, g) => n + ROOTS.reduce((m, _, r) => m + TYPES.filter((t) => didToday(g.ids[0], r + '-' + t.id)).length, 0), 0);
