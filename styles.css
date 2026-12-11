@@ -174,13 +174,13 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 .segrow { display: flex; gap: 8px; flex: none; }
 .segrow .seg { flex: 1; min-width: 0; }
 .segrow .seg button { font-size: 14px; padding: 0 2px; }
-.seg { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg { display: flex; flex: none; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .seg button { flex: 1; height: 44px; border: 0; border-radius: 0; background: transparent; color: var(--dim); }
 .seg button + button { border-left: 1px solid var(--line); }
 .seg button.on { background: var(--accent); color: #fff; font-weight: 600; }
 .tstar { font-style: normal; margin-left: 5px; color: #f2c230; }
 .tstar.h { background: linear-gradient(90deg, #f2c230 50%, rgba(255, 255, 255, 0.3) 50%); -webkit-background-clip: text; background-clip: text; color: transparent; }
-#rt-opts { display: flex; flex-direction: column; gap: 12px; }
+#rt-opts { display: flex; flex-direction: column; gap: 12px; flex: none; }
 
 #bars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 6px; }
 .barwrap { min-width: 0; }
