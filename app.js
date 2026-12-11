@@ -62,7 +62,7 @@
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } };
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage full or off */ } };
   const progress = load('walker-progress', {}); // { '0-maj7': { s: 16, 80: 12 } } = best bars per stage
-  const prefs = Object.assign({ exercise: 'tones', mode: 'step', backing: 'click', tempo: '80', tone: 'maj', style: 'app' }, load('walker-prefs', {}));
+  const prefs = Object.assign({ exercise: 'tones', mode: 'step', backing: 'click', tempo: '80', tone: 'maj', style: 'app', ask: 'all' }, load('walker-prefs', {}));
   const exercise = () => (cur && cur.quiz ? QUIZ : cur && cur.prog ? (prefs.style === 'enc' && encOpen() ? PROGENC : PROG) : EXERCISES.find((e) => e.id === prefs.exercise) || EXERCISES[0]);
   // Each exercise keeps its own progress for a chord. (Chord tones has the bare chord key, as it always had.)
   // (Chord tones is 'g:' since it went to grid scoring; its old bar scores sit under the bare chord key, unused.)
@@ -245,7 +245,7 @@
       toast(exercise().label + ' is locked on ' + ROOTS[root] + type.label + ' until the chord is known.');
       prefs.exercise = 'tones'; save('walker-prefs', prefs);
     }
-    cur = type ? chordOf(root, type) : only ? { quiz: true, only, key: only.key, name: only.name } : { quiz: true, key: 'quiz', name: 'Quiz' };
+    cur = type ? chordOf(root, type) : only ? { quiz: true, only, key: only.key, name: only.name } : { quiz: true, key: 'quiz' + (prefs.ask === 'all' ? '' : prefs.ask), name: 'Quiz' }; // one interval keeps its own pass mark
     $('title').textContent = cur.name;
     $('home').hidden = true; $('chord').hidden = false; $('back').hidden = false; $('show-notes').hidden = !!cur.quiz; $('info-btn').hidden = false; $('backup-btn').hidden = true;
     buildBars();
@@ -296,6 +296,7 @@
       });
     });
     $('exercise-name').textContent = exercise().label; $('exercise').disabled = $('chord-quiz').disabled = !!run; $('ex-row').hidden = !!(cur && (cur.quiz || cur.prog)); $('prog-row').hidden = !(cur && cur.prog);
+    $('ask-row').hidden = !(cur && cur.quiz && !cur.only);
     $('rt-opts').hidden = prefs.mode !== 'rt';
     $('go').textContent = run ? 'Stop' : 'Start';
     $('go').classList.toggle('stop', !!run);
@@ -463,6 +464,16 @@
     const open = [];
     ROOTS.forEach((_, r) => TYPES.forEach((type, t) => { if (isOpen(r, t)) open.push(chordOf(r, type)); }));
     qs = [];
+    if (prefs.ask !== 'all') { // one interval: the same note of every open chord, each chord as often as the others, never the same answer twice running when there is another
+      const k = +prefs.ask;
+      let bag = [];
+      while (qs.length < BARS) {
+        if (!bag.length) { bag = open.slice(); for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } }
+        const p = qs[qs.length - 1], at = Math.max(0, bag.findIndex((c) => !p || c.pcs[k] !== p.chord.pcs[k]));
+        qs.push({ chord: bag.splice(at, 1)[0], k });
+      }
+      return;
+    }
     while (qs.length < BARS) {
       const chord = open[Math.floor(Math.random() * open.length)], k = Math.floor(Math.random() * 4), p = qs[qs.length - 1];
       if (!p || p.chord.key !== chord.key || p.k !== k) qs.push({ chord, k });
@@ -1152,7 +1163,7 @@
       }
       if (pref === 'style' && b.dataset.v === 'enc' && cur && cur.prog && !encOpen()) return toast('Enclose opens in this key once you have passed it with Approach.');
       prefs[pref] = b.dataset.v; save('walker-prefs', prefs);
-      if ((pref === 'tone' || pref === 'style') && cur && cur.prog) openProg(cur.tonic); else renderPrefs(); // a 2-5-1 page is drawn again
+      if ((pref === 'tone' || pref === 'style') && cur && cur.prog) openProg(cur.tonic); else if (pref === 'ask' && cur && cur.quiz && !cur.only) openChord(); else renderPrefs(); // a 2-5-1 page is drawn again
     };
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden && run) stop(); });
