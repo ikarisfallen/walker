@@ -227,7 +227,7 @@
     KEYS.forEach((k) => {
       const shut = !progOpen(k, false) && !progOpen(k, true); // neither 2-5-1 of this key can be played yet
       const rh = el('button', 'rowhead' + (shut ? ' locked' : ''));
-      rh.append(el('span', '', ROOTS[k]));
+      rh.append(el('span', '', ROOTS[k]), el('small', '', '2-5-1'));
       if (shut) rh.insertAdjacentHTML('beforeend', LOCK);
       rh.setAttribute('aria-label', ROOTS[k] + ' 2-5-1' + (shut ? ', locked' : ''));
       rh.onclick = () => {

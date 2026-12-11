@@ -26,7 +26,7 @@ h1 { flex: 1; min-width: 0; margin: 0; font-size: 24px; font-weight: 650; white-
 main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0 12px; min-height: 0; overflow-y: auto; }
 
 /* Start screen: chords across, notes down. */
-#grid { display: grid; grid-template-columns: 24px repeat(6, 1fr); gap: 4px; }
+#grid { display: grid; grid-template-columns: 42px repeat(6, 1fr); gap: 4px; }
 #grid > :nth-child(7n + 1):nth-child(n + 8), #grid > :nth-child(7n + 3):nth-child(n + 8) { margin-left: 6px; } /* gaps between the three groups */
 #next { flex: none; display: flex; flex-direction: column; gap: 2px; align-items: flex-start; padding: 8px 12px; text-align: left; background: #1b2740; border-color: var(--accent); }
 #next[hidden] { display: none; }
@@ -47,8 +47,10 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 .famhead { grid-column: span 2; }
 .famhead.gap { margin-left: 6px; }
 #grid .cell { height: 56px; flex-direction: column; gap: 2px; }
-#grid .cell:not(.locked) { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 1fr auto; align-items: center; justify-items: start; gap: 2px; padding: 6px 4px 6px 6px; }
-#grid .cell .cname { grid-area: 1 / 1; }
+#grid .cell { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 1fr auto; align-items: center; justify-items: start; gap: 2px; padding: 5px 3px 5px 5px; }
+#grid .cell .cname { grid-area: 1 / 1; align-self: start; }
+#grid .cell.locked svg { grid-area: 2 / 1; }
+#grid button.rowhead small { font-size: 9px; font-weight: 500; opacity: .7; line-height: 1; }
 #grid .cell .marks { grid-area: 2 / 1; display: flex; align-items: center; gap: 3px; height: 12px; }
 #grid .cell .stars { grid-area: 1 / 2 / 3 / 3; grid-template-columns: auto; font-size: 11px; gap: 0; }
 #grid .marks .qz { position: static; flex: none; }
