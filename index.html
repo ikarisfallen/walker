@@ -37,7 +37,7 @@
   <main id="chord" hidden>
     <div class="home-top" id="ex-row">
       <button id="exercise" aria-label="Choose exercise"><span id="exercise-name"></span><span aria-hidden="true">▾</span></button>
-      <button id="chord-quiz" class="quizbtn" aria-label="Quiz on this chord"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.2 9.3a2.9 2.9 0 1 1 4.4 2.5c-.9.6-1.6 1.1-1.6 2.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.2" fill="currentColor"/></svg>Quiz</button>
+      <button id="chord-quiz" class="quizbtn" aria-label="Quiz on this chord"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.2 9.3a2.9 2.9 0 1 1 4.4 2.5c-.9.6-1.6 1.1-1.6 2.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.2" fill="currentColor"/></svg>Quiz<span id="quiz-days"></span></button>
     </div>
     <div class="segrow" id="prog-row" hidden>
       <div class="seg" data-pref="tone" id="tone-row">
@@ -115,8 +115,8 @@
       <p>In a key the I comes first. Knowing it opens the V and the ii. Knowing all three opens the minor side of that row and the I of the next key. The diminished chords open once you know six major 2-5-1s. A chord you have already played stays open.</p>
       <h3>Next</h3>
       <p>The Next button opens the earliest chord you have open but do not know yet, on the first Required exercise that can still count today. Under it is how far you have got, and how many minutes the app has been on screen today.</p>
-      <p><b>One pass a day.</b> An exercise counts once a day on a chord, and a chord is known after two such days in each Required exercise. A fast pass half-fills the slower stars too, but the second day is always needed.</p>
-      <p><b>Done for today.</b> Eight passes is a day&rsquo;s work. The button then says so, and it also says so when everything open is waiting for its second day. Stop there and go play some music.</p>
+      <p><b>One pass a day.</b> An exercise counts once a day on a chord, and a chord is known after two such days in each Required exercise and in its own quiz. A fast pass half-fills the slower stars too, but the second day is always needed.</p>
+      <p><b>Done for today.</b> Ten passes is a day&rsquo;s work. The button then says so, and it also says so when everything open is waiting for its second day. Stop there and go play some music.</p>
       <p>The Additional exercises are locked on a chord until it is known, and the 2-5-1&rsquo;s Enclose is locked in a key until you have passed it with Approach.</p>
       <h3>The squares</h3>
       <p>Each square is one chord. Its stars are for the exercise chosen at the top of the home page.</p>
@@ -124,7 +124,8 @@
       <div class="info-row"><div class="info-pic"><span class="cell new"><span class="stars"><i>★</i><i>★</i><i>★</i><i>★</i></span></span></div><p><b>Open, not played yet.</b> </p></div>
       <div class="info-row"><div class="info-pic"><span class="cell tried"><span class="stars"><i>★</i><i>★</i><i>★</i><i>★</i></span></span></div><p><b>Tried,</b> with no star yet.</p></div>
       <div class="info-row"><div class="info-pic"><span class="cell tried dot"><span class="stars"><i>★</i><i>★</i><i>★</i><i>★</i></span></span></div><p><b>Dot: stepped passed.</b> Stepped gives no star.</p></div>
-      <div class="info-row"><div class="info-pic"><span class="cell tried known"><span class="stars"><i class="f">★</i><i class="f">★</i><i class="h">★</i><i>★</i></span></span></div><p><b>Gold border: the chord is known.</b> Each of Chord tones, Approach notes up, Approach notes down, and Called tones has been passed at 100 or faster on two different days.</p></div>
+      <div class="info-row"><div class="info-pic"><span class="cell tried known"><span class="stars"><i class="f">★</i><i class="f">★</i><i class="h">★</i><i>★</i></span></span></div><p><b>Gold border: the chord is known.</b> Each of Chord tones, Approach notes up, Approach notes down, and Called tones has been passed at 100 or faster on two different days, and so has the chord&rsquo;s own quiz, in real time at any tempo.</p></div>
+      <div class="info-row"><div class="info-pic"><span class="cell tried"><span class="stars"><i class="f">★</i><i class="h">★</i><i>★</i><i>★</i></span><span class="qz d2">?</span></span></div><p><b>The ? in the corner is the chord&rsquo;s quiz.</b> Dim: not passed. Lit: passed in real time on one day. Gold: two days, done. The quiz is the Quiz button on the chord&rsquo;s own page.</p></div>
       <div class="info-row"><div class="info-pic"><span class="cell tried waits"><span class="stars"><i class="h">★</i><i class="h">★</i><i>★</i><i>★</i></span></span></div><p><b>Tick: day 1 of 2 was today.</b> Nothing more to gain here today in this exercise. Pass it again on another day.</p></div>
 
       <h3>The stars</h3>
@@ -156,7 +157,8 @@
       <div class="info-row"><div class="info-pic"><span class="info-box bar bad"><span class="slot over"><span>E♭</span><small>2</small></span></span></div><p><b>Found after a wrong try.</b> No points. Stepped only.</p></div>
       <div class="info-row"><div class="info-pic"><span class="info-box bar "><span class="slot no"><span>D</span><small>2</small></span></span></div><p><b>Wrong.</b> In stepped it waits for the right note; backspace wipes it and forgives it.</p></div>
       <h3>Scoring</h3>
-      <p>A box is worth 2: one for the right note, and one for playing it in an octave you have not used for that note yet. That makes 32, and 28 passes. The quiz gives no stars.</p>
+      <p>A box is worth 2: one for the right note, and one for playing it in an octave you have not used for that note yet. That makes 32, and 28 passes.</p>
+      <p><b>The one-chord quiz counts toward knowing the chord.</b> Pass it in real time, at any tempo, on two different days. It is the fifth requirement, next to the four Required exercises. The home-page quiz does not count.</p>
       <p>Each note has three octaves between F1 and E4. Once you have played a note in all three, any octave gets both points for it.</p>
       <h3>The octave grid</h3>
       <div class="info-row"><div class="info-pic"><span class="info-grid"><span class="tg-head"></span><span class="tg-head">low</span><span class="tg-head">mid</span><span class="tg-head">high</span><span class="tg-name">1</span><span class="tg-cell"><i class="on"></i></span><span class="tg-cell"><i></i></span><span class="tg-cell"><i></i></span><span class="tg-name">3</span><span class="tg-cell"><i class="on"></i></span><span class="tg-cell"><i class="on"></i></span><span class="tg-cell"><i></i></span><span class="tg-name">5</span><span class="tg-cell"><i></i></span><span class="tg-cell"><i></i></span><span class="tg-cell"><i></i></span><span class="tg-name">7</span><span class="tg-cell"><i></i></span><span class="tg-cell"><i class="on"></i></span><span class="tg-cell"><i></i></span></span></div><p><b>One-chord quiz, keyboard closed.</b> A square lights up when you play that note in that octave, and stays lit. Each note is asked four times, so filling all twelve squares gets every point. Low, middle and high are that note&rsquo;s own three octaves.</p></div>

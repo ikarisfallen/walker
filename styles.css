@@ -73,6 +73,10 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 .cell.tried .stars { --empty: #1d2a3a; }
 .cell.waits::after { content: '✓'; position: absolute; top: 2px; right: 5px; font-size: 11px; color: #8fd0a4; }
 #next.done { background: #16261d; border-color: #3f8f5c; }
+.cell .qz { position: absolute; bottom: 3px; right: 4px; width: 12px; height: 12px; border-radius: 50%; box-sizing: border-box; font-size: 9px; line-height: 10px; text-align: center; font-weight: 700; border: 1px solid #2c3a4c; color: #2c3a4c; }
+.cell .qz.d1 { border-color: #b8c6d8; color: #b8c6d8; }
+.cell .qz.d2 { border-color: #e0b23a; background: #e0b23a; color: #1a1206; }
+#quiz-days { font-size: 12px; font-weight: 500; opacity: .75; }
 .cell.known { box-shadow: inset 0 0 0 2px #e0b23a; }
 .stars { display: grid; grid-template-columns: auto auto; gap: 1px 3px; font-size: 19px; line-height: 1; }
 .stars i { font-style: normal; color: var(--empty, #3d4a59); }

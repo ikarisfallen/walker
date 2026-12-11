@@ -78,7 +78,7 @@
   const days = load('walker-days', {});
   const TEMPOS = ['80', '100', '120', '160'], NEED = 2;
   const pre = (id) => ({ tones: 'g', triad: 'g3' }[id] || id);
-  const GATES = [{ label: 'Chord tones', ids: ['tones'] }, { label: 'Approach notes, up', ids: ['approach'] }, { label: 'Approach notes, down', ids: ['approachdown'] }, { label: 'Called tones', ids: ['called'] }];
+  const GATES = [{ label: 'Chord tones', ids: ['tones'] }, { label: 'Approach notes, up', ids: ['approach'] }, { label: 'Approach notes, down', ids: ['approachdown'] }, { label: 'Called tones', ids: ['called'] }, { label: 'Quiz', ids: ['quiz'] }]; // the quiz is the chord's own, opened from its page
   const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
   // Stars. Each tempo is one star: half for a real-time pass at that tempo or faster, full once that has happened
   // on two different days. 'walker-days' holds { tempo: [days] } per exercise and chord (a bare list, from before
@@ -89,7 +89,7 @@
     const set = new Set();
     let old = 0;
     ids.forEach((id) => {
-      const key = pre(id) + ':' + chord, p = progress[key], d = dayList(days[key]), pass = passOf(EXERCISES.find((e) => e.id === id) || PROG);
+      const key = pre(id) + ':' + chord, p = progress[key], d = dayList(days[key]), pass = passOf(id === 'quiz' ? QUIZ : EXERCISES.find((e) => e.id === id) || PROG);
       TEMPOS.filter((t) => +t >= +T).forEach((t) => { (d[t] || []).forEach((x) => set.add(x)); if (p && p[t] >= pass) old = 1; });
     });
     return Math.min(NEED, Math.max(set.size, old));
@@ -100,10 +100,12 @@
   const chordStars = (chord) => Math.min(...GATES.map((g) => starsOf(g.ids, chord)));
   // Known: every Required exercise passed at 100 or faster on two different days (two full stars). One fast day
   // half-fills every star but never makes a chord known.
-  const daysAt = (ids, chord) => tempoDays(ids, chord, '100');
+  // The chord's own quiz, in real time, is the fifth: any tempo counts there, since each answer has a whole bar.
+  const fromOf = (id) => (id === 'quiz' ? '80' : '100');
+  const daysAt = (ids, chord) => tempoDays(ids, chord, fromOf(ids[0]));
   const known = (chord) => GATES.every((g) => daysAt(g.ids, chord) === NEED);
   // Pacing. An exercise on a chord counts once a day; DAILY of those is a day's work.
-  const DAILY = 8;
+  const DAILY = 10;
   // Time in the app per day, in seconds ('walker-time'): counted while the page is on screen, a quarter minute at a time.
   const time = load('walker-time', {});
   setInterval(() => { if (!document.hidden) { time[today()] = (time[today()] || 0) + 15; save('walker-time', time); } }, 15000);
@@ -159,7 +161,7 @@
     let wait = false;
     for (const at of order.filter(([r, t]) => isOpen(r, t) && !knows(r, t))) {
       const chord = at[0] + '-' + TYPES[at[1]].id;
-      const gate = GATES.find((g) => daysAt(g.ids, chord) < NEED && !didToday(g.ids[0], chord, 100));
+      const gate = GATES.find((g) => daysAt(g.ids, chord) < NEED && !didToday(g.ids[0], chord, +fromOf(g.ids[0])));
       if (gate) return { root: at[0], t: at[1], ex: gate.ids[0], label: gate.label, name: cname(at[0], at[1]) };
       wait = true;
     }
@@ -176,7 +178,7 @@
   function renderKnow() { // where this chord stands, for its info screen
     if (!cur) return;
     if (cur.quiz || cur.prog) return ''; // these are not chords: no stars to sum up
-    return 'This chord: ' + starText(chordStars(cur.key)) + ' (the lowest of ' + GATES.map((g) => g.label + ' ' + starText(starsOf(g.ids, cur.key))).join('; ') + '). The chord is known when each of these four has been passed at 100 or faster on two different days.';
+    return 'Known when each of these has two days: ' + GATES.map((g) => g.label + ' ' + daysAt(g.ids, cur.key) + '/2').join(', ') + '. A day is a real-time pass at 100 or faster; this chord’s quiz counts at any tempo.';
   }
   let latency = load('walker-latency', null);   // seconds from a scheduled beat to that beat's note arriving at the input
 
@@ -210,7 +212,11 @@
       nb.onclick = () => toast(capped ? 'That is today’s ' + DAILY + '. Stop here: put a record on and play along. The rest will be here tomorrow.' : 'Each exercise counts once a day on a chord, and a chord needs two days. Come back tomorrow.');
     } else if (nx) {
       $('next-what').textContent = 'Next: ' + nx.label + ' on ' + nx.name;
-      nb.onclick = () => { prefs.exercise = nx.ex; save('walker-prefs', prefs); history.pushState({ chord: 1 }, ''); openChord(nx.root, TYPES[nx.t]); };
+      nb.onclick = () => {
+        if (nx.ex !== 'quiz') { prefs.exercise = nx.ex; save('walker-prefs', prefs); }
+        history.pushState({ chord: 1 }, ''); openChord(nx.root, TYPES[nx.t]);
+        if (nx.ex === 'quiz') { history.pushState({ quiz: 1 }, ''); openChord(null, null, cur); } // the chord's page, then its quiz on top
+      };
       $('next-count').textContent = 'Today ' + did + ' of ' + DAILY + ' · ' + minsToday() + ' · ' + chords + ' of 60 known · ' + KEYS.filter(major).length + ' of 12 2-5-1s';
     }
     g.textContent = '';
@@ -247,14 +253,14 @@
           b.append(el('span', 'cname', name));
           b.insertAdjacentHTML('beforeend', LOCK);
           b.setAttribute('aria-label', name + ', locked');
-          b.onclick = () => toast(exercise().label + ' opens on ' + name + ' once the chord is known: each Required exercise passed at 100 or faster on two different days.');
+          b.onclick = () => toast(exercise().label + ' opens on ' + name + ' once the chord is known: each Required exercise and the chord’s quiz passed on two different days.');
           g.append(b);
           return;
         }
         const key = pkey(chord), n = starsOf([exercise().id], chord);
         const waits = isReq(prefs.exercise) && didToday(prefs.exercise, chord, 100) && daysAt([prefs.exercise], chord) < NEED; // day 1 was today
         const b = el('button', 'cell ' + (progress[key] ? 'tried' : 'new') + (passed(key, 's') ? ' dot' : '') + (known(chord) ? ' known' : '') + (waits ? ' waits' : ''));
-        b.append(el('span', 'cname', name), starRow(n));
+        b.append(el('span', 'cname', name), starRow(n), el('span', 'qz d' + daysAt(['quiz'], chord), '?')); // the ? is the chord's quiz: dim, then lit, then gold
         b.title = name + ': ' + starText(n) + (waits ? ', day 1 of 2 done today' : '');
         b.setAttribute('aria-label', name);
         b.onclick = () => { history.pushState({ chord: 1 }, ''); openChord(root, type); };
@@ -328,6 +334,7 @@
     });
     $('exercise-name').textContent = exercise().label; $('exercise').disabled = $('chord-quiz').disabled = !!run; $('ex-row').hidden = !!(cur && (cur.quiz || cur.prog)); $('prog-row').hidden = !(cur && cur.prog);
     $('ask-row').hidden = !(cur && cur.quiz && !cur.only);
+    $('quiz-days').textContent = cur && !cur.quiz && !cur.prog ? ' ' + daysAt(['quiz'], cur.key) + '/2' : '';
     $('rt-opts').hidden = prefs.mode !== 'rt';
     $('go').textContent = run ? 'Stop' : 'Start';
     $('go').classList.toggle('stop', !!run);
@@ -893,11 +900,11 @@
     save('walker-progress', progress);
     const pass = passOf(r.ex);
     let star = '';
-    if (!cur.quiz && r.rt && r.good >= pass) {
+    if ((!cur.quiz || cur.only) && r.rt && r.good >= pass) {
       const all = days[key] = dayList(days[key]), d = all[r.stage] = all[r.stage] || [], was = known(cur.key), before = todayCount();
       if (!d.includes(today())) { d.push(today()); save('walker-days', days); }
       if (!isReq(r.ex.id) || cur.prog) star = tempoDays([r.ex.id], cur.key, r.stage) === NEED ? ' Full star at ' + r.stage + '.' : ' Half a star at ' + r.stage + ': pass it on another day to fill it.';
-      else if (+r.stage < 100) star = ' That counts for the 80 star. Knowing the chord takes 100 or faster.';
+      else if (+r.stage < +fromOf(r.ex.id)) star = ' That counts for the 80 star. Knowing the chord takes 100 or faster.';
       else star = daysAt([r.ex.id], cur.key) === NEED ? ' Day 2 of 2: ' + r.ex.label + ' is done on ' + cur.name + '.' : ' Day 1 of 2: pass it again on another day and it is done here. More passes today add nothing.';
       if (!was && known(cur.key)) toast(cur.name + ' is known. New chords are open.');
       else if (before < DAILY && todayCount() >= DAILY) toast('That is ' + DAILY + ' passes today. Done for today: go play some music.');
@@ -1087,7 +1094,7 @@
     EXERCISES.filter(req).concat(EXERCISES.filter((e) => !req(e))).forEach((e) => {
       if (group !== req(e)) {
         group = req(e);
-        list.append(el('h3', 'pick-group', group ? 'Required' : 'Additional'), el('p', 'pick-note', group ? 'Pass each of these at 100 or faster on two different days and the chord is known, which opens new chords.' : shut ? (cur ? 'Locked on this chord until it is known.' : 'Locked until you know a chord. They open chord by chord, as each one becomes known.') : 'More practice. These do not open chords.'));
+        list.append(el('h3', 'pick-group', group ? 'Required' : 'Additional'), el('p', 'pick-note', group ? 'Pass each of these at 100 or faster on two different days, and the chord’s own quiz in real time on two days, and the chord is known. That opens new chords.' : shut ? (cur ? 'Locked on this chord until it is known.' : 'Locked until you know a chord. They open chord by chord, as each one becomes known.') : 'More practice. These do not open chords.'));
       }
       const locked = shut && !req(e);
       const b = el('button', 'pick' + (e.id === exercise().id ? ' on' : '') + (locked ? ' locked' : ''));
@@ -1108,7 +1115,7 @@
       head.append(name, st);
       b.append(head); // what to play is on the exercise's (i) screen
       b.onclick = () => {
-        if (locked) return toast(e.label + ' opens ' + (cur ? 'on this chord once it is known' : 'for a chord once it is known') + ': each Required exercise passed at 100 or faster on two different days.');
+        if (locked) return toast(e.label + ' opens ' + (cur ? 'on this chord once it is known' : 'for a chord once it is known') + ': each Required exercise and the chord’s quiz passed on two different days.');
         prefs.exercise = e.id; save('walker-prefs', prefs); if (cur) { renderPrefs(); buildBars(); $('score').hidden = true; say(''); } renderHome(); history.back();
       };
       list.append(b);
