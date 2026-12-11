@@ -172,6 +172,7 @@
   }
   const isOpen = (root, t) => OPEN_ALL || touched(root + '-' + TYPES[t].id) || gate(root, t)[0];
   const LOGO = '<img class="logo" src="icon-192.png" alt="Walker">';
+  const WATCH = '<svg class="watch" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14" r="7.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.5 2.5h5M12 2.5v4M12 14v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'; // Stepped, and a stepped pass on a card
   const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="10.5" width="13" height="10" rx="2" fill="currentColor"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
   let toastT = 0;
   function toast(text) {
@@ -263,12 +264,12 @@
         const key = pkey(chord), n = starsOf([exercise().id], chord);
         const waits = isReq(prefs.exercise) && didToday(prefs.exercise, chord, +fromOf(prefs.exercise)) && daysAt([prefs.exercise], chord) < NEED; // day 1 was today
         const b = el('button', 'cell ' + (progress[key] ? 'tried' : 'new') + (passed(key, 's') ? ' dot' : '') + (known(chord) ? ' known' : '') + (waits ? ' waits' : ''));
-        // The card: name over a row of marks on the left, the four tempo stars down the right. The ? is the chord's
-        // quiz (dim, then lit, then gold); the tick says day 1 was today; the dot is a stepped pass.
+        // The card, in three rows: the name, the four tempo stars from 80 on the left to 160, and the marks. The ? is
+        // the chord's quiz (dim, then lit, then gold); the tick says day 1 was today; the stopwatch is a stepped pass.
         const mk = el('span', 'marks');
         mk.append(el('span', 'qz d' + daysAt(['quiz'], chord), '?'));
         if (waits) mk.append(el('span', 'mk-tick', '✓'));
-        if (passed(key, 's')) mk.append(el('span', 'mk-dot'));
+        if (passed(key, 's')) mk.insertAdjacentHTML('beforeend', WATCH);
         b.append(el('span', 'cname', name), starRow(n), mk);
         b.title = name + ': ' + starText(n) + (waits ? ', day 1 of 2 done today' : '');
         b.setAttribute('aria-label', name);
@@ -335,6 +336,7 @@
         const d = pref === 'tempo' && cur && !cur.quiz ? tempoDays([exercise().id], cur.key, v) : 0;
         b.textContent = b.dataset.label + (pref === 'tempo' && cur && !cur.quiz ? '' : stage && cur && passed(pkey(cur.key), stage) ? ' ✓' : '');
         if (d) b.append(el('i', 'tstar ' + (d === NEED ? 'f' : 'h'), '★'));
+        if (pref === 'mode' && b.dataset.v === 'step') b.insertAdjacentHTML('afterbegin', WATCH);
         if (pref === 'tone' && cur && cur.prog && !progOpen(cur.tonic, v === 'min')) b.insertAdjacentHTML('beforeend', LOCK); // Major or Minor: locked until its three chords are open
         if (pref === 'style' && v === 'enc' && cur && cur.prog) { // Enclose: locked until Approach is passed in this key
           if (!encOpen()) b.insertAdjacentHTML('beforeend', LOCK);
