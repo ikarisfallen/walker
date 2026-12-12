@@ -305,11 +305,11 @@
     KEYS.forEach((k) => {
       const shut = !progOpen(k, false) && !progOpen(k, true); // neither 2-5-1 of this key can be played yet
       const rh = el('button', 'rowhead' + (shut ? ' locked' : ''));
-      // The 2-5-1s' own progress: day 1 of 2, a gold border when the key is finished, filled when its minor side is too.
+      // The 2-5-1s' own progress: day 1 of 2, a gold border when the key is finished, filled when the whole row is done (the minor 2-5-1 passed and the vii° known).
       const pd = progDays(k, false), md = progDays(k, true);
       rh.append(el('span', '', ROOTS[k]), el('small', '', !won(k) && pd === 1 ? '1 of 2' : won(k) && !wonMin(k) && md === 1 ? 'min 1 of 2' : '2-5-1'));
       if (won(k)) rh.classList.add('won');
-      if (won(k) && wonMin(k)) rh.classList.add('both');
+      if (won(k) && wonMin(k) && knows((k + 11) % 12, 4)) rh.classList.add('both');
       if (shut) rh.insertAdjacentHTML('beforeend', LOCK);
       rh.setAttribute('aria-label', ROOTS[k] + ' 2-5-1' + (shut ? ', locked' : ''));
       rh.onclick = () => {
