@@ -291,5 +291,7 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 .info-rh.locked { background: #141b23; border-color: #1c2530; color: #4d5b6b; }
 .info-rh.won { box-shadow: inset 0 0 0 2px #e0b23a; }
 .info-rh.both { background: #3a2f10; color: #f2d37a; }
-#grid button.rowhead .stars, .info-rh .stars { display: flex; gap: 0; font-size: 9px; }
-#grid button.rowhead { gap: 2px; }
+#grid button.rowhead .stars, .info-rh .stars { display: flex; gap: 0; font-size: 11px; }
+#grid button.rowhead, .info-rh { gap: 5px; }
+#grid button.rowhead > span:first-child, .info-rh > span:first-child { font-size: 15px; }
+#grid button.rowhead svg { margin-top: 2px; }

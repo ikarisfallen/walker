@@ -309,7 +309,7 @@
       const rh = el('button', 'rowhead' + (shut ? ' locked' : ''));
       // The 2-5-1s' own progress: a gold border when the key is finished, filled when the whole row is done (the minor 2-5-1 passed and the vii° known).
       // Its four tempo stars are the major 2-5-1's until the key is finished, and the minor one's after that.
-      rh.append(el('span', '', ROOTS[k]), el('small', '', won(k) ? 'minor' : '2-5-1'));
+      rh.append(el('span', '', ROOTS[k]));
       if (!shut) rh.append(starRow(['251'], (won(k) ? 'min-' : 'maj-') + k));
       if (won(k)) rh.classList.add('won');
       if (won(k) && wonMin(k) && knows((k + 11) % 12, 4)) rh.classList.add('both');
