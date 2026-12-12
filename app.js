@@ -40,12 +40,12 @@
       play: 'Two bars at a time. Bar one is the arpeggio going up, starting one chord tone higher each time and then coming back down: 1 3 5 7, 3 5 7 1, 5 7 1 3, 7 1 3 5, then 7 1 3 5, 5 7 1 3, 3 5 7 1, 1 3 5 7. Bar two is the way out: beats 1 to 3 are free, and beat 4 is an approach note, a half step above or below the note that starts the next arpeggio. Then you land on that very note. The last bar leads back to the 1. Every landing after a clean arpeggio adds a mark. Fill the grid: land on each of the four notes once from below and once from above.' },
     { id: 'called', demo: 'C2:1 D2:any F2:any D♯2:½ | E2:3 G2:any A2:any A♯2:½ | B2:7', label: 'Called tones', tones: 4, first: null, noRepeat: 0, join: true, called: true, max: 16, pass: 14,
       play: 'The app calls the notes. Beat 1 of every bar is a chord tone the app picks, in a new random order each run, and you have to find it. Each note stays hidden (an empty square) until you are in the bar before it. Beats 2 and 3 are free: play anything. Beat 4 is an approach note, a half step above or below the called note of the next bar, and then you land on that very note. The last bar leads back to the 1. Every called note you land on from its approach note adds a mark. In stepped mode it only counts if you find the called note on the first try.' },
-    { id: 'bebop', demo: 'C2:1 E2:3 G2:5 B2:7 | C3:1 B2:7 A2:6 A♭2:♭6 | G2:5 F2:4 E2:3 D2:2 | C2:1 G2:any D2:↑ B1:↓ | C2:1', label: 'Bebop scale', tones: 4, first: null, noRepeat: 0, line: true,
-      play: 'Four bars, played four times. Bar 1 is the arpeggio going up: 1 3 5 7. Bars 2 and 3 are the chord’s bebop scale coming down from the 1 above, eight notes, one to a beat. Bar 4 starts on the same 1 the line began on; beat 2 is free: play anything; beats 3 and 4 enclose that 1: one of them is just above it (a half step or a whole step), the other a half step below it, in either order. Then you land on that very 1 and start again. The bebop scale is the chord’s scale with one extra passing note, which is what makes it eight notes long and puts a chord tone on beats 1 and 3: on a dominant, minor or half-diminished chord the extra note is the major 7 between the 1 and the ♭7; on a major chord it is the ♭6 between the 6 and the 5. A bar scores when all four of its notes are right.' },
+    { id: 'bebop', demo: 'C2:1 E2:3 G2:5 B2:7 | C3:1 B2:7 A2:6 A♭2:♭6 | G2:5 F2:4 E2:3 D2:2 | C2:1 B♭1:±2 D2:↑ B1:↓ | C2:1', label: 'Bebop scale', tones: 4, first: null, noRepeat: 0, line: true,
+      play: 'Four bars, played four times. Bar 1 is the arpeggio going up: 1 3 5 7. Bars 2 and 3 are the chord’s bebop scale coming down from the 1 above, eight notes, one to a beat. Bar 4 starts on the same 1 the line began on; beat 2 is a whole step (two semitones) above or below that 1; beats 3 and 4 enclose that 1: one of them is just above it (a half step or a whole step), the other a half step below it, in either order. Then you land on that very 1 and start again. The bebop scale is the chord’s scale with one extra passing note, which is what makes it eight notes long and puts a chord tone on beats 1 and 3: on a dominant, minor or half-diminished chord the extra note is the major 7 between the 1 and the ♭7; on a major chord it is the ♭6 between the 6 and the 5. A bar scores when all four of its notes are right.' },
   ];
   // The Bebop scale exercise: what each beat of its four-bar line is, as semitones above the root and as a label.
   // Bar 1 is 1 3 5 7 going up, bars 2 and 3 are the chord's eight-note scale coming down from the 1 above, and bar 4 is
-  // the 1 the line began on, a free beat, and an enclosure of that 1.
+  // the 1 the line began on, a note a whole step from it, and an enclosure of that 1.
   const BEBOP = {
     maj7: [[0, 11, 9, 8, 7, 5, 4, 2], ['1', '7', '6', '♭6', '5', '4', '3', '2']],
     7: [[0, 11, 10, 9, 7, 5, 4, 2], ['1', '7', '♭7', '6', '5', '4', '3', '2']],
@@ -53,11 +53,11 @@
     m7b5: [[0, 11, 10, 8, 6, 5, 3, 1], ['1', '7', '♭7', '♭6', '♭5', '4', '♭3', '♭2']],
     dim7: [[0, 11, 9, 8, 6, 5, 3, 2], ['1', '7', '♭♭7', '♭6', '♭5', '4', '♭3', '2']], // the whole-half diminished scale, already eight notes
   };
-  function lineAt(i) { // slot i of the line: { off, label, dir } (dir: -1 the note comes down from the one before, 1 up, 0 free), or { free } or { enc }
+  function lineAt(i) { // slot i of the line: { off, label, dir } (dir: -1 the note comes down from the one before, 1 up, 0 free), or { step } or { enc }
     const u = (i >> 2) & 3, slot = i & 3, t = cur.type, sc = BEBOP[t.id];
     if (u === 0) return { off: t.iv[slot], label: t.deg[slot], dir: slot ? 1 : 0 };
     if (u < 3) { const n = (u - 1) * 4 + slot; return { off: sc[0][n], label: sc[1][n], dir: n ? -1 : 1 }; }
-    return slot === 0 ? { off: 0, label: '1', dir: -1 } : slot === 1 ? { free: true, label: '' } : { enc: true, label: '↕' };
+    return slot === 0 ? { off: 0, label: '1', dir: -1 } : slot === 1 ? { step: true, label: '±2' } : { enc: true, label: '↕' };
   }
   // The quiz: 16 boxes, each one chord (from the chords opened so far) and one of its notes to play. It runs on the
   // same bars as the exercises, using only beat 1 of each: in real time a box is a bar and its note goes on beat 1.
@@ -811,8 +811,10 @@
     const b = i >> 2, slot = i & 3, u = b & 3, bar = run.bars[b], pc = midi % 12, k = cur.pcs.indexOf(pc), want = lineAt(i);
     const prev = slot ? bar.notes[slot - 1] : b ? run.bars[b - 1].notes[3] : null;
     let state = 'no', turned = false, side = null;
-    if (want.free) state = 'free';
-    else if (want.enc) {
+    if (want.step) { // a whole step above or below the 1 that the next bar starts on
+      const ref = good(bar.notes[0]) ? Math.abs(midi - bar.notes[0].midi) : null, d = (pc - cur.pcs[0] + 12) % 12;
+      if (ref !== null ? ref === 2 : d === 2 || d === 10) state = 'ok';
+    } else if (want.enc) {
       const ref = good(bar.notes[0]) ? midi - bar.notes[0].midi : null, d = (pc - cur.pcs[0] + 12) % 12;
       side = ref !== null ? (ref === 1 || ref === 2 ? 'a' : ref === -1 ? 'b' : null) : d === 1 || d === 2 ? 'a' : d === 11 ? 'b' : null;
       if (side && !(slot === 3 && good(prev) && prev.side === side)) state = 'ok';
@@ -885,7 +887,7 @@
     } else if (run.ex.line) {
       const u = b & 3, bad = (n) => !n || n.state === 'no';
       why = bar.notes.some((n) => !n) ? 'missed a beat'
-        : u === 3 ? (bad(bar.notes[0]) ? 'has to start on the same 1 the line began on' : 'beats 3 and 4 have to enclose the 1: one just above it, one a half step below')
+        : u === 3 ? (bad(bar.notes[0]) ? 'has to start on the same 1 the line began on' : bad(bar.notes[1]) ? 'beat 2 has to be a whole step above or below the 1' : 'beats 3 and 4 have to enclose the 1: one just above it, one a half step below')
         : bar.notes.some((n) => n.turned) ? (u === 0 ? (bar.notes[0].turned ? 'has to start on the 1 you just enclosed' : 'the arpeggio goes up') : 'the scale comes down from the 1 above')
         : 'has to be ' + [0, 1, 2, 3].map((s) => lineAt(b * 4 + s).label).join(' ');
     }
