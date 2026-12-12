@@ -45,14 +45,14 @@
   // same bars as the exercises, using only beat 1 of each: in real time a box is a bar and its note goes on beat 1.
   const QUIZ = { id: 'quiz', label: 'Quiz', tones: 4, first: null, noRepeat: 0, quiz: true, max: 32, pass: 28 }; // 2 a box: the note, and a fresh octave
   // The 2-5-1: a key's ii, V and I (two bars of the I), four times over, opened from the key's letter on the home page.
-  // It runs on the Approach notes rules, with each bar on its own chord.
-  const PROG = { id: '251', label: '2-5-1', tones: 4, first: null, noRepeat: 0, join: true, prog: true, max: 16, pass: 14,
-    cap: 'Example, the first line in C major (Dm7, G7, C△7, C△7):', demo: 'D2:1 F2:any A2:any A♭2:½ | G2:1 B2:any D3:any D♭3:½ | C3:1 E3:any G2:any A♭2:½ | G2:5',
-    play: 'Walk the 2-5-1: one bar of the ii, one of the V and two of the I, four times over. Beat 1 of every bar is a chord tone of that bar’s chord, shown in its square: the 1 all through the first line, the 3 through the second, the 5 through the third and the 7 through the fourth. The last bar of each line moves two chord tones on (1 to 5, 3 to 7, 5 to 1, 7 to 3). Beats 2 and 3 are free: play anything. Beat 4 is an approach note, a half step above or below the note that starts the next bar, and then you land on that very note. The last bar leads back to the 1 of the ii. Every landing adds a mark: each of 1, 3, 5 and 7 is landed on four times, twice from below and twice from above. Fill the grid: 16.' };
+  // It runs on the Called tones rules, with each bar on its own chord: the app picks the chord tone each bar starts on.
+  const PROG = { id: '251', label: '2-5-1', tones: 4, first: null, noRepeat: 0, join: true, prog: true, called: true, max: 16, pass: 14,
+    cap: 'Example, one line in C major (Dm7, G7, C△7, C△7) with the 1, the 3, the 5 and the 3 called:', demo: 'D2:1 F2:any A2:any C3:½ | B2:3 D3:any F2:any A♭2:½ | G2:5 E2:any C2:any D♯2:½ | E2:3',
+    play: 'Walk the 2-5-1: one bar of the ii, one of the V and two of the I, four times over. The app calls the notes: beat 1 of every bar is a chord tone of that bar’s chord that the app picks, in a new random order each run, and you have to find it. Each note stays hidden (an empty square) until you are in the bar before it. The first bar starts on the 1 of the ii. Beats 2 and 3 are free: play anything. Beat 4 is an approach note, a half step above or below the note that starts the next bar, and then you land on that very note. The last bar leads back to the 1 of the ii. Every called note you land on from its approach note adds a mark: each of 1, 3, 5 and 7 is called four times, 16 in all. In stepped mode it only counts if you find the called note on the first try.' };
   // The same walk with an enclosure in place of the single approach note (the page's Approach / Enclose switch).
   const PROGENC = Object.assign({}, PROG, { id: '251enc', label: '2-5-1, enclosures', enc: true,
-    demo: 'D2:1 A2:any A♭2:↑ F♯2:↓ | G2:1 D3:any B2:↓ D3:↑ | C3:1 E3:any A2:↑ F♯2:↓ | G2:5',
-    play: 'Walk the 2-5-1: one bar of the ii, one of the V and two of the I, four times over. Beat 1 of every bar is a chord tone of that bar’s chord, shown in its square: the 1 all through the first line, the 3 through the second, the 5 through the third and the 7 through the fourth. The last bar of each line moves two chord tones on (1 to 5, 3 to 7, 5 to 1, 7 to 3). Beat 2 is free: play anything. Beats 3 and 4 enclose the note that starts the next bar: one of them is just above it (a half step or a whole step), the other a half step below it, in either order, and then you land on that very note. The last bar leads back to the 1 of the ii. Every landing adds a mark: each of 1, 3, 5 and 7 is landed on four times, twice from above-then-below and twice from below-then-above. Fill the grid: 16.' });
+    demo: 'D2:1 A2:any C3:↑ A♯2:↓ | B2:3 D3:any F♯2:↓ A2:↑ | G2:5 C3:any F2:↑ D♯2:↓ | E2:3',
+    play: 'Walk the 2-5-1: one bar of the ii, one of the V and two of the I, four times over. The app calls the notes: beat 1 of every bar is a chord tone of that bar’s chord that the app picks, in a new random order each run, and you have to find it. Each note stays hidden (an empty square) until you are in the bar before it. The first bar starts on the 1 of the ii. Beat 2 is free: play anything. Beats 3 and 4 enclose the note that starts the next bar: one of them is just above it (a half step or a whole step), the other a half step below it, in either order, and then you land on that very note. The last bar leads back to the 1 of the ii. Every called note you land on from its enclosure adds a mark: each of 1, 3, 5 and 7 is called four times, 16 in all. In stepped mode it only counts if you find the called note on the first try.' });
   const LOW = 29, HIGH = 64; // notes taken: F1 to E4, three full octaves (every note name three times)
   const STAGES = ['s', '80', '100', '120', '160']; // stepped, then each tempo
   // The drum loops are four bars of 4/4 each. There is no 160 loop, so 160 plays the 180 one slowed down.
@@ -116,9 +116,11 @@
   const didToday = (id, chord, from) => { const d = dayList(days[pre(id) + ':' + chord]); return TEMPOS.some((t) => +t >= (from || 0) && (d[t] || []).includes(today())); };
   const todayCount = () => KEYS.filter((k) => didToday('251', 'maj-' + k, 160)).length + KEYS.filter((k) => didToday('251', 'min-' + k, 160)).length + GATES.reduce((n, g) => n + ROOTS.reduce((m, _, r) => m + TYPES.filter((t) => didToday(g.ids[0], r + '-' + t.id, +fromOf(g.ids[0]))).length, 0), 0);
   const starText = (n) => (n ? '★'.repeat(Math.floor(n)) + (n % 1 ? '½' : '') : 'none');
-  function starRow(n) {
+  // The four stars, one per tempo from 80 to 160, each drawn for its own tempo: half after one day at that tempo
+  // or faster, full after two. (So one pass at 160 shows four half stars, not two full ones.)
+  function starRow(ids, chord) {
     const row = el('span', 'stars');
-    for (let i = 0; i < 4; i++) row.append(el('i', n >= i + 1 ? 'f' : n > i ? 'h' : '', '★'));
+    TEMPOS.forEach((T) => { const d = tempoDays(ids, chord, T); row.append(el('i', d === NEED ? 'f' : d ? 'h' : '', '★')); });
     return row;
   }
   const OPEN_ALL = new URLSearchParams(location.search).has('all');
@@ -305,9 +307,10 @@
     KEYS.forEach((k) => {
       const shut = !progOpen(k, false) && !progOpen(k, true); // neither 2-5-1 of this key can be played yet
       const rh = el('button', 'rowhead' + (shut ? ' locked' : ''));
-      // The 2-5-1s' own progress: day 1 of 2, a gold border when the key is finished, filled when the whole row is done (the minor 2-5-1 passed and the vii° known).
-      const pd = progDays(k, false), md = progDays(k, true);
-      rh.append(el('span', '', ROOTS[k]), el('small', '', !won(k) && pd === 1 ? '1 of 2' : won(k) && !wonMin(k) && md === 1 ? 'min 1 of 2' : '2-5-1'));
+      // The 2-5-1s' own progress: a gold border when the key is finished, filled when the whole row is done (the minor 2-5-1 passed and the vii° known).
+      // Its four tempo stars are the major 2-5-1's until the key is finished, and the minor one's after that.
+      rh.append(el('span', '', ROOTS[k]), el('small', '', won(k) ? 'minor' : '2-5-1'));
+      if (!shut) rh.append(starRow(['251'], (won(k) ? 'min-' : 'maj-') + k));
       if (won(k)) rh.classList.add('won');
       if (won(k) && wonMin(k) && knows((k + 11) % 12, 4)) rh.classList.add('both');
       if (shut) rh.insertAdjacentHTML('beforeend', LOCK);
@@ -348,7 +351,7 @@
         const mk = el('span', 'marks');
         mk.append(el('span', 'qz d' + daysAt(['quiz'], chord), '?'));
         if (waits) mk.append(el('span', 'mk-tick', '✓'));
-        b.append(el('span', 'cname', name), starRow(n), mk);
+        b.append(el('span', 'cname', name), starRow([exercise().id], chord), mk);
         b.title = name + ': ' + starText(n) + (waits ? ', day 1 of 2 done today' : '');
         b.setAttribute('aria-label', name);
         b.onclick = () => { history.pushState({ chord: 1 }, ''); openChord(root, type); };
@@ -683,7 +686,7 @@
   // Approach notes and its relatives: which chord tone (0 root, 1 third, 2 fifth, 3 seventh) bar b starts on.
   // Bar 17 would start on the root.
   // (In Arpeggio, then exit it is the tone the two-bar unit's arpeggio starts on; unit 9 would start on the root.)
-  const startOf = (b) => { const ex = run ? run.ex : exercise(); return ex.prog ? (b >= BARS ? 0 : (b & 3) < 3 ? b >> 2 : ((b >> 2) + 2) % 4) : ex.called ? (b < BARS ? calls[b] : 0) : ex.units ? ex.units[(b >> 1) % 8] : (ex.starts || [0, 1, 2, 3])[b % 4]; };
+  const startOf = (b) => { const ex = run ? run.ex : exercise(); return ex.called ? (b < BARS ? calls[b] : 0) : ex.units ? ex.units[(b >> 1) % 8] : (ex.starts || [0, 1, 2, 3])[b % 4]; };
   // Approach notes, Climb and Targets on 1 and 3: a note heard for slot i.
   //  - Beat 1 has to be the bar's starting tone. After an approach note it also has to be the note right next to it
   //    (a half step away, not the same note name in another octave): that landing is what scores.
