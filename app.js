@@ -186,11 +186,32 @@
     openChord(nx.root, TYPES[nx.t]);
     if (nx.ex === 'quiz') { prefs.kbd = true; prefs.mode = 'rt'; save('walker-prefs', prefs); history.pushState({ quiz: 1 }, ''); openChord(null, null, cur); } // the chord's page, then its quiz on top, keyboard open: only a typed pass counts
   }
-  // The Today screen: what is left of the day's ten, chord by chord (only passes that can count today, on chords
-  // that are open), and under it what has been passed today. Nothing past the ten is listed.
+  // A saved key ('g:0-maj7', 'quiz:7-7', '251:maj-0') as words: the exercise and what it was played on.
+  function keyName(key) {
+    const i = key.indexOf(':'), p = key.slice(0, i), rest = key.slice(i + 1), j = rest.indexOf('-'), a = rest.slice(0, j), b = rest.slice(j + 1);
+    const ex = EXERCISES.find((e) => pre(e.id) === p), type = TYPES.find((t) => t.id === b);
+    const label = p === 'quiz' ? 'Quiz' : ex ? ex.label : p.startsWith('251') ? '2-5-1' : p;
+    return label + ' on ' + (a === 'maj' || a === 'min' ? ROOTS[+b] + (a === 'min' ? ' minor' : ' major') : type ? ROOTS[+a] + type.label : rest);
+  }
+  // The practice screen: every earlier day with its minutes and its real-time passes, oldest at the top, and at the
+  // bottom today: what is left of the day's ten, chord by chord (only passes that can count today, on chords that
+  // are open), then what has been passed today. It opens scrolled to today.
   function openToday() {
     const list = $('today-list'), l = todayList(), did = todayCount(), room = Math.max(0, DAILY - did);
     list.textContent = '';
+    const by = {}, stamp = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+    Object.keys(days).forEach((key) => { const dl = dayList(days[key]); Object.keys(dl).forEach((tempo) => (dl[tempo] || []).forEach((date) => { ((by[date] = by[date] || {})[key] = by[date][key] || []).push(+tempo); })); });
+    Object.keys(time).forEach((d) => { by[d] = by[d] || {}; });
+    const past = Object.keys(by).filter((d) => d !== today()).sort((a, b) => stamp(a) - stamp(b));
+    if (!past.length) list.append(el('p', 'pick-note', 'Earlier days will be listed here, above today.'));
+    past.forEach((d) => {
+      list.append(el('h3', 'day-head', stamp(d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) + ' · ' + Math.round((time[d] || 0) / 60) + ' min'));
+      const keys = Object.keys(by[d]);
+      if (!keys.length) list.append(el('p', 'day-line', 'No real-time pass.'));
+      keys.forEach((key) => list.append(el('p', 'day-line', '✓ ' + keyName(key) + ' · ' + by[d][key].sort((a, b) => a - b).join(', '))));
+    });
+    const head = el('h3', 'day-head now', 'Today');
+    list.append(head);
     list.append(el('p', 'pick-note', 'Today ' + did + ' of ' + DAILY + ' · ' + minsToday() + '. ' + (!room ? 'That is today’s ' + DAILY + '. Done for today.' : !l.left.length ? 'Nothing is left that can count today: everything open needs its second day.' : 'Tap one to open it. You do not have to finish the list.')));
     let name = null;
     l.left.slice(0, room).forEach((it) => {
@@ -205,7 +226,7 @@
     }
     history.pushState({ today: 1 }, '');
     $('today').hidden = false;
-    list.scrollTop = 0;
+    list.scrollTop = head.offsetTop - list.offsetTop; // today, with the earlier days above it
   }
   const isOpen = (root, t) => OPEN_ALL || touched(root + '-' + TYPES[t].id) || gate(root, t)[0];
   const LOGO = '<img class="logo" src="icon-192.png" alt="Walker">';
