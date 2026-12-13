@@ -139,6 +139,9 @@
   // Start to its end or Stop. The home page and the other screens do not count, and neither does a stepped run in
   // which no note has been heard for half a minute.
   const time = load('walker-time', {});
+  // Everything passed, for the practice history ('walker-log'): { day: { key: [how] } }, where how is 's' (stepped),
+  // a tempo, or a tempo and 'b' (a quiz answered on the bass). It includes what does not count toward anything.
+  const log = load('walker-log', {});
   setInterval(() => { if (run && !document.hidden && (run.rt || Date.now() - run.act < 30000)) { time[today()] = (time[today()] || 0) + 1; save('walker-time', time); } }, 1000);
   const minsToday = () => Math.round((time[today()] || 0) / 60) + ' min';
   const didToday = (id, chord, from) => { const d = dayList(days[pre(id) + ':' + chord]); return TEMPOS.some((t) => +t >= (from || 0) && (d[t] || []).includes(today())); };
@@ -243,24 +246,29 @@
     const i = key.indexOf(':'), p = key.slice(0, i), rest = key.slice(i + 1), j = rest.indexOf('-'), a = rest.slice(0, j), b = rest.slice(j + 1);
     const ex = EXERCISES.find((e) => pre(e.id) === p), type = TYPES.find((t) => t.id === b);
     const label = p === 'quiz' ? 'Quiz' : ex ? ex.label : p.startsWith('251') ? '2-5-1' : p;
+    if (p === 'quiz' && rest.startsWith('quiz')) return 'Quiz on all the open chords';
     return label + ' on ' + (a === 'maj' || a === 'min' ? ROOTS[+b] + (a === 'min' ? ' minor' : ' major') : type ? ROOTS[+a] + type.label : rest);
   }
-  // The practice screen: every earlier day with its minutes and its real-time passes, oldest at the top, and at the
+  // The practice screen: every earlier day with its minutes and everything passed on it (stepped, real time, counting or not), oldest at the top, and at the
   // bottom today: what is left of the day's ten, chord by chord (only passes that can count today, on chords that
   // are open), then what has been passed today. It opens scrolled to today.
   function openToday() {
     const list = $('today-list'), l = todayList(), did = todayCount(), room = Math.max(0, DAILY - did);
     list.textContent = '';
     const by = {}, stamp = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
-    Object.keys(days).forEach((key) => { const dl = dayList(days[key]); Object.keys(dl).forEach((tempo) => (dl[tempo] || []).forEach((date) => { ((by[date] = by[date] || {})[key] = by[date][key] || []).push(+tempo); })); });
+    const add = (date, key, how) => { const l = (by[date] = by[date] || {})[key] = by[date][key] || []; if (!l.includes(how)) l.push(how); };
+    Object.keys(days).forEach((key) => { const dl = dayList(days[key]); Object.keys(dl).forEach((tempo) => (dl[tempo] || []).forEach((date) => add(date, key, tempo))); });
+    Object.keys(log).forEach((date) => Object.keys(log[date]).forEach((key) => log[date][key].forEach((how) => add(date, key, how))));
+    const rank = (h) => (h === 's' ? 0 : parseInt(h, 10) * 2 + (h.endsWith('b') ? 1 : 0));
+    const line = (d, key) => '✓ ' + keyName(key) + ' · ' + by[d][key].sort((x, y) => rank(x) - rank(y)).map((h) => (h === 's' ? 'stepped' : h.endsWith('b') ? parseInt(h, 10) + ' on the bass' : h)).join(', ');
     Object.keys(time).forEach((d) => { by[d] = by[d] || {}; });
     const past = Object.keys(by).filter((d) => d !== today()).sort((a, b) => stamp(a) - stamp(b));
     if (!past.length) list.append(el('p', 'pick-note', 'Earlier days will be listed here, above today.'));
     past.forEach((d) => {
       list.append(el('h3', 'day-head', stamp(d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) + ' · ' + Math.round((time[d] || 0) / 60) + ' min'));
       const keys = Object.keys(by[d]);
-      if (!keys.length) list.append(el('p', 'day-line', 'No real-time pass.'));
-      keys.forEach((key) => list.append(el('p', 'day-line', '✓ ' + keyName(key) + ' · ' + by[d][key].sort((a, b) => a - b).join(', '))));
+      if (!keys.length) list.append(el('p', 'day-line', 'Nothing passed.'));
+      keys.forEach((key) => list.append(el('p', 'day-line', line(d, key))));
     });
     const head = el('h3', 'day-head now', 'Today');
     list.append(head);
@@ -272,9 +280,9 @@
       b.onclick = () => { $('today').hidden = true; goTo(it, true); };
       list.append(b);
     });
-    if (l.done.length) {
+    if (by[today()] && Object.keys(by[today()]).length) { // everything passed today, whether or not it counts toward anything
       list.append(el('h3', 'pick-group', 'Passed today'));
-      l.done.forEach((it) => list.append(el('p', 'today-done', '✓ ' + it.label + ' on ' + it.name)));
+      Object.keys(by[today()]).forEach((key) => list.append(el('p', 'today-done', line(today(), key))));
     }
     history.pushState({ today: 1 }, '');
     $('today').hidden = false;
@@ -305,6 +313,20 @@
       const l = (li + 2 * k) % 7, pc = (root + iv) % 12, d = ((pc - NATURAL[l] + 18) % 12) - 6;
       return Math.abs(d) > 1 ? ROOTS[pc] : LETTERS[l] + (d < 0 ? '♭' : d > 0 ? '♯' : '');
     });
+  }
+  // Every one of the twelve notes as this chord names it. The notes of its scale (the bebop scale: the chord's scale
+  // and its passing note) take the letter of their degree, so the 7 of G7 is F♯ and not G♭. The notes outside it
+  // are sharps when the chord's own tones are spelled with sharps, flats otherwise.
+  function scaleOf(root, type, names) {
+    const li = LETTERS.indexOf(ROOTS[root][0]), sc = BEBOP[type.id];
+    const out = (names.some((n) => n.includes('♯')) && !names.some((n) => n.includes('♭')) ? SHARPS : ROOTS).slice(), inside = out.map(() => false);
+    sc[0].forEach((off, n) => {
+      const l = (li + +sc[1][n].replace(/♭/g, '') - 1) % 7, pc = (root + off) % 12, d = ((pc - NATURAL[l] + 18) % 12) - 6;
+      out[pc] = Math.abs(d) > 1 ? ROOTS[pc] : LETTERS[l] + (d < 0 ? '♭' : d > 0 ? '♯' : '');
+      inside[pc] = true;
+    });
+    type.iv.forEach((iv, k) => { out[(root + iv) % 12] = names[k]; inside[(root + iv) % 12] = true; });
+    return { name: out, inside };
   }
   const passed = (key, stage) => !!progress[key] && progress[key][stage] >= passOf(exercise());
 
@@ -393,7 +415,7 @@
   let cur = null;  // the chord on screen
   let run = null;  // the exercise in progress
 
-  const chordOf = (root, type) => ({ root, type, key: root + '-' + type.id, name: ROOTS[root] + type.label, pcs: type.iv.map((iv) => (root + iv) % 12), names: spell(root, type), degs: type.deg });
+  const chordOf = (root, type) => ({ root, type, key: root + '-' + type.id, name: ROOTS[root] + type.label, pcs: type.iv.map((iv) => (root + iv) % 12), names: spell(root, type), scale: scaleOf(root, type, spell(root, type)).name, inside: scaleOf(root, type, spell(root, type)).inside, degs: type.deg });
   // openChord(root, type) is a chord's page. openChord() is the quiz over every open chord; openChord(null, null, chord)
   // is the quiz on that one chord, opened from its page (back returns there).
   function openChord(root, type, only) {
@@ -763,7 +785,7 @@
     }
     // An approach note is spelled by where it is going: a sharp when it leads up (F♯ to G), a flat when it leads down (A♭ to G).
     const lead = (slot === 3 || (ex.enc && slot === 2)) && ROOTS[pc].length > 1 ? (pc - chordAt(b + 1).pcs[startOf(b + 1)] + 12) % 12 : 0;
-    const name = lead === 11 ? SHARPS[pc] : lead === 1 ? ROOTS[pc] : k >= 0 ? ch.names[k] : ROOTS[pc];
+    const name = lead === 11 ? SHARPS[pc] : lead === 1 ? ROOTS[pc] : ch.scale[pc];
     bar.notes[slot] = { pc, midi, k, state, join, aim, order };
     show(i, state, name, Math.floor(midi / 12) - 1 + (name[0] === 'C' && pc === 11 ? 1 : 0));
   }
@@ -795,7 +817,7 @@
   }
   function placeQuiz(i, midi) {
     const b = i >> 2, bar = run.bars[b], q = qs[b], pc = midi % 12, k = q.chord.pcs.indexOf(pc);
-    const state = k !== q.k ? 'no' : bar.missed ? 'over' : keyed || freshOctave(b, pc, midi) ? 'ok' : 'same', name = k >= 0 ? q.chord.names[k] : ROOTS[pc];
+    const state = k !== q.k ? 'no' : bar.missed ? 'over' : keyed || freshOctave(b, pc, midi) ? 'ok' : 'same', name = q.chord.scale[pc];
     bar.notes[0] = { pc, midi, k, state, keyed };
     if (!keyed) run.bass = true; // an answer played on the bass: the run is practice, and does not count toward knowing the chord
     if (run.rt && state === 'no') return fix(i, name, q.chord.names[q.k]); // real time only: stepped waits for the right note instead
@@ -834,7 +856,8 @@
       else turned = !!want.dir && good(prev) && (want.dir < 0 ? midi >= prev.midi : midi <= prev.midi);
       if (!turned) state = 'ok';
     }
-    const name = k >= 0 ? cur.names[k] : (want.enc && side === 'b' ? SHARPS : ROOTS)[pc];
+    // A note of the chord's scale keeps its name there; one from outside is a sharp when it leads up into the target, a flat when it leads down.
+    const name = cur.inside[pc] ? cur.scale[pc] : want.enc && side ? (side === 'b' ? SHARPS : ROOTS)[pc] : cur.scale[pc];
     bar.notes[slot] = { pc, midi, k, state, turned, side };
     show(i, state, name, Math.floor(midi / 12) - 1 + (name[0] === 'C' && pc === 11 ? 1 : 0));
   }
@@ -852,7 +875,7 @@
     // Triads: one note is played twice, in any octave. A third time, or a second pair, is wrong.
     else if (ex.tones === 3) state = count(pc) === 1 && !bar.notes.some((n) => n && count(n.pc) > 1) ? 'ok' : 'no';
     else state = bar.notes.some((n) => n && n.midi === midi) ? 'no' : 'rep';
-    const name = k >= 0 ? cur.names[k] : ROOTS[pc];
+    const name = cur.scale[pc];
     bar.notes[i & 3] = { pc, midi, k, state, offStart };
     show(i, state, name, Math.floor(midi / 12) - 1 + (name[0] === 'C' && pc === 11 ? 1 : 0)); // C♭2 is the note below C2
   }
@@ -1064,6 +1087,10 @@
     save('walker-progress', progress);
     const pass = passOf(r.ex);
     let star = '';
+    if (r.good >= pass) {
+      const how = r.stage + (r.rt && cur.quiz && r.bass ? 'b' : ''), d = log[today()] = log[today()] || {}, l = d[key] = d[key] || [];
+      if (!l.includes(how)) { l.push(how); save('walker-log', log); }
+    }
     if (cur.quiz && cur.only && r.rt && r.good >= pass && r.bass) star = ' Played on the bass, so this one is practice. A typed pass in real time is what counts toward knowing the chord.';
     else if ((!cur.quiz || cur.only) && r.rt && r.good >= pass) {
       const all = days[key] = dayList(days[key]), d = all[r.stage] = all[r.stage] || [], was = known(cur.key), before = todayCount(), wasWon = !!cur.prog && (cur.minor ? wonMin(cur.tonic) : won(cur.tonic)), wasOpen = openCount();
@@ -1298,7 +1325,7 @@
 
   // Backup. Everything Walker keeps (scores, pass days, settings, the learned delay) goes into one small text file,
   // shared through the phone's share sheet or saved as a download. Importing a file replaces what is on this device.
-  const KEPT = ['walker-progress', 'walker-days', 'walker-prefs', 'walker-latency', 'walker-time'];
+  const KEPT = ['walker-progress', 'walker-days', 'walker-prefs', 'walker-latency', 'walker-time', 'walker-log'];
   const backupSay = (text, bad) => { $('backup-msg').textContent = text; $('backup-msg').className = bad ? 'bad' : ''; };
   function backupFile() {
     const data = {};
