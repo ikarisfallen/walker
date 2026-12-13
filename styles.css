@@ -279,7 +279,8 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 .today-done { margin: 0 2px; font-size: 14px; color: #8fd0a4; }
 .day-head { margin: 14px 2px 0; padding-top: 10px; border-top: 1px solid var(--line); font-size: 15px; }
 .day-head.now { border-top-color: var(--accent); font-size: 18px; }
-.day-line { margin: 0 2px; font-size: 14px; color: var(--dim); }
+.day-line { margin: 0 2px; font-size: 14px; color: var(--text); }
+.day-line.counts { color: #8fd0a4; }
 #grid button.rowhead.won { box-shadow: inset 0 0 0 2px #e0b23a; }
 #grid button.rowhead.both { background: #3a2f10; color: #f2d37a; }
 /* The (i) screen: the steps through a key, and pictures of the key's button. */

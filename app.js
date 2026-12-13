@@ -260,7 +260,21 @@
     Object.keys(days).forEach((key) => { const dl = dayList(days[key]); Object.keys(dl).forEach((tempo) => (dl[tempo] || []).forEach((date) => add(date, key, tempo))); });
     Object.keys(log).forEach((date) => Object.keys(log[date]).forEach((key) => log[date][key].forEach((how) => add(date, key, how))));
     const rank = (h) => (h === 's' ? 0 : parseInt(h, 10) * 2 + (h.endsWith('b') ? 1 : 0));
-    const line = (d, key) => '✓ ' + keyName(key) + ' · ' + by[d][key].sort((x, y) => rank(x) - rank(y)).map((h) => (h === 's' ? 'stepped' : h.endsWith('b') ? parseInt(h, 10) + ' on the bass' : h)).join(', ');
+    // Does this pass move anything on? A Required exercise or the 2-5-1 in real time at 160, or the chord's own quiz typed in real time.
+    const counts = (key, h) => {
+      const p = key.slice(0, key.indexOf(':')), g = GATES.find((x) => pre(x.ids[0]) === p);
+      if (h === 's' || h.endsWith('b') || key.startsWith('quiz:quiz')) return false;
+      return g ? +h >= +fromOf(g.ids[0]) : p === '251' && +h >= 160;
+    };
+    // A day's lines: what counted, in green with a tick, then the rest as plain text.
+    const lines = (d) => {
+      const out = [], keys = Object.keys(by[d]);
+      [true, false].forEach((yes) => keys.forEach((key) => {
+        const hs = by[d][key].filter((h) => counts(key, h) === yes).sort((x, y) => rank(x) - rank(y));
+        if (hs.length) out.push(el('p', yes ? 'day-line counts' : 'day-line', (yes ? '✓ ' : '') + keyName(key) + ' · ' + hs.map((h) => (h === 's' ? 'stepped' : h.endsWith('b') ? parseInt(h, 10) + ' on the bass' : h)).join(', ')));
+      }));
+      return out;
+    };
     Object.keys(time).forEach((d) => { by[d] = by[d] || {}; });
     const past = Object.keys(by).filter((d) => d !== today()).sort((a, b) => stamp(a) - stamp(b));
     if (!past.length) list.append(el('p', 'pick-note', 'Earlier days will be listed here, above today.'));
@@ -268,7 +282,7 @@
       list.append(el('h3', 'day-head', stamp(d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) + ' · ' + Math.round((time[d] || 0) / 60) + ' min'));
       const keys = Object.keys(by[d]);
       if (!keys.length) list.append(el('p', 'day-line', 'Nothing passed.'));
-      keys.forEach((key) => list.append(el('p', 'day-line', line(d, key))));
+      list.append(...lines(d));
     });
     const head = el('h3', 'day-head now', 'Today');
     list.append(head);
@@ -282,7 +296,7 @@
     });
     if (by[today()] && Object.keys(by[today()]).length) { // everything passed today, whether or not it counts toward anything
       list.append(el('h3', 'pick-group', 'Passed today'));
-      Object.keys(by[today()]).forEach((key) => list.append(el('p', 'today-done', line(today(), key))));
+      list.append(...lines(today()));
     }
     history.pushState({ today: 1 }, '');
     $('today').hidden = false;
