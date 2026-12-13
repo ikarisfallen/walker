@@ -804,6 +804,7 @@
     const ex = run ? run.ex : exercise();
     if (ex.quiz) { if (!cls && !name && !(i & 3)) s.append((i >> 2) > seen ? el('span', 'ghost blank') : el('span', 'ghost', qs[i >> 2].chord.degs[qs[i >> 2].k])); return; }
     if (!cls && !name && cur && ex.line && lineAt(i).label) s.append(el('span', 'ghost', lineAt(i).label)); // every note of the line is written in
+    if (!cls && !name && ex.beats && ex.beats.includes(i & 3)) s.append(el('span', 'ghost', 'ct')); // Chord tones, 1 & 3: any chord tone here
     if (!cls && !name && cur && ex.join) {
       const slot = i & 3, st = startOf(i >> 2);
       const arp = ex.two && !((i >> 2) & 1), exit = ex.two && !arp; // Arpeggio, then exit: which of the two bars this is
