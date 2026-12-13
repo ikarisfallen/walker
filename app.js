@@ -23,7 +23,7 @@
   // grid = scored by the tone-by-beat grid, not bar by bar. play / no / half / zero = what the exercise picker says.
   const EXERCISES = [
     { id: 'tones', demo: 'C2:1 G2:5 E2:3 B2:7 | E2:3 C3:1 B2:7 G2:5', label: 'Chord tones', tones: 4, first: null, noRepeat: 0, grid: true, max: 64, pass: 56,
-      play: 'Play the 1 3 5 7 of the chord. The grid at the bottom has a square for each chord tone on each beat. Every chord tone you play adds a mark to its square, and a square holds 4. Fill all 64: each chord tone on each beat, four times. This is the warm-up for a new chord: it is always open, and it is not needed to complete a card.' },
+      play: 'Play the 1 3 5 7 of the chord. The grid at the bottom has a square for each chord tone on each beat. Every chord tone you play adds a mark to its square, and a square holds 4. Fill all 64: each chord tone on each beat, four times.' },
     { id: 'triad', demo: 'C2:1 G2:5 E2:3 C3:1 | E2:3 C2:1 G2:5 E3:3', label: 'Triads', tones: 3, first: null, noRepeat: 0, grid: true, cell: 5, max: 60, pass: 52,
       play: 'Play only the 1 3 5 of the chord. The grid at the bottom has a square for each of the three notes on each beat. Every one you play adds a mark to its square, and a square holds 5. Fill all 60: each note on each beat, five times.' },
     { id: 'approach', demo: 'C2:1 D2:any F2:any D♯2:½ | E2:3 G2:any A2:any A♭2:½ | G2:5', label: 'Approach notes, up', tones: 4, first: null, noRepeat: 0, join: true, max: 16, pass: 14,
@@ -34,9 +34,8 @@
       play: 'In each line of four bars, the bars start on the 1, the 3, the 5, then the 7. Beats 2 and 3 climb: each is the next chord tone up from the note before it (from the 3: 5 then 7; from the 7: 1 then 3). Beat 4 is an approach note, a half step above or below the note that starts the next bar, and then you land on that very note. The last bar leads back to the 1. Every landing after a clean climb adds a mark. Fill the grid: land on each of the four notes from below and from above.' },
     { id: 'enclose', demo: 'C2:1 G2:any F2:↑ D♯2:↓ | E2:3 C3:any F♯2:↓ A2:↑ | G2:5', label: 'Enclosures', tones: 4, first: null, noRepeat: 0, join: true, enc: true, max: 16, pass: 14,
       play: 'In each line of four bars, the bars start on the 1, the 3, the 5, then the 7. Beat 2 is free: play anything. Beats 3 and 4 enclose the note that starts the next bar: one of them is just above it (a half step or a whole step), the other a half step below it, in either order, and then you land on that very note. The last bar leads back to the 1. Every landing adds a mark. Fill the grid: land on each of 1, 3, 5 and 7 twice from above-then-below and twice from below-then-above.' },
-    // beats: the beats that have to be chord tones, and that score (the others are free).
-    { id: 'targets', demo: 'C2:1 D2:any E2:3 F2:any | G2:5 A2:any B2:7 D3:any', label: 'Chord tones, 1 & 3', tones: 4, first: null, noRepeat: 0, grid: true, beats: [0, 2], max: 32, pass: 28,
-      play: 'Beats 1 and 3 are chord tones: the 1, 3, 5 or 7 of the chord. Beats 2 and 4 are free: play any note. The grid at the bottom has a square for each chord tone on beat 1 and on beat 3. Every chord tone you play there adds a mark to its square, and a square holds 4. Fill all 32: each chord tone on beat 1 four times and on beat 3 four times.' },
+    { id: 'targets', demo: 'C2:1 D2:any G2:5 F2:½ | E2:3 G♭2:any B2:7 A♭2:½ | G2:5', label: 'Targets on 1 and 3', tones: 4, first: null, noRepeat: 0, join: true, beat3: true, max: 16, pass: 14,
+      play: 'In each line of four bars, the bars start on the 1, the 3, the 5, then the 7. Beat 2 is free: play anything. Beat 3 is a chord tone, any one but the note the bar started on. Beat 4 is an approach note, a half step above or below the note that starts the next bar, and then you land on that very note. The last bar leads back to the 1. Every bar that gets all of that right adds a mark for its beat 3 note. Fill the grid: put each of the four notes on beat 3 four times.' },
     { id: 'arpexit', demo: 'C2:1 E2:3 G2:5 B2:7 | A2:any G2:any D2:any D♯2:½ | E2:3 G2:5 B2:7 C3:1', label: 'Arpeggio, then exit', tones: 4, first: null, noRepeat: 0, join: true, two: true, units: [0, 1, 2, 3, 3, 2, 1, 0], max: 8, pass: 7,
       play: 'Two bars at a time. Bar one is the arpeggio going up, starting one chord tone higher each time and then coming back down: 1 3 5 7, 3 5 7 1, 5 7 1 3, 7 1 3 5, then 7 1 3 5, 5 7 1 3, 3 5 7 1, 1 3 5 7. Bar two is the way out: beats 1 to 3 are free, and beat 4 is an approach note, a half step above or below the note that starts the next arpeggio. Then you land on that very note. The last bar leads back to the 1. Every landing after a clean arpeggio adds a mark. Fill the grid: land on each of the four notes once from below and once from above.' },
     { id: 'called', demo: 'C2:1 D2:any F2:any D♯2:½ | E2:3 G2:any A2:any A♯2:½ | B2:7', label: 'Called tones', tones: 4, first: null, noRepeat: 0, join: true, called: true, max: 16, pass: 14,
@@ -95,7 +94,7 @@
   const beatsOf = (ex) => ex.beats || [0, 1, 2, 3]; // the beats a grid exercise scores
   const marks = (ex) => !!(ex.grid || ex.join); // scored by marks in a grid drawn at the bottom, not by bars
   const maxOf = (ex) => ex.max || BARS, passOf = (ex) => ex.pass || 14; // bar-scored exercises: 14 of 16 bars
-  // Knowing a chord. A chord is known when each Required exercise (the two approach exercises, Targets on 1 and 3,
+  // Knowing a chord. A chord is known when each Required exercise (Chord tones, the two approach exercises,
   // Called tones) and the chord's quiz has been passed in real time on two different days. 'walker-days' keeps the
   // days of those passes per exercise and card. A pass from before the days were kept counts as one day.
   // ?all opens everything.
@@ -103,7 +102,7 @@
   if (prefs.ask === '0') prefs.ask = 'all'; // the quiz no longer asks roots
   const TEMPOS = ['80', '100', '120', '160'], NEED = 2;
   const pre = (id) => ({ tones: 'g', triad: 'g3' }[id] || id);
-  const GATES = [{ label: 'Chord tones, 1 & 3', ids: ['targets'] }, { label: 'Approach notes, up', ids: ['approach'] }, { label: 'Approach notes, down', ids: ['approachdown'] }, { label: 'Called tones', ids: ['called'] }, { label: 'Quiz', ids: ['quiz'] }]; // the quiz is the chord's own, opened from its page
+  const GATES = [{ label: 'Chord tones', ids: ['tones'] }, { label: 'Approach notes, up', ids: ['approach'] }, { label: 'Approach notes, down', ids: ['approachdown'] }, { label: 'Called tones', ids: ['called'] }, { label: 'Quiz', ids: ['quiz'] }]; // the quiz is the chord's own, opened from its page
   const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
   // Stars. Each tempo is one star: half for a real-time pass at that tempo or faster, full once that has happened
   // on two different days. 'walker-days' holds { tempo: [days] } per exercise and chord (a bare list, from before
@@ -177,14 +176,15 @@
     legacy.half = 2;
     save('walker-progress', progress); save('walker-legacy', legacy);
   }
-  // Targets on 1 and 3 took the place of Chord tones as a Required exercise. The days Chord tones had earned on a
-  // card up to then stand in for Targets there (copied once), so nothing that was complete or open goes back.
-  if (!legacy.swap) {
-    Object.keys(days).filter((k) => k.startsWith('g:')).forEach((k) => {
-      const to = 'targets:' + k.slice(2), src = dayList(days[k]), dst = days[to] = dayList(days[to]);
+  // For a day, 'targets' stood in for Chord tones as a Required exercise (with Chord tones' days copied into it),
+  // and then Chord tones came back. Whatever 'targets' holds from then is merged into Chord tones, once, so no pass
+  // that counted is lost.
+  if (legacy.swap !== 2) {
+    if (legacy.swap === 1) Object.keys(days).filter((k) => k.startsWith('targets:')).forEach((k) => {
+      const to = 'g:' + k.slice(8), src = dayList(days[k]), dst = days[to] = dayList(days[to]);
       Object.keys(src).forEach((t) => { dst[t] = [...new Set([...(dst[t] || []), ...src[t]])]; });
     });
-    legacy.swap = 1;
+    legacy.swap = 2;
     save('walker-days', days); save('walker-legacy', legacy);
   }
   // The home page: two rows for each key, major then minor, easiest keys first. A row is three chords and then the
@@ -398,7 +398,7 @@
     g.textContent = '';
     const ex = exercise(), req = isReq(prefs.exercise);
     // A card, in three rows: the name, the medals, and the marks. The medals are the four Required exercises'
-    // (Chord tones 1 & 3, Approach up, Approach down, Called tones), with the chosen one ringed; with an Additional
+    // (Chord tones, Approach up, Approach down, Called tones), with the chosen one ringed; with an Additional
     // exercise chosen there is one medal, its own. The ? is the chord's quiz (dim, then lit, then gold), and the
     // calendar and tick say day 1 was today. The border is the card's own medal: silver is complete, gold is all at 160.
     const card = (key, name, full, open, clause, go, isProg) => {
@@ -1380,7 +1380,7 @@
     REQUIRED.map((id) => EXERCISES.find((e) => e.id === id)).filter(Boolean).concat(EXERCISES.filter((e) => !req(e))).forEach((e) => { // the Required ones in the order a card takes them
       if (group !== req(e)) {
         group = req(e);
-        list.append(el('h3', 'pick-group', group ? 'Required' : 'Additional'), el('p', 'pick-note', group ? (onProg ? 'Pass each of these at 120 on two different days (silver) and the progression is complete. 160 on two days is gold.' : 'Pass each of these at 120 on two different days (silver), and the chord’s own quiz, typed in real time, on two days, and the chord is complete. 160 on two days is gold.') : shut ? (cur ? 'Locked here until this card is complete, except Chord tones, the warm-up.' : 'Locked until a chord is complete, except Chord tones, the warm-up. They open card by card.') : 'More practice. These open nothing.'));
+        list.append(el('h3', 'pick-group', group ? 'Required' : 'Additional'), el('p', 'pick-note', group ? (onProg ? 'Pass each of these at 120 on two different days (silver) and the progression is complete. 160 on two days is gold.' : 'Pass each of these at 120 on two different days (silver), and the chord’s own quiz, typed in real time, on two days, and the chord is complete. 160 on two days is gold.') : shut ? (cur ? 'Locked here until this card is complete.' : 'Locked until a chord is complete. They open card by card.') : 'More practice. These open nothing.'));
       }
       const off = onProg && !PROG_OK.includes(e.id), locked = off || (shut && !openEx(e.id)); // off: not played on a progression
       const b = el('button', 'pick' + (e.id === exercise().id ? ' on' : '') + (locked ? ' locked' : ''));
