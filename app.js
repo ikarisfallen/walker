@@ -22,8 +22,9 @@
   // join = the Approach notes exercise, scored by landings (see placeJoin).
   // grid = scored by the tone-by-beat grid, not bar by bar. play / no / half / zero = what the exercise picker says.
   const EXERCISES = [
-    { id: 'tones', demo: 'C2:1 G2:5 E2:3 B2:7 | E2:3 C3:1 B2:7 G2:5', label: 'Chord tones', tones: 4, first: null, noRepeat: 0, grid: true, max: 64, pass: 56,
-      play: 'Play the 1 3 5 7 of the chord. The grid at the bottom has a square for each chord tone on each beat. Every chord tone you play adds a mark to its square, and a square holds 4. Fill all 64: each chord tone on each beat, four times.' },
+    { id: 'tones', demo: 'C2:1 G2:5 E2:3 B2:7 | E2:3 C3:1 B2:7 G2:5', label: 'Chord tones', tones: 4, first: null, noRepeat: 0, grid: true, moves: 3, max: 100, pass: 90,
+      // moves: how many marks each move from one chord tone to another holds (see moveCounts)
+      play: 'Play the 1 3 5 7 of the chord, in as many different orders as you can. Two grids at the bottom score it. The first has a square for each chord tone on each beat: every chord tone you play adds a mark to its square, and a square holds 4, 64 in all. The second has a square for each move from one chord tone to a different one (1 to 3, 1 to 5, 7 to 3 and so on, 12 moves): every time you play one chord tone straight after another inside a bar it adds a mark, and a square holds 3, 36 in all. One pattern played over and over fills the first grid but not the second, and going only up and down is not enough either. One way to fill both: a line of four bars going up (1 3 5 7, 3 5 7 1, 5 7 1 3, 7 1 3 5), a line coming down (7 5 3 1, 5 3 1 7, 3 1 7 5, 1 7 5 3), a line of 1 5 3 7 (then 5 3 7 1, 3 7 1 5, 7 1 5 3) and a line of 7 3 5 1 (then 3 5 1 7, 5 1 7 3, 1 7 3 5).' },
     { id: 'triad', demo: 'C2:1 G2:5 E2:3 C3:1 | E2:3 C2:1 G2:5 E3:3', label: 'Triads', tones: 3, first: null, noRepeat: 0, grid: true, cell: 5, max: 60, pass: 52,
       play: 'Play only the 1 3 5 of the chord. The grid at the bottom has a square for each of the three notes on each beat. Every one you play adds a mark to its square, and a square holds 5. Fill all 60: each note on each beat, five times.' },
     { id: 'approach', demo: 'C2:1 D2:any F2:any D♯2:½ | E2:3 G2:any A2:any A♭2:½ | G2:5', label: 'Approach notes, up', tones: 4, first: null, noRepeat: 0, join: true, max: 16, pass: 14,
@@ -529,7 +530,9 @@
   function score(points) {
     $('score').hidden = false;
     const ex = run.ex, max = maxOf(ex);
-    $('score-text').textContent = points + ' / ' + max;
+    const st = $('score-text'); // the score over the total, with a line between: narrower than '88 / 100'
+    st.textContent = ''; st.append(el('b', '', String(points)), el('span', '', String(max)));
+    st.setAttribute('aria-label', points + ' out of ' + max);
     $('score-fill').style.width = (points / max) * 100 + '%';
     $('score').classList.toggle('pass', points >= passOf(ex));
     // A one-chord quiz played on the instrument shows which octaves of each note are used up, in place of the bar.
@@ -564,6 +567,14 @@
   function counts(bars) {
     const g = [0, 1, 2, 3].map(() => [0, 0, 0, 0]);
     (bars || run.bars).forEach((bar) => { bar.notes.forEach((n, j) => { if (n && n.k >= 0 && n.state !== 'no' && n.state !== 'free') g[n.k][j]++; }); });
+    return g;
+  }
+  // Chord tones: the moves. How many times each chord tone (row) has been followed, on the very next beat, by each
+  // other chord tone (column), inside a bar. The move over the barline does not count: with it, one shape started on
+  // each note in turn would score four more moves for nothing. A wrong or missing note breaks the chain.
+  function moveCounts(bars) {
+    const g = [0, 1, 2, 3].map(() => [0, 0, 0, 0]), ok = (n) => !!n && n.k >= 0 && n.state !== 'no' && n.state !== 'free';
+    (bars || run.bars).forEach((bar) => { for (let j = 1; j < 4; j++) { const p = bar.notes[j - 1], n = bar.notes[j]; if (ok(p) && ok(n) && p.k !== n.k) g[p.k][n.k]++; } });
     return g;
   }
   // Approach notes and Climb. Landings so far: rows are the note landed on (1, 3, 5, 7), columns the side it was
@@ -644,6 +655,21 @@
         box.append(cell);
       });
     });
+    if (run.ex.moves) { // the second grid: from each chord tone (row) to each other one (column)
+      const m = moveCounts(), cap = run.ex.moves, name = (k) => (cur.prog ? '1357'[k] : cur.degs[k]);
+      box.append(el('span', 'tg-sub', 'then'));
+      for (let k = 0; k < 4; k++) box.append(el('span', 'tg-head', 'to ' + name(k)));
+      m.forEach((row, k) => {
+        box.append(el('span', 'tg-name', name(k)));
+        row.forEach((v, t) => {
+          if (t === k) return box.append(el('span', 'tg-cell none'));
+          const n = Math.min(v, cap), cell = el('span', 'tg-cell' + (n === cap ? ' full' : ''));
+          for (let i = 0; i < cap; i++) cell.append(el('i', i < n ? 'on' : ''));
+          points += n;
+          box.append(cell);
+        });
+      });
+    }
     run.good = points;
     score(points);
   }
@@ -680,6 +706,7 @@
     } else if (ex.grid) {
       const g = counts(r.bars), cell = cellOf(ex);
       g.slice(0, ex.tones).forEach((row, k) => beatsOf(ex).forEach((j) => { if (row[j] < cell) add('The ' + (cur.prog ? '1357'[k] : cur.degs[k]), 'short on beat ' + (j + 1) + (cell - row[j] > 1 ? ' by ' + (cell - row[j]) : '')); }));
+      if (ex.moves) moveCounts(r.bars).forEach((row, k) => row.forEach((v, t) => { if (t !== k && v < ex.moves) add('From the ' + (cur.prog ? '1357'[k] : cur.degs[k]), 'to the ' + (cur.prog ? '1357'[t] : cur.degs[t]) + ' short by ' + (ex.moves - v)); }));
       // and what was played in place of a chord tone, bar by bar
       const bad = r.bars.reduce((n, bar) => n + beatsOf(ex).filter((j) => bar.notes[j] && bar.notes[j].state === 'no').length, 0), none = r.bars.reduce((n, bar) => n + beatsOf(ex).filter((j) => !bar.notes[j]).length, 0);
       if (bad) for (let i = 0; i < bad; i++) add('Not a chord tone', '');
