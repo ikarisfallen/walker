@@ -22,8 +22,9 @@
   // join = the Approach notes exercise, scored by landings (see placeJoin).
   // grid = scored by the tone-by-beat grid, not bar by bar. play / no / half / zero = what the exercise picker says.
   const EXERCISES = [
-    { id: 'tones', demo: 'C2:1 G2:5 E2:3 B2:7 | E2:3 C3:1 B2:7 G2:5', label: 'Chord tones', tones: 4, first: null, noRepeat: 0, grid: true, max: 64, pass: 56,
-      play: 'Play the 1 3 5 7 of the chord. The grid at the bottom has a square for each chord tone on each beat. Every chord tone you play adds a mark to its square, and a square holds 4. Fill all 64: each chord tone on each beat, four times.' },
+    // beats: the beats that have to be chord tones, and that score (the others are free).
+    { id: 'tones', demo: 'C2:1 D2:any E2:3 F2:any | G2:5 A2:any B2:7 D3:any', label: 'Chord tones', tones: 4, first: null, noRepeat: 0, grid: true, beats: [0, 2], max: 32, pass: 28,
+      play: 'Beats 1 and 3 are chord tones: the 1, 3, 5 or 7 of the chord. Beats 2 and 4 are free: play any note. The grid at the bottom has a square for each chord tone on beat 1 and on beat 3. Every chord tone you play there adds a mark to its square, and a square holds 4. Fill all 32: each chord tone on beat 1 four times and on beat 3 four times.' },
     { id: 'triad', demo: 'C2:1 G2:5 E2:3 C3:1 | E2:3 C2:1 G2:5 E3:3', label: 'Triads', tones: 3, first: null, noRepeat: 0, grid: true, cell: 5, max: 60, pass: 52,
       play: 'Play only the 1 3 5 of the chord. The grid at the bottom has a square for each of the three notes on each beat. Every one you play adds a mark to its square, and a square holds 5. Fill all 60: each note on each beat, five times.' },
     { id: 'approach', demo: 'C2:1 D2:any F2:any D♯2:½ | E2:3 G2:any A2:any A♭2:½ | G2:5', label: 'Approach notes, up', tones: 4, first: null, noRepeat: 0, join: true, max: 16, pass: 14,
@@ -39,7 +40,7 @@
     { id: 'arpexit', demo: 'C2:1 E2:3 G2:5 B2:7 | A2:any G2:any D2:any D♯2:½ | E2:3 G2:5 B2:7 C3:1', label: 'Arpeggio, then exit', tones: 4, first: null, noRepeat: 0, join: true, two: true, units: [0, 1, 2, 3, 3, 2, 1, 0], max: 8, pass: 7,
       play: 'Two bars at a time. Bar one is the arpeggio going up, starting one chord tone higher each time and then coming back down: 1 3 5 7, 3 5 7 1, 5 7 1 3, 7 1 3 5, then 7 1 3 5, 5 7 1 3, 3 5 7 1, 1 3 5 7. Bar two is the way out: beats 1 to 3 are free, and beat 4 is an approach note, a half step above or below the note that starts the next arpeggio. Then you land on that very note. The last bar leads back to the 1. Every landing after a clean arpeggio adds a mark. Fill the grid: land on each of the four notes once from below and once from above.' },
     { id: 'called', demo: 'C2:1 D2:any F2:any D♯2:½ | E2:3 G2:any A2:any A♯2:½ | B2:7', label: 'Called tones', tones: 4, first: null, noRepeat: 0, join: true, called: true, max: 16, pass: 14,
-      play: 'The app calls the notes. Beat 1 of every bar is a chord tone the app picks, in a new random order each run, and you have to find it. Each note stays hidden (an empty square) until you are in the bar before it. Beats 2 and 3 are free: play anything. Beat 4 is an approach note, a half step above or below the called note of the next bar, and then you land on that very note. The last bar leads back to the 1. Every called note you land on from its approach note adds a mark. In stepped mode it only counts if you find the called note on the first try.' },
+      play: 'The app calls the notes. Beat 1 of every bar is a chord tone the app picks, in a new random order each run, and you have to find it. The first two are showing before you start. After that each note stays hidden (an empty square) until you are in the bar before it. Beats 2 and 3 are free: play anything. Beat 4 is an approach note, a half step above or below the called note of the next bar, and then you land on that very note. The last bar leads back to the 1. Every called note you land on from its approach note adds a mark. In stepped mode it only counts if you find the called note on the first try.' },
     { id: 'bebop', cap: 'Example, the first round in C△7 (it leads into the second, which starts on the 3):', demo: 'C2:1 E2:3 G2:5 B2:7 | C3:1 B2:7 A2:6 A♭2:♭6 | G2:5 F2:4 E2:3 D2:2 | C2:1 D2:±2 F2:↑ D♯2:↓ | E2:3', label: 'Bebop scale', tones: 4, first: null, noRepeat: 0, line: true,
       play: 'Four rounds of four bars. The first round starts on the 1, the second on the 3, the third on the 5 and the fourth on the 7 (on a major chord the fourth starts on the 6). Bar 1 is the arpeggio going up from the round’s starting note: 1 3 5 7, then 3 5 7 1, 5 7 1 3 and 7 1 3 5. Bars 2 and 3 are the chord’s bebop scale coming down from that same note an octave up, eight notes, one to a beat: it ends one step above the note the round started on. Bar 4 starts on that very note. Its beat 2 is a whole step (two semitones) above or below the note the next round starts on, and beats 3 and 4 enclose that note: one of them is just above it (a half step or a whole step), the other a half step below it, in either order. Then you land on it and the next round begins. The last bar leads back to the 1. The bebop scale is the chord’s scale with one extra passing note, which makes it eight notes long, so that starting on a chord tone puts a chord tone on every beat 1 and beat 3: on a dominant, minor or half-diminished chord the extra note is the major 7 between the 1 and the ♭7; on a major chord it is the ♭6 between the 6 and the 5, and the chord tones are 1 3 5 6, which is why the fourth round starts on the 6 there. A bar scores when all four of its notes are right.' },
   ];
@@ -91,6 +92,7 @@
   // (Chord tones is 'g:' since it went to grid scoring; its old bar scores sit under the bare chord key, unused.)
   const pkey = (chord) => pre(exercise().id) + ':' + chord;
   const cellOf = (ex) => ex.cell || CELL;
+  const beatsOf = (ex) => ex.beats || [0, 1, 2, 3]; // the beats a grid exercise scores
   const marks = (ex) => !!(ex.grid || ex.join); // scored by marks in a grid drawn at the bottom, not by bars
   const maxOf = (ex) => ex.max || BARS, passOf = (ex) => ex.pass || 14; // bar-scored exercises: 14 of 16 bars
   // Knowing a chord. A chord is known when each of three exercises (the tones, an approach exercise, the called
@@ -168,6 +170,13 @@
     save('walker-progress', progress); save('walker-days', days); save('walker-log', log); save('walker-legacy', leg);
   })();
   const legacy = load('walker-legacy', { maj: [], min: [] });
+  // Chord tones used to score all four beats, 64 marks with 56 to pass. It is now 32 with 28 to pass: the best
+  // scores kept from before are halved, once, so that an old run that did not pass still reads as one that did not.
+  if (!legacy.half) {
+    Object.keys(progress).filter((k) => k.startsWith('g:')).forEach((k) => Object.keys(progress[k]).forEach((t) => { progress[k][t] = Math.floor(progress[k][t] / 2); }));
+    legacy.half = 1;
+    save('walker-progress', progress); save('walker-legacy', legacy);
+  }
   // The home page: two rows for each key, major then minor, easiest keys first. A row is three chords and then the
   // three progressions made from them. Major: ii, V, I, then ii-V, V-I, ii-V-I. Minor: iiø, vii°, i, then iiø-V,
   // V-i, iiø-V-i; its progressions use the V of the major row, and the vii°, which can stand in for that V, sits in
@@ -543,7 +552,7 @@
   // Grid scoring. How many times each chord tone (row) has been played on each beat (column) in this run.
   function counts(bars) {
     const g = [0, 1, 2, 3].map(() => [0, 0, 0, 0]);
-    (bars || run.bars).forEach((bar) => { bar.notes.forEach((n, j) => { if (n && n.k >= 0 && n.state !== 'no') g[n.k][j]++; }); });
+    (bars || run.bars).forEach((bar) => { bar.notes.forEach((n, j) => { if (n && n.k >= 0 && n.state !== 'no' && n.state !== 'free') g[n.k][j]++; }); });
     return g;
   }
   // Approach notes and Climb. Landings so far: rows are the note landed on (1, 3, 5, 7), columns the side it was
@@ -606,17 +615,18 @@
   // The score is the marks in the grid, each square holding CELL of them. Draws the grid too.
   function tally() {
     $('tone-grid').classList.remove('oct');
-    $('tone-grid').classList.toggle('join', !!run.ex.join);
+    $('tone-grid').classList.toggle('join', !!(run.ex.join || run.ex.beats)); // (two columns, like the landings grid)
     if (run.ex.join) return tallyJoin();
-    const g = counts(), box = $('tone-grid');
+    $('tone-grid').classList.remove('one');
+    const g = counts(), box = $('tone-grid'), beats = beatsOf(run.ex);
     let points = 0;
     box.textContent = '';
     box.append(el('span'));
-    for (let j = 1; j <= 4; j++) box.append(el('span', 'tg-head', String(j)));
+    beats.forEach((j) => box.append(el('span', 'tg-head', (run.ex.beats ? 'on beat ' : '') + (j + 1))));
     const CELL = cellOf(run.ex);
     g.slice(0, run.ex.tones).forEach((row, k) => {
       box.append(el('span', 'tg-name', cur.prog ? '1357'[k] : cur.degs[k])); // the degree, not the note: the grid must not give the chord away
-      row.forEach((v) => {
+      beats.map((j) => row[j]).forEach((v) => {
         const n = Math.min(v, CELL), cell = el('span', 'tg-cell' + (n === CELL ? ' full' : ''));
         for (let i = 0; i < CELL; i++) cell.append(el('i', i < n ? 'on' : ''));
         points += n;
@@ -658,7 +668,11 @@
       }
     } else if (ex.grid) {
       const g = counts(r.bars), cell = cellOf(ex);
-      g.slice(0, ex.tones).forEach((row, k) => row.forEach((v, j) => { if (v < cell) add('The ' + (cur.prog ? '1357'[k] : cur.degs[k]), 'short on beat ' + (j + 1)); }));
+      g.slice(0, ex.tones).forEach((row, k) => beatsOf(ex).forEach((j) => { if (row[j] < cell) add('The ' + (cur.prog ? '1357'[k] : cur.degs[k]), 'short on beat ' + (j + 1) + (cell - row[j] > 1 ? ' by ' + (cell - row[j]) : '')); }));
+      // and what was played in place of a chord tone, bar by bar
+      const bad = r.bars.reduce((n, bar) => n + beatsOf(ex).filter((j) => bar.notes[j] && bar.notes[j].state === 'no').length, 0), none = r.bars.reduce((n, bar) => n + beatsOf(ex).filter((j) => !bar.notes[j]).length, 0);
+      if (bad) for (let i = 0; i < bad; i++) add('Not a chord tone', '');
+      if (none) for (let i = 0; i < none; i++) add('Nothing heard on a beat that scores', '');
     } else whys.forEach((w) => { if (w && w.cls === 'bad') add(w.text.replace(/^Bar \d+: /, ''), ''); });
     return [...groups].map(([g, m]) => {
       const n = [...m.values()].reduce((x, y) => x + y, 0);
@@ -719,7 +733,7 @@
   function buildBars() {
     const box = $('bars');
     box.textContent = ''; slots = []; barEls = []; labels = []; whys = [];
-    newCalls(); seen = 0;
+    newCalls(); seen = !cur.quiz && exercise().called ? 1 : 0; // Called tones starts with two notes showing: the first, and the one its approach note leads to
     box.classList.toggle('quiz', !!cur.quiz);
     if (cur.quiz) newQuiz();
     for (let b = 0; b < BARS; b++) {
@@ -925,7 +939,8 @@
     const ex = run.ex, offStart = (i & 3) === 0 && ex.first !== null && k !== ex.first; // the bar has to start on the exercise's tone
     const count = (p) => bar.notes.filter((n) => n && n.pc === p).length;
     let state;
-    if (k < 0 || k >= ex.tones || offStart) state = 'no';
+    if (ex.beats && !ex.beats.includes(i & 3)) state = 'free'; // beats 2 and 4 of Chord tones: any note
+    else if (k < 0 || k >= ex.tones || offStart) state = 'no';
     else if (ex.grid) state = counts()[k][i & 3] >= cellOf(ex) ? 'over' : 'ok'; // 'over': its square is already full
     else if (!count(pc)) state = 'ok';
     // Triads: one note is played twice, in any octave. A third time, or a second pair, is wrong.
@@ -980,7 +995,7 @@
         : bar.notes.some((n) => n.turned) ? (u === 0 ? (bar.notes[0].turned ? 'has to start on the ' + lineAt(b * 4).label + ' you just enclosed' : 'the arpeggio goes up') : 'the scale comes down from the ' + lineAt((b - u + 1) * 4).label + ' above')
         : 'has to be ' + [0, 1, 2, 3].map((s) => lineAt(b * 4 + s).label).join(' ');
     }
-    else why = bar.notes.some((n) => !n) ? 'missed a beat' : bar.notes.some((n) => n && (n.k < 0 || n.k >= run.ex.tones)) ? 'wrong note' : bar.notes[0].offStart ? 'has to start on the ' + ['root', '3rd', '5th'][run.ex.first] : run.ex.tones === 3 ? 'needs all three notes, one of them twice' : 'same note twice';
+    else why = bar.notes.some((n) => !n) ? 'missed a beat' : run.ex.beats ? 'beats ' + run.ex.beats.map((j) => j + 1).join(' and ') + ' have to be chord tones' : bar.notes.some((n) => n && (n.k < 0 || n.k >= run.ex.tones)) ? 'wrong note' : bar.notes[0].offStart ? 'has to start on the ' + ['root', '3rd', '5th'][run.ex.first] : run.ex.tones === 3 ? 'needs all three notes, one of them twice' : 'same note twice';
     // Stepped: a bar that needed a second try is not a clean bar.
     if (marks(run.ex)) { // the notes score, not the bar: the border only says whether the bar was four chord tones
       barEls[b].classList.add(why ? 'bad' : 'good');
