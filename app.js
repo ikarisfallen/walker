@@ -81,7 +81,7 @@
   const STAGES = ['s', '80', '100', '120', '160']; // stepped, then each tempo
   // The drum loops are four bars of 4/4 each. There is no 160 loop, so 160 plays the 180 one slowed down.
   const LOOPS = { 80: 'ballad-4-4-80bpm', 100: 'medium-4-4-100bpm', 120: 'medium-4-4-120bpm', 160: 'up-4-4-180bpm' };
-  const BUILD = '13 Dec, 3:40 pm'; // when this version was made: shown in Settings, so it can be checked on the phone
+  const BUILD = '13 Dec, 6:19 pm'; // when this version was made: shown in Settings, so it can be checked on the phone
   const ANY_INPUT = new URLSearchParams(location.search).has('any'); // ?any = accept the default input (for trying it on a laptop)
 
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } };
@@ -189,42 +189,49 @@
     legacy.swap = 2;
     save('walker-days', days); save('walker-legacy', legacy);
   }
-  // The home page: two rows for each key, major then minor, easiest keys first. A row is three chords and then the
-  // three progressions made from them. Major: ii, V, I, then ii-V, V-I, ii-V-I. Minor: iiø, vii°, i, then iiø-V,
-  // V-i, iiø-V-i; its progressions use the V of the major row, and the vii°, which can stand in for that V, sits in
-  // the V's column.
+  // The home page: two rows for each key, the major and then its relative minor (C major, A minor), easiest keys
+  // first. A row is three chords and then the three progressions made from them. Major: ii, V, I, then ii-V, V-I,
+  // ii-V-I. Minor: iiø, V, i, then iiø-V, V-i, iiø-V-i. The twelve diminished chords have rows of their own at the
+  // end, in the order of the minor keys they are the vii° of.
   const KEYS = [0, 5, 7, 10, 2, 3, 9, 8, 4, 1, 11, 6]; // C F G B♭ D E♭ A A♭ E D♭ B G♭
   const KINDS = [25, 51, 251], PBARS = { 25: [0, 1, 0, 1], 51: [1, 2, 1, 2], 251: [0, 1, 2, 2] }; // the chord of each bar, as an index into the trio
+  // A diminished chord is named as the vii° of its minor key, so five of them go by their sharp names (G♯°7 in A minor).
+  const rootName = (root, type) => (type.id === 'dim7' && { 8: 'G♯', 1: 'C♯', 3: 'D♯', 6: 'F♯', 10: 'A♯' }[root]) || ROOTS[root];
+  const REL = (k) => (k + 9) % 12; // the relative minor of a major key
+  const MINORS = KEYS.map(REL);
   const trio = (k, minor) => [[(k + 2) % 12, minor ? 3 : 2], [(k + 7) % 12, 1], [k, minor ? 2 : 0]]; // ii, V, I as [root, index into TYPES]
   const pkeyOf = (kind, k, minor) => 'p' + kind + '-' + (minor ? 'min' : 'maj') + '-' + k;
   const pname = (kind, minor) => (kind === 25 ? (minor ? 'iiø–V' : 'ii–V') : kind === 51 ? (minor ? 'V–i' : 'V–I') : minor ? 'iiø–V–i' : 'ii–V–I');
-  const keyLabel = (k, minor) => ROOTS[k] + (minor ? ' minor' : ' major');
-  const cname = (root, t) => ROOTS[root] + TYPES[t].label;
+  const kroot = (k, minor) => (minor && { 6: 'F♯', 1: 'C♯', 8: 'G♯' }[k]) || ROOTS[k]; // three minor keys go by their sharp names
+  const keyLabel = (k, minor) => kroot(k, minor) + (minor ? ' minor' : ' major');
+  const cname = (root, t) => rootName(root, TYPES[t]) + TYPES[t].label;
   const knows = (root, t) => known(root + '-' + TYPES[t].id);
   const major = (k) => trio(k, false).every(([r, t]) => knows(r, t));
   const minorSide = (k) => trio(k, true).every(([r, t]) => knows(r, t));
   // A row is finished when its three chords are known and its three progressions are complete.
   const rowDone = (k, minor) => (minor ? minorSide(k) : major(k)) && KINDS.every((kind) => known(pkeyOf(kind, k, minor)));
-  // What opens the next things: the major row finished (the next key's I, and this key's minor row), and the minor
-  // ii-V-i complete (the vii°). A key finished under the old rules counts too.
+  // What opens the next things: the major row finished (the next key's I, and the row of its relative minor), and
+  // the minor ii-V-i complete (the vii°). A key finished under the old rules counts too.
   const won = (k) => rowDone(k, false) || legacy.maj.includes(k);
   const wonMin = (k) => (minorSide(k) && known(pkeyOf(251, k, true))) || legacy.min.includes(k);
   const openCount = () => ROOTS.reduce((n, _, r) => n + TYPES.filter((_t, t) => isOpen(r, t)).length, 0) + KEYS.reduce((n, k) => n + KINDS.filter((kind) => isOpenP(kind, k, false)).length + KINDS.filter((kind) => isOpenP(kind, k, true)).length, 0);
   const mname = (k) => 'the three ' + ROOTS[k] + ' major progressions (ii–V, V–I and ii–V–I)';
   const touched = (chord) => EXERCISES.some((e) => progress[pre(e.id) + ':' + chord]); // played before: never locked again
-  // What opens a chord: [is it met, how to say it]. In a key the I comes first, then its V and ii, then the minor
-  // row (iiø and i) once the major row is finished. A key's I opens when the major row of the key before it is finished.
+  // What opens a chord: [is it met, how to say it]. In a key the I comes first, then its V and ii. Once the major
+  // row is finished, the row of its relative minor opens: the iiø, the V and the i. A key's I opens when the major
+  // row of the key before it is finished.
   function gate(root, t) {
     const id = TYPES[t].id;
     if (id === 'maj7') {
       const i = KEYS.indexOf(root);
       return i ? [won(KEYS[i - 1]), 'have completed ' + mname(KEYS[i - 1])] : [true, ''];
     }
-    if (id === '7') { const k = (root + 5) % 12; return [knows(k, 0), 'know ' + cname(k, 0)]; }
-    if (id === 'm7') { const k = (root + 10) % 12; return [knows(k, 0) || won(root), 'know ' + cname(k, 0) + ', or have completed ' + mname(root)]; }
-    if (id === 'm7b5') { const k = (root + 10) % 12; return [won(k), 'have completed ' + mname(k)]; }
+    // (E7 is the V of A major and of A minor, whose row sits under C major. Am7 is the ii of G and the i of A minor.)
+    if (id === '7') { const k = (root + 5) % 12, rel = (root + 8) % 12; return [knows(k, 0) || won(rel), 'know ' + cname(k, 0) + ', or have completed ' + mname(rel)]; }
+    if (id === 'm7') { const k = (root + 10) % 12, rel = (root + 3) % 12; return [knows(k, 0) || won(rel), 'know ' + cname(k, 0) + ', or have completed ' + mname(rel)]; }
+    if (id === 'm7b5') { const rel = (root + 1) % 12; return [won(rel), 'have completed ' + mname(rel)]; }
     const k = (root + 1) % 12; // the vii° of this key
-    return [wonMin(k), 'have completed the ' + ROOTS[k] + ' minor iiø–V–i'];
+    return [wonMin(k), 'have completed the ' + keyLabel(k, true) + ' iiø–V–i'];
   }
   // What opens a progression: its chords being known.
   function gateP(kind, k, minor) {
@@ -237,7 +244,7 @@
   const openEx = (id) => isReq(id) || id === 'tones'; // never locked: the Required ones, and Chord tones, the warm-up
   const extraOpen = (chord) => OPEN_ALL || (chord ? known(chord) : ROOTS.some((_, r) => TYPES.some((t) => known(r + '-' + t.id))));
   // What to practise next: the earliest card that is open but not complete, and its first Required exercise still
-  // to do. Order: the major rows key by key (I, V, V-I, ii, ii-V, ii-V-I), then the minor rows, then the vii° chords.
+  // to do. Order: the major rows key by key (I, V, V-I, ii, ii-V, ii-V-I), then the minor rows, then the diminished chords.
   // Today's list, over every open card in that order. left: what can still count today (not finished, and not
   // already passed today with a pass that counts). done: what was passed today. wait: an open card is not complete yet.
   function todayList() {
@@ -245,8 +252,8 @@
     const chord = (root, t) => cards.push({ key: root + '-' + TYPES[t].id, name: cname(root, t), open: () => isOpen(root, t), root, t });
     const prog = (kind, k, minor) => cards.push({ key: pkeyOf(kind, k, minor), name: keyLabel(k, minor) + ' ' + pname(kind, minor), open: () => isOpenP(kind, k, minor), prog: true, kind, k, minor });
     KEYS.forEach((k) => { chord(k, 0); chord((k + 7) % 12, 1); prog(51, k, false); chord((k + 2) % 12, 2); prog(25, k, false); prog(251, k, false); });
-    KEYS.forEach((k) => { chord((k + 2) % 12, 3); chord(k, 2); prog(51, k, true); prog(25, k, true); prog(251, k, true); });
-    KEYS.forEach((k) => chord((k + 11) % 12, 4));
+    MINORS.forEach((k) => { chord((k + 2) % 12, 3); chord((k + 7) % 12, 1); chord(k, 2); prog(51, k, true); prog(25, k, true); prog(251, k, true); });
+    MINORS.forEach((k) => chord((k + 11) % 12, 4));
     let wait = false;
     cards.forEach((c) => {
       if (seen.has(c.key) || !c.open()) return; // (a minor seventh chord sits in two rows)
@@ -430,8 +437,8 @@
       b.onclick = go;
       g.append(b);
     };
-    KEYS.forEach((k) => [false, true].forEach((minor) => {
-      const chords = minor ? [[(k + 2) % 12, 3], [(k + 11) % 12, 4], [k, 2]] : trio(k, false);
+    KEYS.forEach((K) => [false, true].forEach((minor) => {
+      const k = minor ? REL(K) : K, chords = trio(k, minor);
       // A row unfolds when its first chord (the I, or the iiø) or one of its progressions is open. A minor seventh
       // chord that is open because of another row does not unfold this one.
       const anyOpen = (minor ? isOpen((k + 2) % 12, 3) : isOpen(k, 0)) || KINDS.some((kind) => isOpenP(kind, k, minor));
@@ -447,6 +454,16 @@
       chords.forEach(([r, t]) => card(r + '-' + TYPES[t].id, cname(r, t), cname(r, t), isOpen(r, t), gate(r, t)[1], () => { history.pushState({ chord: 1 }, ''); openChord(r, TYPES[t]); }, false));
       KINDS.forEach((kind) => card(pkeyOf(kind, k, minor), pname(kind, minor), keyLabel(k, minor) + ' ' + pname(kind, minor), isOpenP(kind, k, minor), gateP(kind, k, minor)[1], () => { history.pushState({ chord: 1 }, ''); openProg(k, minor, kind); }, true));
     }));
+    // The diminished chords, in the order of the minor keys they lead to. Only a name until one of them is open.
+    const dims = MINORS.map((k) => (k + 11) % 12), dimOpen = dims.some((r) => isOpen(r, 4));
+    const dlab = el(dimOpen ? 'div' : 'button', 'rowlabel' + (dimOpen ? '' : ' locked'), 'Diminished');
+    if (!dimOpen) {
+      dlab.insertAdjacentHTML('beforeend', LOCK);
+      dlab.setAttribute('aria-label', 'Diminished, locked');
+      dlab.onclick = () => toast('A diminished chord opens when the minor iiø–V–i it leads to is complete. The first is ' + cname(dims[0], 4) + ', after ' + keyLabel(MINORS[0], true) + '.');
+    }
+    g.append(dlab);
+    if (dimOpen) dims.forEach((r) => card(r + '-dim7', cname(r, 4), cname(r, 4), isOpen(r, 4), gate(r, 4)[1], () => { history.pushState({ chord: 1 }, ''); openChord(r, TYPES[4]); }, false));
   }
 
   /* ---------------- chord screen ---------------- */
@@ -454,7 +471,7 @@
   let cur = null;  // the chord on screen
   let run = null;  // the exercise in progress
 
-  const chordOf = (root, type) => ({ root, type, key: root + '-' + type.id, name: ROOTS[root] + type.label, pcs: type.iv.map((iv) => (root + iv) % 12), names: spell(root, type), scale: scaleOf(root, type, spell(root, type)).name, inside: scaleOf(root, type, spell(root, type)).inside, degs: type.deg });
+  const chordOf = (root, type) => ({ root, type, key: root + '-' + type.id, name: rootName(root, type) + type.label, pcs: type.iv.map((iv) => (root + iv) % 12), names: spell(root, type), scale: scaleOf(root, type, spell(root, type)).name, inside: scaleOf(root, type, spell(root, type)).inside, degs: type.deg });
   // openChord(root, type) is a chord's page. openChord() is the quiz over every open chord; openChord(null, null, chord)
   // is the quiz on that one chord, opened from its page (back returns there).
   function openChord(root, type, only) {
@@ -481,7 +498,7 @@
       prefs.exercise = 'tones'; save('walker-prefs', prefs);
     }
     cur = { prog: progChords(k, minor, kind), tonic: k, minor, kind, key, name };
-    $('title').textContent = ROOTS[k] + (minor ? 'm ' : ' ') + pname(kind, minor).replace(/–/g, '–\u2060'); // (no break inside the numerals) short, to fit a phone: 'C V–I', 'Cm iiø–V–i'
+    $('title').textContent = kroot(k, minor) + (minor ? 'm ' : ' ') + pname(kind, minor).replace(/–/g, '–\u2060'); // (no break inside the numerals) short, to fit a phone: 'C V–I', 'Cm iiø–V–i'
     $('title').classList.add('prog'); // and smaller, on two lines if it must
     $('home').hidden = true; $('chord').hidden = false; $('back').hidden = false; $('show-notes').hidden = false; $('info-btn').hidden = false; $('backup-btn').hidden = true;
     buildBars();
