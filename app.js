@@ -483,10 +483,11 @@
         b.classList.toggle('on', prefs[pref] === v);
         b.disabled = !!run;
         if (!b.dataset.label) b.dataset.label = b.textContent;
-        // In an exercise a tempo shows its star: half after one day, full after two.
-        const d = pref === 'tempo' && cur && !cur.quiz ? tempoDays([exercise().id], cur.key, v) : 0;
+        // In an exercise a tempo shows the medal it earns (100 bronze, 120 silver, 160 gold): a ring until it has
+        // a day, half filled after one day, filled after two. 80 earns none.
         b.textContent = b.dataset.label;
-        if (d) b.append(el('i', 'tstar t' + v + ' ' + (d === NEED ? 'f' : 'h'), '★')); // coloured by the medal that tempo earns
+        const lv = pref === 'tempo' && cur && !cur.quiz ? LEVELS.findIndex(([T]) => T === v) + 1 : 0;
+        if (lv) { const d = tempoDays([exercise().id], cur.key, v); b.append(el('i', 'tmedal n' + lv + ' d' + d)); b.setAttribute('aria-label', v + ', ' + LEVELS[lv - 1][1] + ', ' + d + ' of 2 days'); } else b.removeAttribute('aria-label');
       });
     });
     $('exercise-name').textContent = exercise().label; $('exercise').disabled = $('chord-quiz').disabled = !!run; $('ex-row').hidden = !!(cur && cur.quiz); $('chord-quiz').hidden = !!(cur && cur.prog);
