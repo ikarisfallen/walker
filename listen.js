@@ -248,7 +248,8 @@
   // Notes as they are played. Give it each block of input with the time of its first sample; it gives back the notes
   // that have started, once each, about a fifth of a second after the attack, read the same way as in a finished
   // take (detectOnsets, then pitchOver) over the last second and a half of sound.
-  function liveListener(sr, sensitivity) {
+  // onDrop, if given, is told of every attack that was read and then thrown away: { t, midi, why, conf, rise, ratio }.
+  function liveListener(sr, sensitivity, onDrop) {
     const KEEP = Math.round(sr * 1.5), LEAD = 0.3, NEED = 0.22;
     let buf = new Float32Array(0), t0 = 0, nextAt = -Infinity, lastPc = null, lastMidi = null;
     const RISE = 0.55; // how much of a note has to be new for a soft attack to count (real soft notes read 0.65 and up; a re-read of the ringing note under 0.5)
@@ -284,7 +285,8 @@
           const after = rms(on + 0.02, on + 0.12), before = rms(on - 0.045, on - 0.01);
           if (after < 0.004) continue;
           const p = pitchOver(buf, sr, on, on + 0.19);
-          if (!p || p.conf < 0.4) continue;
+          const drop = (why) => { if (onDrop) onDrop({ t: abs, midi: p ? p.midi : null, why, conf: p ? p.conf : 0, rise: p ? p.rise : 0, ratio: before > 0 ? after / before : 99 }); };
+          if (!p || p.conf < 0.4) { if (after >= before * 1.25) drop('unsure'); continue; }
           const pc = pcOf(p.midi), m = Math.round(p.midi), ringing = before >= 0.004;
           // Did the level drop just before the attack? The plucking finger rests on the string first and stops it.
           // (Measured over 24 ms at a time: shorter than one cycle of a low string, the level only shows the waveform.)
@@ -294,14 +296,15 @@
             // The note just reported, still sounding, and heard again: a string left ringing swells when a finger
             // shifts on it or the hand moves, and that is not a new note. Plucking it again more than doubles its
             // level, or stops it first; a swell does neither.
-            if (after < before * 2.2 && !(stopped && after >= before * 0.5)) continue;
+            if (after < before * 2.2 && !(stopped && after >= before * 0.5)) { if (after >= before * 1.25) drop('ring'); continue; }
           } else if (after < before * 1.25) {
             // No louder than what was already ringing. A walking line does this all the time: beat 1 is played
             // hard and rings on, and the next note is softer. It is a new note when a pitch came in with the
             // attack that was not sounding before it (rise), and it is not a small bump under a much louder ring.
             // A wobble inside a held note brings no new pitch in.
-            if (p.rise < RISE || p.conf < 0.58 || after < before * 0.3) continue;
-            if (pc === lastPc && !stopped && p.rise < 2 * RISE) continue; // the ringing note read an octave out
+            // (Only told to onDrop when it came close: every wobble in a held note passes through here.)
+            if (p.rise < RISE || p.conf < 0.58 || after < before * 0.3) { if (p.rise >= 0.25 && p.conf >= 0.45 && m !== lastMidi) drop('soft'); continue; }
+            if (pc === lastPc && !stopped && p.rise < 2 * RISE) { drop('soft'); continue; } // the ringing note read an octave out
           }
           lastPc = pc; lastMidi = m; out.push({ t: abs, midi: p.midi });
         }

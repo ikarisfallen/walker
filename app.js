@@ -81,6 +81,7 @@
   const STAGES = ['s', '80', '100', '120', '160']; // stepped, then each tempo
   // The drum loops are four bars of 4/4 each. There is no 160 loop, so 160 plays the 180 one slowed down.
   const LOOPS = { 80: 'ballad-4-4-80bpm', 100: 'medium-4-4-100bpm', 120: 'medium-4-4-120bpm', 160: 'up-4-4-180bpm' };
+  const BUILD = '13 Dec, 9:10 pm'; // when this version was made: shown in Settings, so it can be checked on the phone
   const ANY_INPUT = new URLSearchParams(location.search).has('any'); // ?any = accept the default input (for trying it on a laptop)
 
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } };
@@ -1002,11 +1003,31 @@
       run.good += points;
       score(run.good);
     }
-    note(b, why || soft ? 'Bar ' + (b + 1) + ': ' + (why || soft) : '', why ? 'bad' : 'warn');
+    // A beat with no note: what was heard there, or next to it, and why it did not count.
+    let lost = '';
+    if (run.rt && !run.ex.quiz) bar.notes.forEach((n, s) => {
+      if (n) return;
+      const i = b * 4 + s, said = run.drops[i] || run.crowd[i - 1] || run.crowd[i + 1] || run.crowd[i];
+      lost += ' Beat ' + (s + 1) + ': ' + (said || 'nothing was heard') + '.';
+    });
+    note(b, why || soft ? 'Bar ' + (b + 1) + ': ' + (why || soft) + (lost ? '.' + lost : '') : '', why ? 'bad' : 'warn');
     run.judged = b + 1;
     if (run.judged === BARS) finish();
   }
 
+  // Real time: an attack the listener heard and threw away, or a note that arrived for a beat that already had
+  // one. Kept by beat, so that a tap on a bar with a missing beat can say what happened there.
+  const noteName = (midi) => { const m = Math.round(midi); return ROOTS[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1); };
+  function beatOf(t) { return Math.round((t - latency - run.start) / run.spb); }
+  function dropped(d) {
+    if (!run || !run.rt || run.start === undefined) return;
+    const i = beatOf(d.t), x = (v) => (Math.round(v * 100) / 100);
+    if (i < 0 || i >= BARS * 4 || run.drops[i]) return;
+    const what = d.midi === null ? 'something' : noteName(d.midi);
+    run.drops[i] = d.why === 'soft' ? what + ' was heard but not counted: no louder than the note before it (new ' + x(d.rise) + ', sure ' + x(d.conf) + ', level ×' + x(d.ratio) + ')'
+      : d.why === 'ring' ? what + ' was heard but taken for the note before it still ringing (level ×' + x(d.ratio) + ')'
+      : what + ' was heard but its pitch was not clear (sure ' + x(d.conf) + ')';
+  }
   let keyed = false; // the note being taken was typed on the quiz keyboard, not played
   function heard(note) {
     if (!run) return;
@@ -1055,6 +1076,10 @@
       const b = Math.floor((x + 0.5) / 4), off = x - b * 4;
       if (off >= 2) return;
       i = b * 4; onBeat = off < 0.5;
+    }
+    if (i >= 0 && i < BARS * 4 && !note.key && !run.ex.quiz && !run.crowd[i]) { // not taken: remember why, for the bar's own note
+      if (run.bars[i >> 2].notes[i & 3]) run.crowd[i] = noteName(midi) + ' was heard too, but nearest to beat ' + ((i & 3) + 1) + ', which already had a note';
+      else if (sameAgain(i & 3)) run.crowd[i] = noteName(midi) + ' was heard on beat ' + ((i & 3) + 1) + ' but is the same note as the one before it';
     }
     if (i < 0 || i >= BARS * 4 || i < run.judged * 4 || run.bars[i >> 2].notes[i & 3] || sameAgain(i & 3)) return;
     run.last = midi; run.lastAt = note.t;
@@ -1109,7 +1134,7 @@
       let loop = null;
       if (rt && prefs.backing === 'drums') { try { loop = await drumLoop(tempo); } catch (e) { /* falls back to the metronome */ } }
       buildBars();
-      run = { rt, act: Date.now(), ex: exercise(), stage: rt ? prefs.tempo : 's', pos: 0, good: 0, judged: 0, bars: Array.from({ length: BARS }, () => ({ notes: [null, null, null, null], order: null })) };
+      run = { rt, act: Date.now(), ex: exercise(), stage: rt ? prefs.tempo : 's', pos: 0, good: 0, judged: 0, drops: [], crowd: [], bars: Array.from({ length: BARS }, () => ({ notes: [null, null, null, null], order: null })) };
       if (marks(run.ex)) tally(); else score(0);
       if (rt) {
         if (latency === null) latency = (c.outputLatency || 0.04) + 0.02;
@@ -1254,7 +1279,7 @@
     await c.captureReady;
     const src = c.createMediaStreamSource(stream), sink = c.createGain();
     const node = new AudioWorkletNode(c, 'capture', { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 1, channelCountMode: 'explicit' });
-    const listener = window.RP.analysis.liveListener(c.sampleRate, 0.5);
+    const listener = window.RP.analysis.liveListener(c.sampleRate, 0.5, dropped);
     node.port.onmessage = (ev) => {
       const d = ev.data.data;
       let peak = 0;
@@ -1473,9 +1498,10 @@
     };
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden && run) stop(); });
+  $('build').textContent = 'Version ' + BUILD;
   // A new version: when the app comes back on screen with its files changed on the server, load them. An installed
   // app can sit open for days, and would otherwise keep running the version it was opened with.
-  const FILES = ['index.html', 'styles.css', 'app.js'];
+  const FILES = ['index.html', 'styles.css', 'app.js', 'listen.js'];
   const latest = () => Promise.all(FILES.map((f) => fetch(f, { cache: 'no-cache' }).then((r) => (r.ok ? r.text() : Promise.reject())))).then((t) => t.join('')).catch(() => null);
   let loaded = null;
   latest().then((t) => { loaded = t; });
