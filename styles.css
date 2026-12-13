@@ -298,3 +298,7 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 #grid button.rowhead, .info-rh { gap: 5px; }
 #grid button.rowhead > span:first-child, .info-rh > span:first-child { font-size: 15px; }
 #grid button.rowhead svg { margin-top: 2px; }
+/* The key's button is narrow: its four stars sit in fixed-width cells, so the row is the same width in every font. */
+#grid button.rowhead { padding: 0; }
+#grid button.rowhead .stars, .info-rh .stars { font-size: 10px; }
+#grid button.rowhead .stars i, .info-rh .stars i { display: block; width: 9.5px; text-align: center; }
