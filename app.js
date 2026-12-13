@@ -252,9 +252,6 @@
   // The practice screen: every earlier day with its minutes and everything passed on it (stepped, real time, counting or not), oldest at the top, and at the
   // bottom today: what is left of the day's ten, chord by chord (only passes that can count today, on chords that
   // are open), then what has been passed today. It opens scrolled to today.
-  // How many passes can count today: what has counted so far and what is still open to do, up to the day's ten.
-  // (It can grow during the day, when a pass opens new chords.)
-  const dayTotal = () => Math.min(DAILY, todayCount() + todayList().left.length);
   function openToday() {
     const list = $('today-list'), l = todayList(), did = todayCount(), room = Math.max(0, DAILY - did);
     list.textContent = '';
@@ -289,7 +286,7 @@
     });
     const head = el('h3', 'day-head now', 'Today');
     list.append(head);
-    list.append(el('p', 'pick-note', room && !l.left.length ? did + ' passed today · ' + minsToday() + '. Everything open is done for today; the rest needs a second day.' : 'Today ' + did + ' of ' + dayTotal() + ' · ' + minsToday() + '. ' + (!room ? 'That is today’s ' + DAILY + '. Done for today.' : 'Tap one to open it. You do not have to finish the list.')));
+    list.append(el('p', 'pick-note', did + ' passed today · ' + minsToday() + '. ' + (room && !l.left.length ? 'Everything open is done for today; the rest needs a second day.' : !room ? 'That is today’s ' + DAILY + '. Done for today.' : 'Tap one to open it. You do not have to finish the list.')));
     let name = null;
     l.left.slice(0, room).forEach((it) => {
       if (it.name !== name) { name = it.name; list.append(el('h3', 'pick-group', name)); }
@@ -365,7 +362,7 @@
     } else if (nx) {
       $('next-what').textContent = 'Next: ' + nx.label + ' on ' + nx.name;
       nb.onclick = () => goTo(nx);
-      $('next-count').textContent = 'Today ' + did + ' of ' + dayTotal() + ' · ' + minsToday() + ' · ' + chords + ' of 60 known · ' + KEYS.filter(won).length + ' of 12 2-5-1s';
+      $('next-count').textContent = did + ' passed today · ' + minsToday() + ' · ' + chords + ' of 60 known · ' + KEYS.filter(won).length + ' of 12 2-5-1s';
     }
     g.textContent = '';
     g.append(el('div', 'famhead'), el('div', 'famhead', 'major'), el('div', 'famhead gap', 'dominant'), el('div', 'famhead gap', 'minor'));
