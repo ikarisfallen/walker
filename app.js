@@ -304,8 +304,8 @@
   }
   const isOpen = (root, t) => OPEN_ALL || touched(root + '-' + TYPES[t].id) || gate(root, t)[0];
   const LOGO = '<img class="logo" src="icon-192.png" alt="Walker">';
-  // Done for today: the history button's calendar, with a tick in it.
-  const DAYDONE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 10h17M8 2.5v4M16 2.5v4M8.5 15l2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  // Done for today: the history button's calendar, with a tick beside it.
+  const DAYDONE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 10h17M8 2.5v4M16 2.5v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="10.5" width="13" height="10" rx="2" fill="currentColor"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
   let toastT = 0;
   function toast(text) {
@@ -416,7 +416,7 @@
         // the chord's quiz (dim, then lit, then gold); the tick says day 1 was today. A stepped pass is not shown.
         const mk = el('span', 'marks');
         mk.append(el('span', 'qz d' + daysAt(['quiz'], chord), '?'));
-        if (waits) { const tk = el('span', 'mk-tick'); tk.innerHTML = DAYDONE; mk.append(tk); }
+        if (waits) { const tk = el('span', 'mk-tick'); tk.innerHTML = DAYDONE + '<b>✓</b>'; mk.append(tk); }
         b.append(el('span', 'cname', name), starRow([exercise().id], chord), mk);
         b.title = name + ': ' + starText(n) + (waits ? ', day 1 of 2 done today' : '');
         b.setAttribute('aria-label', name);
