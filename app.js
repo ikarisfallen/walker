@@ -441,7 +441,7 @@
       prefs.exercise = 'tones'; save('walker-prefs', prefs);
     }
     cur = type ? chordOf(root, type) : only ? { quiz: true, only, key: only.key, name: only.name } : { quiz: true, key: 'quiz' + (prefs.ask === 'all' ? '' : prefs.ask), name: 'Quiz' }; // one interval keeps its own pass mark
-    $('title').textContent = cur.name;
+    $('title').textContent = cur.name; $('title').classList.remove('prog');
     $('home').hidden = true; $('chord').hidden = false; $('back').hidden = false; $('show-notes').hidden = !!cur.quiz; $('info-btn').hidden = false; $('backup-btn').hidden = true;
     buildBars();
     say('');
@@ -459,7 +459,8 @@
       prefs.exercise = 'tones'; save('walker-prefs', prefs);
     }
     cur = { prog: progChords(k, minor, kind), tonic: k, minor, kind, key, name };
-    $('title').textContent = cur.name;
+    $('title').textContent = ROOTS[k] + (minor ? 'm ' : ' ') + pname(kind, minor).replace(/–/g, '–\u2060'); // (no break inside the numerals) short, to fit a phone: 'C V–I', 'Cm iiø–V–i'
+    $('title').classList.add('prog'); // and smaller, on two lines if it must
     $('home').hidden = true; $('chord').hidden = false; $('back').hidden = false; $('show-notes').hidden = false; $('info-btn').hidden = false; $('backup-btn').hidden = true;
     buildBars();
     say('');
@@ -470,6 +471,7 @@
   function closeChord() {
     stop();
     cur = null;
+    $('title').classList.remove('prog');
     $('title').innerHTML = LOGO; // the home page shows the app's icon in place of its name
     $('home').hidden = false; $('chord').hidden = true; $('back').hidden = true; $('show-notes').hidden = true; $('info-btn').hidden = $('backup-btn').hidden = false;
     renderHome();

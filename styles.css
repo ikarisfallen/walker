@@ -325,3 +325,5 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 .tmedal.n2 { --m: #d3dbe5; } .tmedal.n3 { --m: #f2c230; }
 .tmedal.d1 { background: linear-gradient(90deg, var(--m) 50%, transparent 50%); }
 .tmedal.d2 { background: var(--m); }
+/* A progression's title is longer than a chord's: smaller, and it may break after the key. */
+h1.prog { font-size: 18px; line-height: 1.1; white-space: normal; }
