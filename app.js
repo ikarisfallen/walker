@@ -34,8 +34,9 @@
       play: 'In each line of four bars, the bars start on the 1, the 3, the 5, then the 7. Beats 2 and 3 climb: each is the next chord tone up from the note before it (from the 3: 5 then 7; from the 7: 1 then 3). Beat 4 is an approach note, a half step above or below the note that starts the next bar, and then you land on that very note. The last bar leads back to the 1. Every landing after a clean climb adds a mark. Fill the grid: land on each of the four notes from below and from above.' },
     { id: 'enclose', demo: 'C2:1 G2:any F2:↑ D♯2:↓ | E2:3 C3:any F♯2:↓ A2:↑ | G2:5', label: 'Enclosures', tones: 4, first: null, noRepeat: 0, join: true, enc: true, max: 16, pass: 14,
       play: 'In each line of four bars, the bars start on the 1, the 3, the 5, then the 7. Beat 2 is free: play anything. Beats 3 and 4 enclose the note that starts the next bar: one of them is just above it (a half step or a whole step), the other a half step below it, in either order, and then you land on that very note. The last bar leads back to the 1. Every landing adds a mark. Fill the grid: land on each of 1, 3, 5 and 7 twice from above-then-below and twice from below-then-above.' },
-    { id: 'targets', demo: 'C2:1 D2:any G2:5 F2:½ | E2:3 G♭2:any B2:7 A♭2:½ | G2:5', label: 'Targets on 1 and 3', tones: 4, first: null, noRepeat: 0, join: true, beat3: true, max: 16, pass: 14,
-      play: 'In each line of four bars, the bars start on the 1, the 3, the 5, then the 7. Beat 2 is free: play anything. Beat 3 is a chord tone, any one but the note the bar started on. Beat 4 is an approach note, a half step above or below the note that starts the next bar, and then you land on that very note. The last bar leads back to the 1. Every bar that gets all of that right adds a mark for its beat 3 note. Fill the grid: put each of the four notes on beat 3 four times.' },
+    // beats: the beats that have to be chord tones, and that score (the others are free).
+    { id: 'targets', demo: 'C2:1 D2:any E2:3 F2:any | G2:5 A2:any B2:7 D3:any', label: 'Chord tones, 1 & 3', tones: 4, first: null, noRepeat: 0, grid: true, beats: [0, 2], max: 32, pass: 28,
+      play: 'Beats 1 and 3 are chord tones: the 1, 3, 5 or 7 of the chord. Beats 2 and 4 are free: play any note. The grid at the bottom has a square for each chord tone on beat 1 and on beat 3. Every chord tone you play there adds a mark to its square, and a square holds 4. Fill all 32: each chord tone on beat 1 four times and on beat 3 four times.' },
     { id: 'arpexit', demo: 'C2:1 E2:3 G2:5 B2:7 | A2:any G2:any D2:any D♯2:½ | E2:3 G2:5 B2:7 C3:1', label: 'Arpeggio, then exit', tones: 4, first: null, noRepeat: 0, join: true, two: true, units: [0, 1, 2, 3, 3, 2, 1, 0], max: 8, pass: 7,
       play: 'Two bars at a time. Bar one is the arpeggio going up, starting one chord tone higher each time and then coming back down: 1 3 5 7, 3 5 7 1, 5 7 1 3, 7 1 3 5, then 7 1 3 5, 5 7 1 3, 3 5 7 1, 1 3 5 7. Bar two is the way out: beats 1 to 3 are free, and beat 4 is an approach note, a half step above or below the note that starts the next arpeggio. Then you land on that very note. The last bar leads back to the 1. Every landing after a clean arpeggio adds a mark. Fill the grid: land on each of the four notes once from below and once from above.' },
     { id: 'called', demo: 'C2:1 D2:any F2:any D♯2:½ | E2:3 G2:any A2:any A♯2:½ | B2:7', label: 'Called tones', tones: 4, first: null, noRepeat: 0, join: true, called: true, max: 16, pass: 14,
@@ -102,7 +103,7 @@
   if (prefs.ask === '0') prefs.ask = 'all'; // the quiz no longer asks roots
   const TEMPOS = ['80', '100', '120', '160'], NEED = 2;
   const pre = (id) => ({ tones: 'g', triad: 'g3' }[id] || id);
-  const GATES = [{ label: 'Targets on 1 and 3', ids: ['targets'] }, { label: 'Approach notes, up', ids: ['approach'] }, { label: 'Approach notes, down', ids: ['approachdown'] }, { label: 'Called tones', ids: ['called'] }, { label: 'Quiz', ids: ['quiz'] }]; // the quiz is the chord's own, opened from its page
+  const GATES = [{ label: 'Chord tones, 1 & 3', ids: ['targets'] }, { label: 'Approach notes, up', ids: ['approach'] }, { label: 'Approach notes, down', ids: ['approachdown'] }, { label: 'Called tones', ids: ['called'] }, { label: 'Quiz', ids: ['quiz'] }]; // the quiz is the chord's own, opened from its page
   const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
   // Stars. Each tempo is one star: half for a real-time pass at that tempo or faster, full once that has happened
   // on two different days. 'walker-days' holds { tempo: [days] } per exercise and chord (a bare list, from before
@@ -397,7 +398,7 @@
     g.textContent = '';
     const ex = exercise(), req = isReq(prefs.exercise);
     // A card, in three rows: the name, the medals, and the marks. The medals are the four Required exercises'
-    // (Targets on 1 and 3, Approach up, Approach down, Called tones), with the chosen one ringed; with an Additional
+    // (Chord tones 1 & 3, Approach up, Approach down, Called tones), with the chosen one ringed; with an Additional
     // exercise chosen there is one medal, its own. The ? is the chord's quiz (dim, then lit, then gold), and the
     // calendar and tick say day 1 was today. The border is the card's own medal: silver is complete, gold is all at 160.
     const card = (key, name, full, open, clause, go, isProg) => {
