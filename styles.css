@@ -27,7 +27,6 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 
 /* Start screen: chords across, notes down. */
 #grid { display: grid; grid-template-columns: 42px repeat(6, 1fr); gap: 4px; }
-#grid > :nth-child(7n + 1):nth-child(n + 8), #grid > :nth-child(7n + 3):nth-child(n + 8) { margin-left: 6px; } /* gaps between the three groups */
 #next { flex: none; display: flex; flex-direction: column; gap: 2px; align-items: flex-start; padding: 8px 12px; text-align: left; background: #1b2740; border-color: var(--accent); }
 #next[hidden] { display: none; }
 #next-what { font-size: 16px; font-weight: 600; }
@@ -37,7 +36,7 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 .seg button svg { width: 12px; height: 12px; margin-left: 5px; vertical-align: -1px; }
 #home { overflow: hidden; } /* the exercise and Quiz buttons stay put; only the grid scrolls */
 #grid { flex: 1; min-height: 0; overflow-y: auto; align-content: start; padding-bottom: 12px; }
-.famhead, .colhead { position: sticky; background: var(--bg); box-shadow: 0 0 0 4px var(--bg), -7px 0 0 4px var(--bg); }
+.famhead, .colhead { position: static; background: var(--bg); box-shadow: 0 0 0 4px var(--bg), -7px 0 0 4px var(--bg); }
 .famhead { top: 0; z-index: 3; height: 18px; }
 .colhead { top: 22px; z-index: 2; }
 .famhead:empty { border: 0 !important; grid-column: auto !important; }
@@ -73,12 +72,6 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 .cell { position: relative; height: 48px; min-width: 0; border-radius: 8px; border: 0; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
 .cell.dot::before { content: ''; position: absolute; top: 5px; left: 5px; width: 5px; height: 5px; border-radius: 50%; background: #9fb0c4; }
 .cell.new { background: #1c2530; }
-.cell.lv0 { background: #6b2a2a; }
-.cell.lv1 { background: #8a4b1f; }
-.cell.lv2 { background: #86731c; }
-.cell.lv3 { background: #5d7f1f; }
-.cell.lv4 { background: #2f8a3a; }
-.cell.lv5 { background: #19b06f; }
 .cell.locked { background: #141b23; color: #3d4a59; }
 .cell.locked svg { width: 18px; height: 18px; }
 .cell.tried { background: #35506e; }
@@ -306,3 +299,32 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 #losses { margin: 0 2px 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); font-size: 13px; line-height: 1.35; }
 #losses b { display: block; margin-bottom: 3px; font-size: 12px; color: var(--dim); font-weight: 600; }
 #losses p { margin: 0; }
+/* The grid: six cards a row, the row's name above it. */
+#grid { grid-template-columns: repeat(6, 1fr); }
+#grid .rowlabel { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; height: auto; margin: 8px 2px 0; padding: 0; border: 0; background: none; font-size: 13px; font-weight: 600; color: var(--dim); text-align: left; }
+#grid .rowlabel:first-child { margin-top: 0; }
+#grid .rowlabel.done { color: #e0b23a; }
+#grid .rowlabel.locked { margin-top: 2px; color: #4d5b6b; font-weight: 500; }
+#grid .rowlabel svg { width: 11px; height: 11px; }
+/* Medals: a dot for each exercise. Grey, bronze, silver, gold; split when the next one has its first day. */
+.pips { display: flex; align-items: center; gap: 4px; height: 11px; }
+.pip { --c: #2b3745; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.cell.tried .pip { --c: #1d2a3a; }
+.pips .pip.m1 { --c: #c57f45; } .pips .pip.m2 { --c: #d3dbe5; } .pips .pip.m3 { --c: #f2c230; }
+.pip.half.n1 { background: linear-gradient(90deg, #c57f45 50%, var(--c) 50%); }
+.pip.half.n2 { background: linear-gradient(90deg, #d3dbe5 50%, var(--c) 50%); }
+.pip.half.n3 { background: linear-gradient(90deg, #f2c230 50%, var(--c) 50%); }
+.pip.sel { outline: 1px solid rgba(255, 255, 255, 0.9); outline-offset: 1px; }
+.pips.big { height: 56px; justify-content: center; }
+.pips.big .pip { width: 16px; height: 16px; }
+/* The card's own medal is its border. */
+.cell.lv1 { box-shadow: inset 0 0 0 2px #c57f45; }
+.cell.lv2 { box-shadow: inset 0 0 0 2px #d3dbe5; }
+.cell.lv3 { box-shadow: inset 0 0 0 2px #e0b23a; background: #3a3320; }
+#grid .cell.pcard .cname, .info-pic .cell.pcard .cname { font-size: 11px; letter-spacing: -0.2px; }
+/* A tempo's mark in the exercise page takes the colour of the medal that tempo earns. */
+.tstar.t80 { color: #9fb0c3; } .tstar.t100 { color: #c57f45; } .tstar.t120 { color: #d3dbe5; } .tstar.t160 { color: #f2c230; }
+.tstar.h.t80 { background: linear-gradient(90deg, #9fb0c3 50%, rgba(255, 255, 255, 0.25) 50%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.tstar.h.t100 { background: linear-gradient(90deg, #c57f45 50%, rgba(255, 255, 255, 0.25) 50%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.tstar.h.t120 { background: linear-gradient(90deg, #d3dbe5 50%, rgba(255, 255, 255, 0.25) 50%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.tstar.h.t160 { background: linear-gradient(90deg, #f2c230 50%, rgba(255, 255, 255, 0.25) 50%); -webkit-background-clip: text; background-clip: text; color: transparent; }
