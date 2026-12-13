@@ -34,8 +34,9 @@
 
   // Returns onset times in seconds from the start of `x`.
   // sensitivity: 0 (only strong attacks) … 1 (everything).
-  // loose: also give the attacks that do not raise the level (a note played softer than the one still ringing).
-  // The caller then has to tell those from a wobble inside a held note, by what pitch came in.
+  // loose: also give the attacks that do not raise the level (a note played softer than the one still ringing), as
+  // [{ t, strong }]: strong = it raised the level. The caller has to tell the others from a wobble inside a held
+  // note, by what pitch came in.
   function detectOnsets(input, inputSr, sensitivity, loose) {
     // Work at ~24 kHz with log-spaced bands (8 per octave): plenty for attacks, and fast.
     const dec = Math.max(1, Math.round(inputSr / 24000));
@@ -110,7 +111,14 @@
       for (let k = Math.max(0, f - 12); k <= f - 1; k++) dip = Math.min(dip, rms[k]);
       let peak = 0;
       for (let k = f; k <= Math.min(nFrames - 1, f + 6); k++) peak = Math.max(peak, rms[k]);
-      if (!loose && peak < before * 1.2 && !(dip < before * 0.6 && peak >= dip * 2)) continue;
+      const strong = !(peak < before * 1.2 && !(dip < before * 0.6 && peak >= dip * 2));
+      if (!strong && !loose) continue;
+      if (f - last < minGap && loose && strong && out.length && !out[out.length - 1].strong) {
+        // A weak detection (the finger landing, a wobble) just before a real attack: the attack is the note.
+        out[out.length - 1] = { frame: f, strength: v, strong };
+        last = f;
+        continue;
+      }
       if (f - last < minGap) {
         // Two detections this close are one note: often the finger or bow
         // noise, then the string blooming. The note starts at the first one,
@@ -118,10 +126,11 @@
         if (out.length) out[out.length - 1].strength = Math.max(out[out.length - 1].strength, v);
         continue;
       }
-      out.push({ frame: f, strength: v });
+      out.push({ frame: f, strength: v, strong });
       last = f;
     }
-    return backtrack(x, sr, out.map((o) => (o.frame * H + N / 2) / sr));
+    const times = backtrack(x, sr, out.map((o) => (o.frame * H + N / 2) / sr));
+    return loose ? times.map((t, i) => ({ t, strong: out[i].strong })) : times;
   }
 
   // The flux peak is where a note's sound is surging most, which on a pluck
@@ -181,6 +190,7 @@
   // detector reports that phantom (D3 over a ringing G2 reads as G1). So the candidates the period detector
   // offers are each checked against the spectrum: a real new note has energy at its own fundamental, and that
   // energy was not there just before the attack. Returns { midi (fractional, sounding), conf 0..1 } or null.
+  const HANN = new Map();
   function pitchOver(x, sr, t, end) {
     const dec = Math.max(1, Math.round(sr / 12000)), fs = sr / dec;
     const span = Math.max(0.07, Math.min(0.25, (end === undefined || end === null ? t + 1 : end) - t - 0.035));
@@ -215,11 +225,12 @@
 
     // Amplitude of one frequency in a window (Goertzel with a Hann window), remembered per frequency.
     const memo = new Map();
+    const hannOf = (n) => { let w = HANN.get(n); if (!w) { w = new Float64Array(n); for (let i = 0; i < n; i++) w[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (n - 1)); HANN.set(n, w); } return w; };
     const amp = (y, f, tag) => {
       if (!y || f >= fs / 2) return 0;
       const key = tag + Math.round(f * 8); if (memo.has(key)) return memo.get(key);
-      const w = (2 * Math.PI * f) / fs, cw = 2 * Math.cos(w), n = y.length; let s1 = 0, s2 = 0, norm = 0;
-      for (let i = 0; i < n; i++) { const h = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (n - 1)), s0 = y[i] * h + cw * s1 - s2; s2 = s1; s1 = s0; norm += h; }
+      const w = (2 * Math.PI * f) / fs, cw = 2 * Math.cos(w), n = y.length, win = hannOf(n); let s1 = 0, s2 = 0, norm = 0;
+      for (let i = 0; i < n; i++) { const h = win[i], s0 = y[i] * h + cw * s1 - s2; s2 = s1; s1 = s0; norm += h; }
       const v = Math.sqrt(Math.max(0, s1 * s1 + s2 * s2 - cw * s1 * s2)) / (norm / 2); memo.set(key, v); return v;
     };
     const WT = [1, 0.8, 0.6, 0.45, 0.3, 0.2];
@@ -254,7 +265,7 @@
     let buf = new Float32Array(0), t0 = 0, nextAt = -Infinity, lastPc = null, lastMidi = null;
     const RISE = 0.55; // how much of a note has to be new for a soft attack to count (real soft notes read 0.65 and up; a re-read of the ringing note under 0.5)
     const pcOf = (m) => ((Math.round(m) % 12) + 12) % 12;
-    const done = [];
+    const done = [], soft = []; // attacks already dealt with; soft ones already read
     const clock = () => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now());
     const rms = (from, to) => { const a = Math.max(0, Math.round(from * sr)), b = Math.min(buf.length, Math.round(to * sr)); let e = 0; for (let i = a; i < b; i++) e += buf[i] * buf[i]; return b > a ? Math.sqrt(e / (b - a)) : 0; };
     return {
@@ -271,44 +282,55 @@
         //    reaches the level a note needs, there is nothing to find.
         //  - It never takes more than about a third of the time. After an analysis that cost c ms, the next one
         //    waits until 3c ms of sound have gone by. On a fast machine that is every block; on a slow or busy one
-        //    it thins out instead of piling up behind the audio. No note is lost: the buffer holds a second and a
-        //    half, and a note stays in reach for over a second.
+        //    it thins out instead of piling up behind the audio. The buffer holds a second and a half and a note
+        //    stays in reach for about a second, so the wait is never allowed past a third of a second.
         if (t < nextAt) return out;
         let loud = 0; for (let i = Math.max(0, buf.length - Math.round(sr * 0.6)); i < buf.length; i += 2) { const v = buf[i] < 0 ? -buf[i] : buf[i]; if (v > loud) loud = v; }
         if (loud < 0.004) return out;
         const began = clock();
-        for (const on of detectOnsets(buf, sr, sensitivity, true)) {
+        let softReads = 0;
+        for (const o of detectOnsets(buf, sr, sensitivity, true)) {
+          const on = o.t;
           if (on < LEAD || on > len - NEED) continue; // needs sound before it and enough of the note after it
           const abs = t0 + on;
-          if (done.some((d) => Math.abs(d - abs) < 0.09)) continue;
-          done.push(abs); if (done.length > 16) done.shift();
+          if (done.some((d) => Math.abs(d - abs) < 0.09)) continue; // already reported (or looked at as a real attack)
           const after = rms(on + 0.02, on + 0.12), before = rms(on - 0.045, on - 0.01);
-          if (after < 0.004) continue;
-          const p = pitchOver(buf, sr, on, on + 0.19);
-          const drop = (why) => { if (onDrop) onDrop({ t: abs, midi: p ? p.midi : null, why, conf: p ? p.conf : 0, rise: p ? p.rise : 0, ratio: before > 0 ? after / before : 99 }); };
-          if (!p || p.conf < 0.4) { if (after >= before * 1.25) drop('unsure'); continue; }
-          const pc = pcOf(p.midi), m = Math.round(p.midi), ringing = before >= 0.004;
-          // Did the level drop just before the attack? The plucking finger rests on the string first and stops it.
-          // (Measured over 24 ms at a time: shorter than one cycle of a low string, the level only shows the waveform.)
-          let dip = Infinity; for (let u = on - 0.04; u <= on + 0.002; u += 0.006) dip = Math.min(dip, rms(u - 0.012, u + 0.012));
-          const stopped = dip < before * 0.5;
-          if (ringing && m === lastMidi) {
+          const rising = o.strong && after >= before * 1.25;
+          const drop = (why, p) => { if (onDrop) onDrop({ t: abs, midi: p ? p.midi : null, why, conf: p ? p.conf : 0, rise: p ? p.rise : 0, ratio: before > 0 ? after / before : 99 }); };
+          if (rising) {
+            // A real attack is louder than what came just before it. This is the listener as it has always been.
+            done.push(abs); if (done.length > 24) done.shift();
+            if (after < 0.004) continue;
+            const p = pitchOver(buf, sr, on, on + 0.19);
+            if (!p || p.conf < 0.4) { drop('unsure', p); continue; }
             // The note just reported, still sounding, and heard again: a string left ringing swells when a finger
             // shifts on it or the hand moves, and that is not a new note. Plucking it again more than doubles its
-            // level, or stops it first; a swell does neither.
-            if (after < before * 2.2 && !(stopped && after >= before * 0.5)) { if (after >= before * 1.25) drop('ring'); continue; }
-          } else if (after < before * 1.25) {
-            // No louder than what was already ringing. A walking line does this all the time: beat 1 is played
-            // hard and rings on, and the next note is softer. It is a new note when a pitch came in with the
-            // attack that was not sounding before it (rise), and it is not a small bump under a much louder ring.
-            // A wobble inside a held note brings no new pitch in.
-            // (Only told to onDrop when it came close: every wobble in a held note passes through here.)
-            if (p.rise < RISE || p.conf < 0.58 || after < before * 0.3) { if (p.rise >= 0.25 && p.conf >= 0.45 && m !== lastMidi) drop('soft'); continue; }
-            if (pc === lastPc && !stopped && p.rise < 2 * RISE) { drop('soft'); continue; } // the ringing note read an octave out
+            // level (the ring has died back, or the finger stopped it first); a swell does not.
+            if (before >= 0.004 && pcOf(p.midi) === lastPc && after < before * 2.2) { drop('ring', p); continue; }
+            lastPc = pcOf(p.midi); lastMidi = Math.round(p.midi); out.push({ t: abs, midi: p.midi });
+            continue;
           }
+          // No louder than what was already ringing. A walking line does this all the time: beat 1 is played hard
+          // and rings on, and the next note is softer. It is a new note when a pitch came in with the attack that
+          // was not sounding before it (rise), and it is not a small bump under a much louder ring. A wobble
+          // inside a held note brings no new pitch in. One thrown away here is only remembered so as not to read
+          // it again: it must not hide a real attack that follows it closely (the finger lands, then plucks).
+          if (after < 0.004 || after < before * 0.3) continue;
+          if (soft.some((d) => Math.abs(d - abs) < 0.025)) continue;
+          if (softReads >= 1) continue; // (the rest wait for the next pass: each read costs time, and a pass that takes long delays the next one)
+          softReads++;
+          soft.push(abs); if (soft.length > 48) soft.shift();
+          const p = pitchOver(buf, sr, on, on + 0.19);
+          if (!p) continue;
+          const pc = pcOf(p.midi), m = Math.round(p.midi);
+          if (m === lastMidi) continue; // the note still ringing, read again
+          if (p.rise < RISE || p.conf < 0.58) { if (p.rise >= 0.25 && p.conf >= 0.45) drop('soft', p); continue; }
+          if (pc === lastPc && p.rise < 2 * RISE) { drop('soft', p); continue; } // the ringing note read an octave out
+          done.push(abs); if (done.length > 24) done.shift();
           lastPc = pc; lastMidi = m; out.push({ t: abs, midi: p.midi });
         }
-        nextAt = t + (3 * (clock() - began)) / 1000 - data.length / sr;
+        // (Never longer than a third of a second: a note is only in reach for about a second.)
+        nextAt = t + Math.min(0.33, (3 * (clock() - began)) / 1000) - data.length / sr;
         return out;
       },
     };
