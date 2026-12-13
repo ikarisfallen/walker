@@ -34,7 +34,9 @@
 
   // Returns onset times in seconds from the start of `x`.
   // sensitivity: 0 (only strong attacks) … 1 (everything).
-  function detectOnsets(input, inputSr, sensitivity) {
+  // loose: also give the attacks that do not raise the level (a note played softer than the one still ringing).
+  // The caller then has to tell those from a wobble inside a held note, by what pitch came in.
+  function detectOnsets(input, inputSr, sensitivity, loose) {
     // Work at ~24 kHz with log-spaced bands (8 per octave): plenty for attacks, and fast.
     const dec = Math.max(1, Math.round(inputSr / 24000));
     const sr = inputSr / dec;
@@ -108,7 +110,7 @@
       for (let k = Math.max(0, f - 12); k <= f - 1; k++) dip = Math.min(dip, rms[k]);
       let peak = 0;
       for (let k = f; k <= Math.min(nFrames - 1, f + 6); k++) peak = Math.max(peak, rms[k]);
-      if (peak < before * 1.2 && !(dip < before * 0.6 && peak >= dip * 2)) continue;
+      if (!loose && peak < before * 1.2 && !(dip < before * 0.6 && peak >= dip * 2)) continue;
       if (f - last < minGap) {
         // Two detections this close are one note: often the finger or bow
         // noise, then the string blooming. The note starts at the first one,
@@ -233,14 +235,14 @@
       return s * k;
     };
     const rank = (part) => cands.map((c) => ({ c, s: score(c.f, part) })).sort((p, q) => q.s - p.s);
-    let r = rank(rose);
-    if (!pre || r[0].s < 0.05 * level) r = rank(now); // nothing rose (the same note plucked again while it rings): what is sounding now
+    let r = rank(rose), rise = pre ? r[0].s / level : 0; // rise: how much of the note came in with this attack
+    if (!pre || r[0].s < 0.05 * level) { r = rank(now); rise = 0; } // nothing rose (the same note plucked again while it rings): what is sounding now
     if (r[0].s <= 0) return null;
     // Prefer an exactly tuned candidate over the semitone grid when one sits on the same note.
     let best = r[0];
     if (best.c.grid) { const tuned = r.find((o) => !o.c.grid && Math.abs(12 * Math.log2(o.c.f / best.c.f)) < 0.6 && o.s >= 0.6 * best.s); if (tuned) best = tuned; }
     const second = r.find((o) => Math.abs(12 * Math.log2(o.c.f / best.c.f)) > 0.6);
-    return { midi: 69 + 12 * Math.log2(best.c.f / 440), conf: second && second.s > 0 ? best.s / (best.s + second.s) : 1 };
+    return { midi: 69 + 12 * Math.log2(best.c.f / 440), conf: second && second.s > 0 ? best.s / (best.s + second.s) : 1, rise };
   }
 
   // Notes as they are played. Give it each block of input with the time of its first sample; it gives back the notes
@@ -248,7 +250,8 @@
   // take (detectOnsets, then pitchOver) over the last second and a half of sound.
   function liveListener(sr, sensitivity) {
     const KEEP = Math.round(sr * 1.5), LEAD = 0.3, NEED = 0.22;
-    let buf = new Float32Array(0), t0 = 0, nextAt = -Infinity, lastPc = null;
+    let buf = new Float32Array(0), t0 = 0, nextAt = -Infinity, lastPc = null, lastMidi = null;
+    const RISE = 0.55; // how much of a note has to be new for a soft attack to count (real soft notes read 0.65 and up; a re-read of the ringing note under 0.5)
     const pcOf = (m) => ((Math.round(m) % 12) + 12) % 12;
     const done = [];
     const clock = () => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now());
@@ -273,21 +276,34 @@
         let loud = 0; for (let i = Math.max(0, buf.length - Math.round(sr * 0.6)); i < buf.length; i += 2) { const v = buf[i] < 0 ? -buf[i] : buf[i]; if (v > loud) loud = v; }
         if (loud < 0.004) return out;
         const began = clock();
-        for (const on of detectOnsets(buf, sr, sensitivity)) {
+        for (const on of detectOnsets(buf, sr, sensitivity, true)) {
           if (on < LEAD || on > len - NEED) continue; // needs sound before it and enough of the note after it
           const abs = t0 + on;
           if (done.some((d) => Math.abs(d - abs) < 0.09)) continue;
           done.push(abs); if (done.length > 16) done.shift();
-          // A real attack is louder than what came just before it. A wobble inside a note that is dying away is not.
           const after = rms(on + 0.02, on + 0.12), before = rms(on - 0.045, on - 0.01);
-          if (after < 0.004 || after < before * 1.25) continue;
+          if (after < 0.004) continue;
           const p = pitchOver(buf, sr, on, on + 0.19);
           if (!p || p.conf < 0.4) continue;
-          // The note just reported, still sounding, and heard again: a string left ringing swells when a finger
-          // shifts on it or the hand moves, and that is not a new note. Plucking it again more than doubles its
-          // level (the ring has died back, or the finger stopped it first); a swell does not.
-          if (before >= 0.004 && pcOf(p.midi) === lastPc && after < before * 2.2) continue;
-          lastPc = pcOf(p.midi); out.push({ t: abs, midi: p.midi });
+          const pc = pcOf(p.midi), m = Math.round(p.midi), ringing = before >= 0.004;
+          // Did the level drop just before the attack? The plucking finger rests on the string first and stops it.
+          // (Measured over 24 ms at a time: shorter than one cycle of a low string, the level only shows the waveform.)
+          let dip = Infinity; for (let u = on - 0.04; u <= on + 0.002; u += 0.006) dip = Math.min(dip, rms(u - 0.012, u + 0.012));
+          const stopped = dip < before * 0.5;
+          if (ringing && m === lastMidi) {
+            // The note just reported, still sounding, and heard again: a string left ringing swells when a finger
+            // shifts on it or the hand moves, and that is not a new note. Plucking it again more than doubles its
+            // level, or stops it first; a swell does neither.
+            if (after < before * 2.2 && !(stopped && after >= before * 0.5)) continue;
+          } else if (after < before * 1.25) {
+            // No louder than what was already ringing. A walking line does this all the time: beat 1 is played
+            // hard and rings on, and the next note is softer. It is a new note when a pitch came in with the
+            // attack that was not sounding before it (rise), and it is not a small bump under a much louder ring.
+            // A wobble inside a held note brings no new pitch in.
+            if (p.rise < RISE || p.conf < 0.58 || after < before * 0.3) continue;
+            if (pc === lastPc && !stopped && p.rise < 2 * RISE) continue; // the ringing note read an octave out
+          }
+          lastPc = pc; lastMidi = m; out.push({ t: abs, midi: p.midi });
         }
         nextAt = t + (3 * (clock() - began)) / 1000 - data.length / sr;
         return out;
