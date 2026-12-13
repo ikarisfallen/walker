@@ -286,7 +286,7 @@
     });
     const head = el('h3', 'day-head now', 'Today');
     list.append(head);
-    list.append(el('p', 'pick-note', 'Today ' + did + ' of ' + DAILY + ' · ' + minsToday() + '. ' + (!room ? 'That is today’s ' + DAILY + '. Done for today.' : !l.left.length ? 'Nothing is left that can count today: everything open needs its second day.' : 'Tap one to open it. You do not have to finish the list.')));
+    list.append(el('p', 'pick-note', room && !l.left.length ? did + ' passed today · ' + minsToday() + '. Everything open is done for today; the rest needs a second day.' : 'Today ' + did + ' of ' + DAILY + ' · ' + minsToday() + '. ' + (!room ? 'That is today’s ' + DAILY + '. Done for today.' : 'Tap one to open it. You do not have to finish the list.')));
     let name = null;
     l.left.slice(0, room).forEach((it) => {
       if (it.name !== name) { name = it.name; list.append(el('h3', 'pick-group', name)); }
