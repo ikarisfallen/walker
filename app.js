@@ -102,7 +102,7 @@
   if (prefs.ask === '0') prefs.ask = 'all'; // the quiz no longer asks roots
   const TEMPOS = ['80', '100', '120', '160'], NEED = 2;
   const pre = (id) => ({ tones: 'g', triad: 'g3' }[id] || id);
-  const GATES = [{ label: 'Approach notes, up', ids: ['approach'] }, { label: 'Approach notes, down', ids: ['approachdown'] }, { label: 'Targets on 1 and 3', ids: ['targets'] }, { label: 'Called tones', ids: ['called'] }, { label: 'Quiz', ids: ['quiz'] }]; // the quiz is the chord's own, opened from its page
+  const GATES = [{ label: 'Targets on 1 and 3', ids: ['targets'] }, { label: 'Approach notes, up', ids: ['approach'] }, { label: 'Approach notes, down', ids: ['approachdown'] }, { label: 'Called tones', ids: ['called'] }, { label: 'Quiz', ids: ['quiz'] }]; // the quiz is the chord's own, opened from its page
   const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
   // Stars. Each tempo is one star: half for a real-time pass at that tempo or faster, full once that has happened
   // on two different days. 'walker-days' holds { tempo: [days] } per exercise and chord (a bare list, from before
@@ -397,7 +397,7 @@
     g.textContent = '';
     const ex = exercise(), req = isReq(prefs.exercise);
     // A card, in three rows: the name, the medals, and the marks. The medals are the four Required exercises'
-    // (Approach up, Approach down, Targets on 1 and 3, Called tones), with the chosen one ringed; with an Additional
+    // (Targets on 1 and 3, Approach up, Approach down, Called tones), with the chosen one ringed; with an Additional
     // exercise chosen there is one medal, its own. The ? is the chord's quiz (dim, then lit, then gold), and the
     // calendar and tick say day 1 was today. The border is the card's own medal: silver is complete, gold is all at 160.
     const card = (key, name, full, open, clause, go, isProg) => {
@@ -1375,7 +1375,7 @@
     const req = (e) => isReq(e.id), shut = !extraOpen(cur && !cur.quiz ? cur.key : null), onProg = !!(cur && cur.prog); // are the Additional ones locked here?
     const either = GATES.filter((g) => g.ids.length > 1).flatMap((g) => g.ids);
     let group = null;
-    EXERCISES.filter(req).concat(EXERCISES.filter((e) => !req(e))).forEach((e) => {
+    REQUIRED.map((id) => EXERCISES.find((e) => e.id === id)).filter(Boolean).concat(EXERCISES.filter((e) => !req(e))).forEach((e) => { // the Required ones in the order a card takes them
       if (group !== req(e)) {
         group = req(e);
         list.append(el('h3', 'pick-group', group ? 'Required' : 'Additional'), el('p', 'pick-note', group ? (onProg ? 'Pass each of these at 120 on two different days (silver) and the progression is complete. 160 on two days is gold.' : 'Pass each of these at 120 on two different days (silver), and the chord’s own quiz, typed in real time, on two days, and the chord is complete. 160 on two days is gold.') : shut ? (cur ? 'Locked here until this card is complete, except Chord tones, the warm-up.' : 'Locked until a chord is complete, except Chord tones, the warm-up. They open card by card.') : 'More practice. These open nothing.'));
