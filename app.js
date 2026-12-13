@@ -539,9 +539,9 @@
   }
 
   // Grid scoring. How many times each chord tone (row) has been played on each beat (column) in this run.
-  function counts() {
+  function counts(bars) {
     const g = [0, 1, 2, 3].map(() => [0, 0, 0, 0]);
-    run.bars.forEach((bar) => { bar.notes.forEach((n, j) => { if (n && n.k >= 0 && n.state !== 'no') g[n.k][j]++; }); });
+    (bars || run.bars).forEach((bar) => { bar.notes.forEach((n, j) => { if (n && n.k >= 0 && n.state !== 'no') g[n.k][j]++; }); });
     return g;
   }
   // Approach notes and Climb. Landings so far: rows are the note landed on (1, 3, 5, 7), columns the side it was
@@ -625,7 +625,45 @@
     score(points);
   }
 
-  function say(text, cls) { const s = $('status'); s.textContent = text; s.className = cls || ''; }
+  function say(text, cls) { const s = $('status'); s.textContent = text; s.className = cls || ''; if (!text) $('losses').hidden = true; }
+  // After a run that did not pass: where the points went, a line for each note it went wrong on, with what went
+  // wrong and how often. r is the run that has just ended.
+  function losses(r) {
+    const ex = r.ex, groups = new Map();
+    const add = (g, why) => { const m = groups.get(g) || new Map(); groups.set(g, m); m.set(why, (m.get(why) || 0) + 1); };
+    if (ex.quiz) {
+      r.bars.forEach((bar, b) => {
+        const n = bar.notes[0], q = qs[b];
+        if (bar.points === 2) return;
+        add('The ' + q.chord.degs[q.k] + (cur.only ? '' : ' of ' + q.chord.name), !n ? 'no answer in time' : n.state === 'no' ? 'wrong note' : n.state === 'same' ? 'an octave already used' : 'found late');
+      });
+    } else if (ex.join && !ex.beat3) {
+      // Every landing: the approach in bar b - 1, then beat 1 of bar b (the last bar leads back to the 1).
+      for (let b = 1; b <= BARS; b++) {
+        if (ex.two && b & 1) continue; // only the way-out bar leads anywhere
+        const from = r.bars[b - 1], a = from.notes[3], c = chordAt(b), d = c.degs[startOf(b)], g = 'Into the ' + (cur.prog ? d + ' of ' + c.name : d);
+        const n = b < BARS ? r.bars[b].notes[0] : null;
+        if (ex.two && !r.bars[b - 2].notes.every(good)) add(g, 'the arpeggio before it');
+        else if (ex.climb && !(good(from.notes[1]) && good(from.notes[2]))) add(g, 'the climb on beats 2 and 3');
+        else if (ex.enc && (!from.notes[2] || !a)) add(g, 'enclosure not played');
+        else if (ex.enc && !(good(from.notes[2]) && good(a))) add(g, 'wrong enclosure');
+        else if (!a) add(g, 'no approach note');
+        else if (a.state === 'no') add(g, 'wrong approach note');
+        else if (b === BARS) { if (a.state === 'over') add(g, 'that side was already full'); }
+        else if (!n) add(g, 'no note on beat 1');
+        else if (n.state === 'no') add(g, n.k === startOf(b) ? 'not the note right next to the approach note' : 'wrong note on beat 1');
+        else if (n.state === 'over') add(g, r.bars[b].missed ? 'not found on the first try' : 'that side was already full');
+      }
+    } else if (ex.grid) {
+      const g = counts(r.bars), cell = cellOf(ex);
+      g.slice(0, ex.tones).forEach((row, k) => row.forEach((v, j) => { if (v < cell) add('The ' + cur.degs[k], 'short on beat ' + (j + 1)); }));
+    } else whys.forEach((w) => { if (w && w.cls === 'bad') add(w.text.replace(/^Bar \d+: /, ''), ''); });
+    return [...groups].map(([g, m]) => {
+      const n = [...m.values()].reduce((x, y) => x + y, 0);
+      const parts = [...m].filter(([why]) => why).sort((x, y) => y[1] - x[1]).map(([why, c]) => why + (c > 1 ? ' ×' + c : ''));
+      return { n, text: g + (parts.length ? ': ' + parts.join(', ') : n > 1 ? ' ×' + n : '') };
+    }).sort((x, y) => y.n - x.n).slice(0, 5).map((x) => x.text);
+  }
   // What was wrong with a bar is not said while playing: the bar turns red or orange, and once the run is over a tap
   // on it shows the reason.
   let whys = [];
@@ -1121,6 +1159,10 @@
       else if (before < DAILY && todayCount() >= DAILY) toast('That is ' + DAILY + ' passes today. Done for today: go play some music.');
     }
     say(r.good + ' of ' + maxOf(r.ex) + (r.ex.quiz ? ' points' : marks(r.ex) ? ' marks' : ' bars') + (r.good >= pass ? '. Passed ✓' + star : '. ' + pass + ' to pass.') + (whys.some(Boolean) ? ' Tap a red or orange ' + (r.ex.quiz ? 'box' : 'bar') + ' to see why.' : ''), r.good >= pass ? '' : 'bad');
+    const lost = r.good >= pass ? [] : losses(r), box = $('losses');
+    box.textContent = '';
+    if (lost.length) { box.append(el('b', '', 'Where the points went')); lost.forEach((t) => box.append(el('p', '', t))); }
+    box.hidden = !lost.length;
     renderPrefs();
   }
 
