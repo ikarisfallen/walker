@@ -349,3 +349,4 @@ h1.prog { font-size: 18px; line-height: 1.1; white-space: normal; }
 #fb .fb-line b { display: inline-block; min-width: 52px; }
 .fb-names { width: 100%; padding: 12px; margin-top: 10px; font-size: 14px; color: var(--dim); }
 .fb-names.on { border-color: var(--accent); color: #8fb0ff; background: #1b2740; }
+.fb { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px 5px 5px; }

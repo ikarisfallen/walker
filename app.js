@@ -81,7 +81,7 @@
   const STAGES = ['s', '80', '100', '120', '160']; // stepped, then each tempo
   // The drum loops are four bars of 4/4 each. There is no 160 loop, so 160 plays the 180 one slowed down.
   const LOOPS = { 80: 'ballad-4-4-80bpm', 100: 'medium-4-4-100bpm', 120: 'medium-4-4-120bpm', 160: 'up-4-4-180bpm' };
-  const BUILD = '14 Dec, 8:19 am'; // when this version was made: shown in Settings, so it can be checked on the phone
+  const BUILD = '14 Dec, 8:56 am'; // when this version was made: shown in Settings, so it can be checked on the phone
   const ANY_INPUT = new URLSearchParams(location.search).has('any'); // ?any = accept the default input (for trying it on a laptop)
 
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } };
@@ -556,12 +556,12 @@
     const board = (open, title) => {
       const GAP = 30, ROW = 27, X0 = 18, Y0 = 16, W = X0 * 2 + (open.length - 1) * GAP, H = Y0 + 12 * ROW + 16, top = Y0 + ROW / 2;
       let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + title + '">';
-      s += '<rect x="' + (X0 - 13) + '" y="' + top + '" width="' + (W - 2 * X0 + 26) + '" height="' + (H - top - 2) + '" rx="4" fill="#141b24"/>';
+      s += '<rect x="' + (X0 - 13) + '" y="' + top + '" width="' + (W - 2 * X0 + 26) + '" height="' + (H - top - 2) + '" rx="4" fill="#0b0f14"/>';
       s += '<line x1="' + (X0 - 13) + '" x2="' + (W - X0 + 13) + '" y1="' + top + '" y2="' + top + '" stroke="#8b98a8" stroke-width="3"/>'; // the nut
       open.forEach((_, i) => { s += '<line x1="' + (X0 + i * GAP) + '" x2="' + (X0 + i * GAP) + '" y1="' + top + '" y2="' + (H - 2) + '" stroke="#3a485c" stroke-width="' + (2.6 - i * 0.35) + '"/>'; });
       open.forEach((o, i) => {
         for (let r = 0; r <= 12; r++) {
-          const pc = (o + r) % 12, x = X0 + i * GAP, y = Y0 + r * ROW, bg = r ? '#141b24' : '#0f141a';
+          const pc = (o + r) % 12, x = X0 + i * GAP, y = Y0 + r * ROW, bg = r ? '#0b0f14' : '#1a222c'; // (behind a note's name: the board, or for an open string the card)
           const hits = chords.map((c) => ({ k: c.ch.pcs.indexOf(pc), c })).filter((h) => h.k >= 0);
           if (!hits.length) { s += '<circle cx="' + x + '" cy="' + y + '" r="8" fill="' + bg + '"/><text x="' + x + '" y="' + (y + 3.5) + '" text-anchor="middle" font-size="9.5" fill="#6f7d8f">' + ROOTS[pc] + '</text>'; continue; }
           s += '<circle cx="' + x + '" cy="' + y + '" r="9" fill="' + bg + '"/>';
