@@ -81,7 +81,7 @@
   const STAGES = ['s', '80', '100', '120', '160']; // stepped, then each tempo
   // The drum loops are four bars of 4/4 each. There is no 160 loop, so 160 plays the 180 one slowed down.
   const LOOPS = { 80: 'ballad-4-4-80bpm', 100: 'medium-4-4-100bpm', 120: 'medium-4-4-120bpm', 160: 'up-4-4-180bpm' };
-  const BUILD = '14 Dec, 9:13 am'; // when this version was made: shown in Settings, so it can be checked on the phone
+  const BUILD = '14 Dec, 9:16 am'; // when this version was made: shown in Settings, so it can be checked on the phone
   const ANY_INPUT = new URLSearchParams(location.search).has('any'); // ?any = accept the default input (for trying it on a laptop)
 
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } };
@@ -563,6 +563,7 @@
       s += '<rect x="' + (X0 - 13) + '" y="' + top + '" width="' + (W - 2 * X0 + 26) + '" height="' + (H - top - 2) + '" rx="4" fill="#0b0f14"/>';
       s += '<line x1="' + (X0 - 13) + '" x2="' + (W - X0 + 13) + '" y1="' + top + '" y2="' + top + '" stroke="#8b98a8" stroke-width="3"/>'; // the nut
       for (let r = 1; r <= 12; r++) s += '<line x1="' + (X0 - 13) + '" x2="' + (W - X0 + 13) + '" y1="' + (Y0 + r * ROW) + '" y2="' + (Y0 + r * ROW) + '" stroke="' + (FB_POS[r][1] ? '#3b4b62' : '#263243') + '" stroke-width="1"' + (FB_POS[r][1] ? '' : ' stroke-dasharray="3 3"') + '/>'; // where the first finger sits in each position
+      s += '<line x1="' + (X0 - 13) + '" x2="' + (W - X0 + 13) + '" y1="' + (Y0 + 6.5 * ROW) + '" y2="' + (Y0 + 6.5 * ROW) + '" stroke="#b08a5a" stroke-width="2"/>'; // the heel of the neck: 4th position starts just below it
       open.forEach((_, i) => { s += '<line x1="' + (X0 + i * GAP) + '" x2="' + (X0 + i * GAP) + '" y1="' + top + '" y2="' + (H - 2) + '" stroke="#3a485c" stroke-width="' + (2.6 - i * 0.35) + '"/>'; });
       open.forEach((o, i) => {
         for (let r = 0; r <= 12; r++) {
@@ -586,6 +587,7 @@
       const ROW = 27, Y0 = 16, W = 34, H = Y0 + 12 * ROW + 16;
       let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Positions">';
       for (let r = 1; r <= 12; r++) s += '<text x="' + (W - 1) + '" y="' + (Y0 + r * ROW + 3.2) + '" text-anchor="end" font-size="' + (FB_POS[r][1] ? 9.5 : 8.5) + '" fill="' + (FB_POS[r][1] ? '#aab6c5' : '#6f7d8f') + '">' + FB_POS[r][0] + '</text>';
+      s += '<line x1="' + (W - 9) + '" x2="' + W + '" y1="' + (Y0 + 6.5 * ROW) + '" y2="' + (Y0 + 6.5 * ROW) + '" stroke="#b08a5a" stroke-width="2"/><text x="' + (W - 11) + '" y="' + (Y0 + 6.5 * ROW + 2.6) + '" text-anchor="end" font-size="7.5" fill="#b08a5a">heel</text>';
       const d = el('div', 'fb fb-pos');
       d.innerHTML = s + '</svg>';
       d.prepend(el('div', 'fb-title', 'pos.'));
