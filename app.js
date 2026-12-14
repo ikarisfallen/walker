@@ -81,7 +81,7 @@
   const STAGES = ['s', '80', '100', '120', '160']; // stepped, then each tempo
   // The drum loops are four bars of 4/4 each. There is no 160 loop, so 160 plays the 180 one slowed down.
   const LOOPS = { 80: 'ballad-4-4-80bpm', 100: 'medium-4-4-100bpm', 120: 'medium-4-4-120bpm', 160: 'up-4-4-180bpm' };
-  const BUILD = '14 Dec, 2:37 pm'; // when this version was made: shown in Settings, so it can be checked on the phone
+  const BUILD = '14 Dec, 2:42 pm'; // when this version was made: shown in Settings, so it can be checked on the phone
   const ANY_INPUT = new URLSearchParams(location.search).has('any'); // ?any = accept the default input (for trying it on a laptop)
 
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } };
@@ -249,10 +249,10 @@
     // For fun, not part of the path: always open, in its own key only, drawn under everything else and never offered
     // as the next thing to do. The tune is 16 bars, most of them two chords; here every chord has a bar to itself, so
     // the chorus is 32 bars at half the tune's harmonic speed.
-    { id: 'gs', name: 'Giant Steps', free: true, keys: [11], chords: { a: [0, 0], b: [3, 1], c: [8, 0], d: [11, 1], e: [4, 0], f: [10, 2], g: [7, 1], h: [6, 2], i: [2, 2] }, form: 'abcdeefb cdegaahd eefbccig aahdeeig' },
+    { id: 'gs', name: 'Giant Steps', free: true, keys: [11], chords: { a: [0, 0], b: [3, 1], c: [8, 0], d: [11, 1], e: [4, 0], f: [10, 2], g: [7, 1, 1], h: [6, 2], i: [2, 2, 1] }, form: 'abcdeefb cdegaahd eefbccig aahdeeig' },
   ];
   const tkeys = (t) => t.keys || KEYS, PATH_TUNES = () => TUNES.filter((t) => !t.free);
-  const tuneSpec = (t, k) => t.form.replace(/ /g, '').split('').map((ch) => [(k + t.chords[ch][0]) % 12, t.chords[ch][1]]);
+  const tuneSpec = (t, k) => t.form.replace(/ /g, '').split('').map((ch) => [(k + t.chords[ch][0]) % 12, t.chords[ch][1], t.chords[ch][2]]); // (a third entry: spell the root as a sharp)
   const tkeyOf = (t, k) => 'pt-' + t.id + '-' + k;
   const isTune = (key) => key.startsWith('pt-');
   const tname = (t, k) => t.name + ' in ' + keyLabel(t.minor ? REL(k) : k, t.minor);
@@ -389,8 +389,8 @@
 
   const LETTERS = 'CDEFGAB', NATURAL = [0, 2, 4, 5, 7, 9, 11];
   // Chord tones spelled in thirds from the root's letter; a double flat falls back to the plain name.
-  function spell(root, type) {
-    const li = LETTERS.indexOf(ROOTS[root][0]);
+  function spell(root, type, sharp) { // sharp: the root is spelled as a sharp (F♯, not G♭), and the chord follows
+    const li = LETTERS.indexOf((sharp ? SHARPS : ROOTS)[root][0]);
     return type.iv.map((iv, k) => {
       const l = (li + 2 * k) % 7, pc = (root + iv) % 12, d = ((pc - NATURAL[l] + 18) % 12) - 6;
       return Math.abs(d) > 1 ? ROOTS[pc] : LETTERS[l] + (d < 0 ? '♭' : d > 0 ? '♯' : '');
@@ -400,7 +400,7 @@
   // and its passing note) take the letter of their degree, so the 7 of G7 is F♯ and not G♭. The notes outside it
   // are sharps when the chord's own tones are spelled with sharps, flats otherwise.
   function scaleOf(root, type, names) {
-    const li = LETTERS.indexOf(ROOTS[root][0]), sc = BEBOP[type.id];
+    const li = LETTERS.indexOf(names[0][0]), sc = BEBOP[type.id]; // (the root's letter, as the chord spells it)
     const out = (names.some((n) => n.includes('♯')) && !names.some((n) => n.includes('♭')) ? SHARPS : ROOTS).slice(), inside = out.map(() => false);
     sc[0].forEach((off, n) => {
       const l = (li + +sc[1][n].replace(/♭/g, '') - 1) % 7, pc = (root + off) % 12, d = ((pc - NATURAL[l] + 18) % 12) - 6;
@@ -514,7 +514,7 @@
   let cur = null;  // the chord on screen
   let run = null;  // the exercise in progress
 
-  const chordOf = (root, type) => ({ root, type, key: root + '-' + type.id, name: rootName(root, type) + type.label, pcs: type.iv.map((iv) => (root + iv) % 12), names: spell(root, type), scale: scaleOf(root, type, spell(root, type)).name, inside: scaleOf(root, type, spell(root, type)).inside, degs: type.deg });
+  const chordOf = (root, type, sharp) => ({ root, type, key: root + '-' + type.id, name: (sharp ? SHARPS[root] : rootName(root, type)) + type.label, pcs: type.iv.map((iv) => (root + iv) % 12), names: spell(root, type, sharp), scale: scaleOf(root, type, spell(root, type, sharp)).name, inside: scaleOf(root, type, spell(root, type, sharp)).inside, degs: type.deg });
   // openChord(root, type) is a chord's page. openChord() is the quiz over every open chord; openChord(null, null, chord)
   // is the quiz on that one chord, opened from its page (back returns there).
   function openChord(root, type, only) {
@@ -668,7 +668,7 @@
     }
     const spec = tuneSpec(t, k);
     BARS = spec.length;
-    cur = { prog: spec.map(([r, ty]) => chordOf(r, TYPES[ty])), tune: t, tonic: k, key, name };
+    cur = { prog: spec.map(([r, ty, sharp]) => chordOf(r, TYPES[ty], sharp)), tune: t, tonic: k, key, name };
     $('title').textContent = t.name + ', ' + tshort(t, k);
     $('title').classList.add('prog');
     $('home').hidden = true; $('chord').hidden = false; $('back').hidden = false; $('show-notes').hidden = false; $('info-btn').hidden = false; $('backup-btn').hidden = true;
