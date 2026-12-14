@@ -81,7 +81,7 @@
   const STAGES = ['s', '80', '100', '120', '160']; // stepped, then each tempo
   // The drum loops are four bars of 4/4 each. There is no 160 loop, so 160 plays the 180 one slowed down.
   const LOOPS = { 80: 'ballad-4-4-80bpm', 100: 'medium-4-4-100bpm', 120: 'medium-4-4-120bpm', 160: 'up-4-4-180bpm' };
-  const BUILD = '14 Dec, 9:54 am'; // when this version was made: shown in Settings, so it can be checked on the phone
+  const BUILD = '14 Dec, 10:57 am'; // when this version was made: shown in Settings, so it can be checked on the phone
   const ANY_INPUT = new URLSearchParams(location.search).has('any'); // ?any = accept the default input (for trying it on a laptop)
 
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } };
@@ -865,15 +865,28 @@
   function viewButtons(asBars) {
     document.querySelectorAll('#grid-view button').forEach((b) => { const on = (b.dataset.v === 'bars') === asBars; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   }
+  // On a progression a box also has a dot for each chord (ii green, V yellow, I red, as on the fingerboards), lit when
+  // the bar was played on that chord; the box fills only when it has been played on all of them.
   function barGrid() {
     const box = $('bar-grid'), played = {};
-    run.bars.forEach((bar) => { if (bar.notes.every((n) => n && n.k >= 0 && n.state !== 'no' && n.state !== 'free')) { const s = bar.notes.map((n) => n.k).join(''); played[s] = (played[s] || 0) + 1; } });
+    const which = cur.prog && !cur.tune ? PBARS[cur.kind] : null, chs = which ? [...new Set(which)].sort() : [];
+    run.bars.forEach((bar, b) => {
+      if (!bar.notes.every((n) => n && n.k >= 0 && n.state !== 'no' && n.state !== 'free')) return;
+      const key = bar.notes.map((n) => n.k).join('');
+      (played[key] = played[key] || new Set()).add(which ? which[b % which.length] : 0);
+    });
     box.textContent = '';
     SHAPES.forEach(([name, sh]) => {
       box.append(el('span', 'bg-name', name));
       for (let r = 0; r < 4; r++) {
-        const ks = sh.map((_, j) => sh[(j + r) % 4]), n = played[ks.join('')] || 0;
-        box.append(el('span', 'bg-bar' + (n ? ' on' : ''), ks.map((k) => '1357'[k]).join(' ')));
+        const ks = sh.map((_, j) => sh[(j + r) % 4]), on = played[ks.join('')], all = !!on && (!which || chs.every((i) => on.has(i)));
+        const cell = el('span', 'bg-bar' + (all ? ' on' : on ? ' some' : ''), ks.map((k) => '1357'[k]).join(' '));
+        if (which) {
+          const dots = el('span', 'bg-dots');
+          chs.forEach((i) => { const d = el('i'); if (on && on.has(i)) d.style.background = FB_COL[i]; dots.append(d); });
+          cell.append(dots);
+        }
+        box.append(cell);
       }
     });
   }
