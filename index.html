@@ -71,7 +71,10 @@
       <div class="scorebar" id="scorebar"><i id="score-fill"></i><b></b></div>
       <div id="tone-grid" hidden></div>
       <div id="bar-grid" hidden></div>
-      <button id="grid-view" hidden aria-label="Switch between the marks and the sixteen bars"></button>
+      <div id="grid-view" hidden role="group" aria-label="What the score area shows">
+        <button data-v="marks" aria-label="The marks" title="Marks"><svg viewBox="0 0 26 24" aria-hidden="true" fill="currentColor"><rect x="3" y="4" width="3.5" height="3.5" rx="0.8"/><rect x="8.5" y="4" width="3.5" height="3.5" rx="0.8"/><rect x="14" y="4" width="3.5" height="3.5" rx="0.8"/><rect x="19.5" y="4" width="3.5" height="3.5" rx="0.8"/><rect x="3" y="10" width="3.5" height="3.5" rx="0.8"/><rect x="8.5" y="10" width="3.5" height="3.5" rx="0.8"/><rect x="14" y="10" width="3.5" height="3.5" rx="0.8"/><rect x="19.5" y="10" width="3.5" height="3.5" rx="0.8"/><rect x="3" y="16" width="3.5" height="3.5" rx="0.8"/><rect x="8.5" y="16" width="3.5" height="3.5" rx="0.8"/><rect x="14" y="16" width="3.5" height="3.5" rx="0.8"/><rect x="19.5" y="16" width="3.5" height="3.5" rx="0.8"/></svg></button>
+        <button data-v="bars" aria-label="The sixteen bars" title="Bars"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="3.5" width="8.5" height="7.5" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13" y="3.5" width="8.5" height="7.5" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="2.5" y="13" width="8.5" height="7.5" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13" y="13" width="8.5" height="7.5" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
+      </div>
     </div>
     <div id="kbd" hidden>
       <button class="key" data-n="A">A</button><button class="key" data-n="B">B</button><button class="key" data-n="C">C</button><button class="key" data-n="D">D</button><button class="key" data-n="E">E</button><button class="key" data-n="F">F</button><button class="key" data-n="G">G</button>
