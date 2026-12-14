@@ -401,3 +401,4 @@ h1.prog { font-size: 18px; line-height: 1.1; white-space: normal; }
 .barname.two { display: grid; grid-template-columns: 1fr 1fr; padding-left: 0; }
 .barname.two span { padding-left: 2px; overflow: hidden; }
 .barname.two.notes { font-size: 9.5px; line-height: 18px; letter-spacing: -0.3px; }
+.slot.wait { color: var(--text); opacity: 0.75; }
