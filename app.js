@@ -81,7 +81,7 @@
   const STAGES = ['s', '80', '100', '120', '160']; // stepped, then each tempo
   // The drum loops are four bars of 4/4 each. There is no 160 loop, so 160 plays the 180 one slowed down.
   const LOOPS = { 80: 'ballad-4-4-80bpm', 100: 'medium-4-4-100bpm', 120: 'medium-4-4-120bpm', 160: 'up-4-4-180bpm' };
-  const BUILD = '14 Dec, 12:10 pm'; // when this version was made: shown in Settings, so it can be checked on the phone
+  const BUILD = '14 Dec, 2:14 pm'; // when this version was made: shown in Settings, so it can be checked on the phone
   const ANY_INPUT = new URLSearchParams(location.search).has('any'); // ?any = accept the default input (for trying it on a laptop)
 
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } };
@@ -528,16 +528,16 @@
   // A progression's page: the chord of each bar in a line of four.
   const progChords = (k, minor, kind) => PBARS[kind].map((i) => { const [r, t] = trio(k, minor)[i]; return chordOf(r, TYPES[t]); });
   const chordAt = (b) => (cur.prog ? cur.prog[b % cur.prog.length] : cur); // the chord bar b is on (a progression is four bars, round and round; a tune is its chorus)
-  // The lightbulb's page: two fingerboards tuned in fifths, four strings (F C G D) and five (F C G D A), the
-  // lowest string on the left, the open strings at the top and a row for each half step up to the octave. Every
+  // The lightbulb's page: one fingerboard tuned in fifths, F C G D with a switch for the high A string, drawn to fill
+  // the height of the screen. The lowest string on the left, the open strings at the top and a row for each half step up to the octave. Every
   // note is named. A chord's notes carry a shape for the degree (see fbShape). On a
   // progression each chord has its colour (ii green, V yellow, I red), and a note two chords share carries both shapes.
   const FB_POS = [null, ['½', 0], ['1st', 1], ['up. 1st', 0], ['2nd', 1], ['3rd', 1], ['up. 3rd', 0], ['4th', 1], ['up. 4th', 0], ['5th', 1], ['up. 5th', 0], ['6th', 1], ['7th', 1]]; // by half steps above the open string: [name, is it a numbered position]
   const FB_COL = ['#4cc274', '#f0c93a', '#ef5350'], FB_ONE = '#6ea0ff';
   // A square with one corner rounded, and the corner says the degree: top left 1, bottom left 3, top right 5, bottom
   // right 7. inset: a second chord's shape on the same note is drawn smaller, inside the first, so both colours show.
-  function fbShape(k, x, y, col, inset) {
-    const h = 10.5 - (inset || 0) * 3.2, q = h * 1.15, n = (v) => Math.round(v * 100) / 100, P = (dx, dy) => n(x + dx) + ' ' + n(y + dy);
+  function fbShape(k, x, y, col, inset, sc) {
+    const h = (10.5 - (inset || 0) * 3.2) * (sc || 1), q = h * 1.15, n = (v) => Math.round(v * 100) / 100, P = (dx, dy) => n(x + dx) + ' ' + n(y + dy);
     const arc = (dx, dy) => 'A ' + n(q) + ' ' + n(q) + ' 0 0 1 ' + P(dx, dy), rc = [0, 3, 1, 2][k]; // the rounded corner, clockwise from the top left
     const d = (rc === 0 ? 'M ' + P(-h, -h + q) + ' ' + arc(-h + q, -h) : 'M ' + P(-h, -h))
       + (rc === 1 ? ' L ' + P(h - q, -h) + ' ' + arc(h, -h + q) : ' L ' + P(h, -h))
@@ -561,46 +561,41 @@
     // On a progression each chord has a mute and a solo button, as on a mixer: with any chord soloed only the soloed
     // ones are drawn, otherwise every chord that is not muted.
     const shown = (c) => (chords.some((o) => o.solo) ? !!c.solo : !c.mute);
-    const board = (open, title) => {
-      const GAP = 30, ROW = 27, X0 = 18, Y0 = 16, W = X0 * 2 + (open.length - 1) * GAP, H = Y0 + 12 * ROW + 16, top = Y0 + ROW / 2;
-      let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + title + '">';
-      s += '<rect x="' + (X0 - 13) + '" y="' + top + '" width="' + (W - 2 * X0 + 26) + '" height="' + (H - top - 2) + '" rx="4" fill="#0b0f14"/>';
-      s += '<line x1="' + (X0 - 13) + '" x2="' + (W - X0 + 13) + '" y1="' + top + '" y2="' + top + '" stroke="#8b98a8" stroke-width="3"/>'; // the nut
-      for (let r = 1; r <= 12; r++) s += '<line x1="' + (X0 - 13) + '" x2="' + (W - X0 + 13) + '" y1="' + (Y0 + r * ROW) + '" y2="' + (Y0 + r * ROW) + '" stroke="' + (FB_POS[r][1] ? '#3b4b62' : '#263243') + '" stroke-width="1"' + (FB_POS[r][1] ? '' : ' stroke-dasharray="3 3"') + '/>'; // where the first finger sits in each position
-      s += '<line x1="' + (X0 - 13) + '" x2="' + (W - X0 + 13) + '" y1="' + (Y0 + 6.5 * ROW) + '" y2="' + (Y0 + 6.5 * ROW) + '" stroke="#b08a5a" stroke-width="2"/>'; // the heel of the neck: 4th position starts just below it
-      open.forEach((_, i) => { s += '<line x1="' + (X0 + i * GAP) + '" x2="' + (X0 + i * GAP) + '" y1="' + top + '" y2="' + (H - 2) + '" stroke="#3a485c" stroke-width="' + (2.6 - i * 0.35) + '"/>'; });
+    const both = el('div', 'fb-one'), key = el('p', 'fb-key'), degs = cur.prog ? ['1', '3', '5', '7'] : cur.degs;
+    // The board is drawn to the room it is given: twelve rows down, the strings spread across, the positions named
+    // down the left (the row the first finger is on; the numbered ones are a major scale up the string, and a row
+    // between two of them is the upper form of the one below), and a line for the heel of the neck above 4th.
+    const drawBoards = () => {
+      const open = prefs.fbA === 'off' ? [5, 0, 7, 2] : [5, 0, 7, 2, 9];
+      const W = Math.max(240, both.clientWidth), H = Math.max(340, both.clientHeight), POS = 46, PAD = 24;
+      const GAP = Math.min(76, (W - POS - 2 * PAD) / (open.length - 1)), X0 = POS + PAD + (W - POS - 2 * PAD - (open.length - 1) * GAP) / 2;
+      const Y0 = 20, ROW = (H - Y0 - 20) / 12, top = Y0 + ROW / 2, sc = Math.max(1, Math.min(1.5, ROW / 27, GAP / 30));
+      const L = X0 - PAD + 4, R = X0 + (open.length - 1) * GAP + PAD - 4, f = (v) => Math.round(v * 10) / 10;
+      let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="Fingerboard, ' + open.map((o) => ROOTS[o]).join(' ') + '">';
+      s += '<rect x="' + f(L) + '" y="' + f(top) + '" width="' + f(R - L) + '" height="' + f(H - top - 4) + '" rx="4" fill="#0b0f14"/>';
+      s += '<line x1="' + f(L) + '" x2="' + f(R) + '" y1="' + f(top) + '" y2="' + f(top) + '" stroke="#8b98a8" stroke-width="3"/>'; // the nut
+      for (let r = 1; r <= 12; r++) {
+        const y = f(Y0 + r * ROW), num = FB_POS[r][1];
+        s += '<line x1="' + f(L) + '" x2="' + f(R) + '" y1="' + y + '" y2="' + y + '" stroke="' + (num ? '#3b4b62' : '#263243') + '" stroke-width="1"' + (num ? '' : ' stroke-dasharray="3 3"') + '/>'; // where the first finger sits in each position
+        s += '<text x="' + f(L - 8) + '" y="' + f(Y0 + r * ROW + 4) + '" text-anchor="end" font-size="' + (num ? 12 : 10.5) + '" fill="' + (num ? '#aab6c5' : '#6f7d8f') + '">' + FB_POS[r][0] + '</text>';
+      }
+      const heel = f(Y0 + 6.5 * ROW);
+      s += '<line x1="' + f(L - 10) + '" x2="' + f(R) + '" y1="' + heel + '" y2="' + heel + '" stroke="#b08a5a" stroke-width="2"/><text x="' + f(L - 13) + '" y="' + f(Y0 + 6.5 * ROW + 3) + '" text-anchor="end" font-size="9" fill="#b08a5a">heel</text>';
+      open.forEach((_, i) => { s += '<line x1="' + f(X0 + i * GAP) + '" x2="' + f(X0 + i * GAP) + '" y1="' + f(top) + '" y2="' + f(H - 4) + '" stroke="#3a485c" stroke-width="' + (2.8 - i * 0.35) + '"/>'; });
       open.forEach((o, i) => {
         for (let r = 0; r <= 12; r++) {
-          const pc = (o + r) % 12, x = X0 + i * GAP, y = Y0 + r * ROW, bg = r ? '#0b0f14' : '#1a222c'; // (behind a note's name: the board, or for an open string the card)
-          const hits = chords.filter(shown).map((c) => ({ k: c.ch.pcs.indexOf(pc), c })).filter((h) => h.k >= 0);
-          if (!hits.length) { s += '<circle cx="' + x + '" cy="' + y + '" r="8" fill="' + bg + '"/><text x="' + x + '" y="' + (y + 3.5) + '" text-anchor="middle" font-size="9.5" fill="#6f7d8f">' + ROOTS[pc] + '</text>'; continue; }
-          s += '<circle cx="' + x + '" cy="' + y + '" r="9" fill="' + bg + '"/>';
-          hits.forEach((h, n) => { s += fbShape(h.k, x, y, h.c.col, n); });
-          s += '<text x="' + x + '" y="' + (y + 4) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">' + hits[0].c.ch.names[hits[0].k] + '</text>';
+          const pc = (o + r) % 12, x = f(X0 + i * GAP), y = f(Y0 + r * ROW), bg = r ? '#0b0f14' : '#1a222c'; // (behind a note's name: the board, or for an open string the card)
+          const hits = chords.filter(shown).map((ch) => ({ k: ch.ch.pcs.indexOf(pc), c: ch })).filter((hh) => hh.k >= 0);
+          if (!hits.length) { s += '<circle cx="' + x + '" cy="' + y + '" r="' + f(8 * sc) + '" fill="' + bg + '"/><text x="' + x + '" y="' + f(y + 3.6 * sc) + '" text-anchor="middle" font-size="' + f(9.5 * sc) + '" fill="#6f7d8f">' + ROOTS[pc] + '</text>'; continue; }
+          s += '<circle cx="' + x + '" cy="' + y + '" r="' + f(9 * sc) + '" fill="' + bg + '"/>';
+          hits.forEach((hh, n) => { s += fbShape(hh.k, x, y, hh.c.col, n, sc); });
+          s += '<text x="' + x + '" y="' + f(y + 4 * sc) + '" text-anchor="middle" font-size="' + f(11 * sc) + '" font-weight="700" fill="#fff">' + hits[0].c.ch.names[hits[0].k] + '</text>';
         }
       });
-      const d = el('div', 'fb');
-      d.innerHTML = s + '</svg>';
-      d.prepend(el('div', 'fb-title', title));
-      return d;
+      both.innerHTML = s + '</svg>';
     };
-    const both = el('div', 'fbs'), key = el('p', 'fb-key'), degs = cur.prog ? ['1', '3', '5', '7'] : cur.degs;
-    // The positions, named down the left: the row the first finger is on. The numbered ones are a major scale up
-    // the string (a whole step above the open string is 1st); a row between two of them is the upper form of the one below.
-    const posCol = () => {
-      const ROW = 27, Y0 = 16, W = 34, H = Y0 + 12 * ROW + 16;
-      let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Positions">';
-      for (let r = 1; r <= 12; r++) s += '<text x="' + (W - 1) + '" y="' + (Y0 + r * ROW + 3.2) + '" text-anchor="end" font-size="' + (FB_POS[r][1] ? 9.5 : 8.5) + '" fill="' + (FB_POS[r][1] ? '#aab6c5' : '#6f7d8f') + '">' + FB_POS[r][0] + '</text>';
-      s += '<line x1="' + (W - 9) + '" x2="' + W + '" y1="' + (Y0 + 6.5 * ROW) + '" y2="' + (Y0 + 6.5 * ROW) + '" stroke="#b08a5a" stroke-width="2"/><text x="' + (W - 11) + '" y="' + (Y0 + 6.5 * ROW + 2.6) + '" text-anchor="end" font-size="7.5" fill="#b08a5a">heel</text>';
-      const d = el('div', 'fb fb-pos');
-      d.innerHTML = s + '</svg>';
-      d.prepend(el('div', 'fb-title', 'pos.'));
-      return d;
-    };
-    const drawBoards = () => { both.textContent = ''; both.append(posCol(), board([5, 0, 7, 2], 'F C G D'), board([5, 0, 7, 2, 9], 'F C G D A')); };
-    drawBoards();
+    fbRedraw = drawBoards;
     key.innerHTML = degs.map((d, k) => '<span><svg viewBox="-15 -15 30 30">' + fbShape(k, 0, 0, '#c8d2de') + '</svg>' + d + '</span>').join('') + (cur.prog ? chords.map((c) => '<b style="color:' + c.col + '">' + c.ch.name + '</b>').join('') : '');
-    box.append(both, key);
     const lines = [];
     const redraw = () => { lines.forEach((f) => f()); drawBoards(); };
     chords.forEach((c) => {
@@ -621,11 +616,20 @@
       box.append(p);
     });
     lines.forEach((f) => f());
-    box.append(namesSwitch());
+    const aStr = el('button', 'fb-names');
+    const drawA = () => { const on = prefs.fbA !== 'off'; aStr.textContent = 'A string: ' + (on ? 'on' : 'off'); aStr.classList.toggle('on', on); aStr.setAttribute('aria-pressed', on); };
+    aStr.onclick = () => { prefs.fbA = prefs.fbA === 'off' ? 'on' : 'off'; save('walker-prefs', prefs); drawA(); drawBoards(); };
+    drawA();
+    const row = el('div', 'fb-switches');
+    row.append(aStr, namesSwitch());
+    box.prepend(both); box.append(key, row);
+    drawBoards();
   }
+  let fbRedraw = null; // draws the board again, to the room it has now
+  window.addEventListener('resize', () => { if (fbRedraw && !$('fb').hidden) fbRedraw(); });
   function namesSwitch() {
     const b = el('button', 'fb-names');
-    const draw = () => { b.textContent = 'Note names above the bar being played: ' + (showNotes ? 'on' : 'off'); b.classList.toggle('on', showNotes); b.setAttribute('aria-pressed', showNotes); };
+    const draw = () => { b.textContent = 'Names above the bar: ' + (showNotes ? 'on' : 'off'); b.classList.toggle('on', showNotes); b.setAttribute('aria-pressed', showNotes); };
     b.onclick = () => { showNotes = !showNotes; labelBars(); draw(); };
     draw();
     return b;
@@ -1629,7 +1633,7 @@
       $('tone-grid').hidden = asBars; $('bar-grid').hidden = !asBars; viewButtons(asBars);
     };
   });
-  $('show-notes').onclick = () => { if (!cur || cur.quiz) return; history.pushState({ fb: 1 }, ''); fingerboards(); $('fb').hidden = false; $('fb-body').scrollTop = 0; };
+  $('show-notes').onclick = () => { if (!cur || cur.quiz) return; history.pushState({ fb: 1 }, ''); $('fb').hidden = false; fingerboards(); $('fb-body').scrollTop = 0; };
   // An example line for the picker, drawn like the bars. 'C2:1 D2:any ...': note, then what it is (a degree, the
   // half-step approach, or "any" for a free beat, which is drawn white). Bars are split by ' | '.
   function demo(text) {

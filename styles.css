@@ -391,3 +391,10 @@ h1.prog { font-size: 18px; line-height: 1.1; white-space: normal; }
 .bg-bar.on .bg-dots i { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35); }
 .slot.near { color: #1a1206; background: var(--warn); }
 .tg-cell i.half { background: linear-gradient(90deg, var(--good) 50%, var(--panel) 50%); }
+#fb-body { display: flex; flex-direction: column; padding-bottom: 8px; }
+.fb-one { flex: 1 1 0; min-height: 340px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; margin: 4px 0 8px; overflow: hidden; }
+.fb-one svg { display: block; }
+#fb .fb-key { margin: 0 0 6px; flex: none; }
+#fb .fb-line { flex: none; }
+.fb-switches { display: flex; gap: 8px; flex: none; }
+.fb-switches .fb-names { flex: 1; width: auto; margin-top: 4px; padding: 10px 6px; font-size: 13px; }
