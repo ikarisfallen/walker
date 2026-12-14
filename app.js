@@ -81,7 +81,7 @@
   const STAGES = ['s', '80', '100', '120', '160']; // stepped, then each tempo
   // The drum loops are four bars of 4/4 each. There is no 160 loop, so 160 plays the 180 one slowed down.
   const LOOPS = { 80: 'ballad-4-4-80bpm', 100: 'medium-4-4-100bpm', 120: 'medium-4-4-120bpm', 160: 'up-4-4-180bpm' };
-  const BUILD = '14 Dec, 8:56 am'; // when this version was made: shown in Settings, so it can be checked on the phone
+  const BUILD = '14 Dec, 8:58 am'; // when this version was made: shown in Settings, so it can be checked on the phone
   const ANY_INPUT = new URLSearchParams(location.search).has('any'); // ?any = accept the default input (for trying it on a laptop)
 
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } };
@@ -553,6 +553,9 @@
     }
     if (cur.prog) { const tr = trio(cur.tonic, cur.minor); chords = [...new Set(PBARS[cur.kind])].sort().map((i) => ({ ch: chordOf(tr[i][0], TYPES[tr[i][1]]), col: FB_COL[i] })); }
     else chords = [{ ch: cur, col: FB_ONE }];
+    // On a progression each chord has a mute and a solo button, as on a mixer: with any chord soloed only the soloed
+    // ones are drawn, otherwise every chord that is not muted.
+    const shown = (c) => (chords.some((o) => o.solo) ? !!c.solo : !c.mute);
     const board = (open, title) => {
       const GAP = 30, ROW = 27, X0 = 18, Y0 = 16, W = X0 * 2 + (open.length - 1) * GAP, H = Y0 + 12 * ROW + 16, top = Y0 + ROW / 2;
       let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + title + '">';
@@ -562,7 +565,7 @@
       open.forEach((o, i) => {
         for (let r = 0; r <= 12; r++) {
           const pc = (o + r) % 12, x = X0 + i * GAP, y = Y0 + r * ROW, bg = r ? '#0b0f14' : '#1a222c'; // (behind a note's name: the board, or for an open string the card)
-          const hits = chords.map((c) => ({ k: c.ch.pcs.indexOf(pc), c })).filter((h) => h.k >= 0);
+          const hits = chords.filter(shown).map((c) => ({ k: c.ch.pcs.indexOf(pc), c })).filter((h) => h.k >= 0);
           if (!hits.length) { s += '<circle cx="' + x + '" cy="' + y + '" r="8" fill="' + bg + '"/><text x="' + x + '" y="' + (y + 3.5) + '" text-anchor="middle" font-size="9.5" fill="#6f7d8f">' + ROOTS[pc] + '</text>'; continue; }
           s += '<circle cx="' + x + '" cy="' + y + '" r="9" fill="' + bg + '"/>';
           hits.forEach((h) => { s += fbShape(h.k, x, y, h.c.col); });
@@ -575,10 +578,30 @@
       return d;
     };
     const both = el('div', 'fbs'), key = el('p', 'fb-key'), degs = cur.prog ? ['1', '3', '5', '7'] : cur.degs;
-    both.append(board([5, 0, 7, 2], 'F C G D'), board([5, 0, 7, 2, 9], 'F C G D A'));
+    const drawBoards = () => { both.textContent = ''; both.append(board([5, 0, 7, 2], 'F C G D'), board([5, 0, 7, 2, 9], 'F C G D A')); };
+    drawBoards();
     key.innerHTML = degs.map((d, k) => '<span><svg viewBox="-15 -15 30 30">' + fbShape(k, 0, 0, '#c8d2de') + '</svg>' + d + '</span>').join('') + (cur.prog ? chords.map((c) => '<b style="color:' + c.col + '">' + c.ch.name + '</b>').join('') : '');
     box.append(both, key);
-    chords.forEach((c) => { const p = el('p', 'fb-line'), b = el('b', '', c.ch.name); if (cur.prog) b.style.color = c.col; p.append(b, ' ' + c.ch.names.join(' ')); box.append(p); });
+    const lines = [];
+    const redraw = () => { lines.forEach((f) => f()); drawBoards(); };
+    chords.forEach((c) => {
+      const p = el('p', 'fb-line'), b = el('b', '', c.ch.name);
+      p.append(b, el('span', 'fb-notes', c.ch.names.join(' ')));
+      if (cur.prog) {
+        b.style.color = c.col;
+        const m = el('button', 'fb-ms', 'M'), s = el('button', 'fb-ms', 'S');
+        m.onclick = () => { c.mute = !c.mute; redraw(); };
+        s.onclick = () => { c.solo = !c.solo; redraw(); };
+        lines.push(() => {
+          m.classList.toggle('mute', !!c.mute); s.classList.toggle('solo', !!c.solo); p.classList.toggle('off', !shown(c));
+          m.setAttribute('aria-label', 'Mute ' + c.ch.name); m.setAttribute('aria-pressed', !!c.mute);
+          s.setAttribute('aria-label', 'Solo ' + c.ch.name); s.setAttribute('aria-pressed', !!c.solo);
+        });
+        p.append(m, s);
+      }
+      box.append(p);
+    });
+    lines.forEach((f) => f());
     box.append(namesSwitch());
   }
   function namesSwitch() {

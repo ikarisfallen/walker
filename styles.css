@@ -350,3 +350,9 @@ h1.prog { font-size: 18px; line-height: 1.1; white-space: normal; }
 .fb-names { width: 100%; padding: 12px; margin-top: 10px; font-size: 14px; color: var(--dim); }
 .fb-names.on { border-color: var(--accent); color: #8fb0ff; background: #1b2740; }
 .fb { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px 5px 5px; }
+#fb .fb-line { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; }
+#fb .fb-line .fb-notes { flex: 1; }
+#fb .fb-line.off b, #fb .fb-line.off .fb-notes { opacity: 0.35; }
+.fb-ms { flex: none; width: 44px; height: 36px; font-size: 14px; font-weight: 700; color: var(--dim); }
+.fb-ms.mute { border-color: var(--bad); color: #fff; background: var(--bad); }
+.fb-ms.solo { border-color: #f0c93a; color: #111; background: #f0c93a; }
