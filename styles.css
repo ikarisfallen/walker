@@ -173,7 +173,13 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 .seg button { flex: 1; height: 44px; border: 0; border-radius: 0; background: transparent; color: var(--dim); }
 .seg button + button { border-left: 1px solid var(--line); }
 .seg button.on { background: var(--accent); color: #fff; font-weight: 600; }
-#rt-opts { display: flex; flex-direction: column; gap: 12px; flex: none; }
+#rt-opts { display: flex; gap: 8px; flex: none; }
+#rt-opts[hidden] { display: none; }
+#rt-opts .seg[data-pref="backing"] { flex: none; }
+#rt-opts .seg[data-pref="backing"] button { flex: none; width: 46px; display: flex; align-items: center; justify-content: center; padding: 0; }
+#rt-opts .seg[data-pref="backing"] button svg { width: 22px; height: 22px; margin: 0; }
+#rt-opts .seg[data-pref="tempo"] { flex: 1; min-width: 0; }
+#rt-opts .seg[data-pref="tempo"] button { padding: 0 2px; white-space: nowrap; }
 
 #bars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 6px; }
 /* The exercise page never scrolls as a whole: the buttons at the bottom stay put, and when the screen is short the bars scroll inside their own box. */
