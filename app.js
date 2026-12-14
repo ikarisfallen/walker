@@ -81,7 +81,7 @@
   const STAGES = ['s', '80', '100', '120', '160']; // stepped, then each tempo
   // The drum loops are four bars of 4/4 each. There is no 160 loop, so 160 plays the 180 one slowed down.
   const LOOPS = { 80: 'ballad-4-4-80bpm', 100: 'medium-4-4-100bpm', 120: 'medium-4-4-120bpm', 160: 'up-4-4-180bpm' };
-  const BUILD = '14 Dec, 9:16 am'; // when this version was made: shown in Settings, so it can be checked on the phone
+  const BUILD = '14 Dec, 9:20 am'; // when this version was made: shown in Settings, so it can be checked on the phone
   const ANY_INPUT = new URLSearchParams(location.search).has('any'); // ?any = accept the default input (for trying it on a laptop)
 
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } };
@@ -530,16 +530,20 @@
   const chordAt = (b) => (cur.prog ? cur.prog[b % cur.prog.length] : cur); // the chord bar b is on (a progression is four bars, round and round; a tune is its chorus)
   // The lightbulb's page: two fingerboards tuned in fifths, four strings (F C G D) and five (F C G D A), the
   // lowest string on the left, the open strings at the top and a row for each half step up to the octave. Every
-  // note is named. A chord's notes carry a shape for the degree: diamond 1, circle 3, square 5, triangle 7. On a
+  // note is named. A chord's notes carry a shape for the degree (see fbShape). On a
   // progression each chord has its colour (ii green, V yellow, I red), and a note two chords share carries both shapes.
   const FB_POS = [null, ['½', 0], ['1st', 1], ['up. 1st', 0], ['2nd', 1], ['3rd', 1], ['up. 3rd', 0], ['4th', 1], ['up. 4th', 0], ['5th', 1], ['up. 5th', 0], ['6th', 1], ['7th', 1]]; // by half steps above the open string: [name, is it a numbered position]
   const FB_COL = ['#4cc274', '#f0c93a', '#ef5350'], FB_ONE = '#6ea0ff';
-  function fbShape(k, x, y, col) {
-    const r = 10.5, at = 'fill="' + col + '" fill-opacity="0.2" stroke="' + col + '" stroke-width="2" stroke-linejoin="round"';
-    if (k === 0) return '<polygon points="' + x + ',' + (y - r - 2) + ' ' + (x + r + 2) + ',' + y + ' ' + x + ',' + (y + r + 2) + ' ' + (x - r - 2) + ',' + y + '" ' + at + '/>';
-    if (k === 1) return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" ' + at + '/>';
-    if (k === 2) return '<rect x="' + (x - r + 1) + '" y="' + (y - r + 1) + '" width="' + (2 * r - 2) + '" height="' + (2 * r - 2) + '" ' + at + '/>';
-    return '<polygon points="' + x + ',' + (y - r - 2) + ' ' + (x + r + 2) + ',' + (y + r - 3) + ' ' + (x - r - 2) + ',' + (y + r - 3) + '" ' + at + '/>';
+  // A square with one corner rounded, and the corner says the degree: top left 1, bottom left 3, top right 5, bottom
+  // right 7. inset: a second chord's shape on the same note is drawn smaller, inside the first, so both colours show.
+  function fbShape(k, x, y, col, inset) {
+    const h = 10.5 - (inset || 0) * 3.2, q = h * 1.15, n = (v) => Math.round(v * 100) / 100, P = (dx, dy) => n(x + dx) + ' ' + n(y + dy);
+    const arc = (dx, dy) => 'A ' + n(q) + ' ' + n(q) + ' 0 0 1 ' + P(dx, dy), rc = [0, 3, 1, 2][k]; // the rounded corner, clockwise from the top left
+    const d = (rc === 0 ? 'M ' + P(-h, -h + q) + ' ' + arc(-h + q, -h) : 'M ' + P(-h, -h))
+      + (rc === 1 ? ' L ' + P(h - q, -h) + ' ' + arc(h, -h + q) : ' L ' + P(h, -h))
+      + (rc === 2 ? ' L ' + P(h, h - q) + ' ' + arc(h - q, h) : ' L ' + P(h, h))
+      + (rc === 3 ? ' L ' + P(-h + q, h) + ' ' + arc(-h, h - q) : ' L ' + P(-h, h)) + ' Z';
+    return '<path d="' + d + '" fill="' + col + '" fill-opacity="0.2" stroke="' + col + '" stroke-width="2" stroke-linejoin="round"/>';
   }
   // Under them, each chord's notes in words, and the switch for the note names above the bar being played.
   // A tune has too many chords for three colours: its page is the list and the switch.
@@ -571,7 +575,7 @@
           const hits = chords.filter(shown).map((c) => ({ k: c.ch.pcs.indexOf(pc), c })).filter((h) => h.k >= 0);
           if (!hits.length) { s += '<circle cx="' + x + '" cy="' + y + '" r="8" fill="' + bg + '"/><text x="' + x + '" y="' + (y + 3.5) + '" text-anchor="middle" font-size="9.5" fill="#6f7d8f">' + ROOTS[pc] + '</text>'; continue; }
           s += '<circle cx="' + x + '" cy="' + y + '" r="9" fill="' + bg + '"/>';
-          hits.forEach((h) => { s += fbShape(h.k, x, y, h.c.col); });
+          hits.forEach((h, n) => { s += fbShape(h.k, x, y, h.c.col, n); });
           s += '<text x="' + x + '" y="' + (y + 4) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">' + hits[0].c.ch.names[hits[0].k] + '</text>';
         }
       });
