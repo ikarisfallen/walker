@@ -81,7 +81,7 @@
   const STAGES = ['s', '80', '100', '120', '160']; // stepped, then each tempo
   // The drum loops are four bars of 4/4 each. There is no 160 loop, so 160 plays the 180 one slowed down.
   const LOOPS = { 80: 'ballad-4-4-80bpm', 100: 'medium-4-4-100bpm', 120: 'medium-4-4-120bpm', 160: 'up-4-4-180bpm' };
-  const BUILD = '14 Dec, 9:43 am'; // when this version was made: shown in Settings, so it can be checked on the phone
+  const BUILD = '14 Dec, 9:53 am'; // when this version was made: shown in Settings, so it can be checked on the phone
   const ANY_INPUT = new URLSearchParams(location.search).has('any'); // ?any = accept the default input (for trying it on a laptop)
 
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } };
@@ -719,6 +719,7 @@
     const asBars = !!ex.moves && prefs.view === 'bars';
     $('scorebar').hidden = grid; $('tone-grid').hidden = !grid || asBars; $('bar-grid').hidden = !grid || !asBars;
     $('grid-view').hidden = !ex.moves; viewButtons(asBars);
+    $('grids').classList.toggle('both', !!ex.moves); // the bars take exactly the room the marks take, so the switch moves nothing
     $('tone-grid').classList.toggle('oct', octs);
     if (octs) octTally();
   }
@@ -1697,12 +1698,12 @@
       if (e.demo) box.append(el('p', 'cap', e.cap || 'Example in C△7:'), demo(e.demo));
       if (e.id === 'tones' && !cur.tune) { // the sixteen bars that fill both grids: four shapes, each started on each of its notes in turn
         const dg = cur.prog ? ['1', '3', '5', '7'] : cur.degs, t = el('div', 'best');
-        [['Up', [0, 1, 2, 3]], ['Down', [3, 2, 1, 0]], ['Skip up', [0, 2, 1, 3]], ['Skip down', [3, 1, 2, 0]]].forEach(([name, sh]) => {
+        SHAPES.forEach(([name, sh], i) => {
           t.append(el('span', 'best-name', name));
-          for (let r = 0; r < 4; r++) t.append(el('span', 'best-bar', sh.map((_, j) => dg[sh[(j + r) % 4]]).join(' ')));
+          for (let r = 0; r < 4; r++) t.append(el('span', 'best-bar' + (i > 3 ? ' more' : ''), sh.map((_, j) => dg[sh[(j + r) % 4]]).join(' ')));
         });
-        box.append(el('h3', '', 'The highest score'), el('p', '', 'These sixteen bars, one to each bar of the run and in any order, score 100. Each row is one shape; each bar is the one before it with its first note moved to the end. The numbers are the notes of the chord' + (cur.prog ? ', each bar on its own chord.' : '.')), t,
-          el('p', '', 'Every note lands on every beat four times, which fills the first grid, and every move from one note to another is made three times, which fills the second. A note played a fifth time on the same beat adds nothing, so if you lose your place, start the row again.'));
+        box.append(el('h3', '', 'The highest score'), el('p', '', 'The first four rows, sixteen bars, one to each bar of the run and in any order, score 100. Each row is one shape; each bar is the one before it with its first note moved to the end. The numbers are the notes of the chord' + (cur.prog ? ', each bar on its own chord.' : '.')), t,
+          el('p', '', 'Every note lands on every beat four times, which fills the first grid, and every move from one note to another is made three times, which fills the second. A note played a fifth time on the same beat adds nothing, so if you lose your place, start the row again. The last two rows, Turn up and Turn down, are the other eight orders the four notes can take. They earn marks too, but a run of the first four rows needs none of them.'));
       }
       box.append(el('h3', '', 'Passing'), el('p', '', 'A pass is ' + passOf(e) + ' of ' + maxOf(e) + (marks(e) ? ' marks.' : ' bars.') + ' Stepped earns nothing. Real time earns medals: bronze at 100, silver at 120 and gold at 160, each for a pass on two different days. A faster pass counts for the slower medals too.'));
       if (renderKnow()) box.append(el('h3', '', cur.name), el('p', '', renderKnow()));

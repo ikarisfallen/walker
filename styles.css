@@ -364,11 +364,17 @@ h1.prog { font-size: 18px; line-height: 1.1; white-space: normal; }
 .best-bar { text-align: center; font-size: 14px; font-weight: 600; padding: 7px 0; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); white-space: nowrap; }
 #bar-grid { flex: 1; display: grid; grid-template-columns: auto repeat(4, 1fr); gap: 3px 5px; align-items: center; }
 #bar-grid[hidden], #grid-view[hidden] { display: none; }
-.bg-name { font-size: 11px; color: var(--dim); padding-right: 2px; white-space: nowrap; }
-.bg-bar { text-align: center; font-size: 13px; font-weight: 600; line-height: 1.2; padding: 2px 0; border: 1px solid var(--line); border-radius: 6px; color: var(--dim); background: var(--panel); white-space: nowrap; }
+.bg-name { font-size: 10px; line-height: 1.15; color: var(--dim); padding-right: 2px; white-space: nowrap; }
+.bg-bar { text-align: center; font-size: 11px; font-weight: 400; line-height: 1; padding: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; color: var(--dim); background: var(--panel); white-space: nowrap; }
 .bg-bar.on { color: #fff; background: var(--good); border-color: #6fdc92; }
 #grid-view { flex: none; align-self: stretch; width: 44px; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; min-height: 84px; }
 #grid-view button { flex: 1; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 0; background: var(--panel); color: var(--dim); }
 #grid-view button + button { border-top: 1px solid var(--line); }
 #grid-view button.on { background: var(--accent); color: #fff; }
 #grid-view svg { width: 22px; height: 22px; }
+.best-bar.more { color: var(--dim); font-weight: 500; }
+#grids { flex: 1; min-width: 0; display: flex; position: relative; }
+#grids.both #tone-grid[hidden] { display: grid !important; visibility: hidden; }
+#grids.both #bar-grid { position: absolute; inset: 0; grid-auto-rows: 1fr; align-items: stretch; }
+#grids.both .bg-name { display: flex; align-items: center; }
+#grids:not(.both):not(:has(> :not([hidden]))) { display: none; }
