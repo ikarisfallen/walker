@@ -389,3 +389,5 @@ h1.prog { font-size: 18px; line-height: 1.1; white-space: normal; }
 .bg-dots { display: flex; gap: 4px; }
 .bg-dots i { width: 6px; height: 6px; border-radius: 50%; background: #2a3544; }
 .bg-bar.on .bg-dots i { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35); }
+.slot.near { color: #1a1206; background: var(--warn); }
+.tg-cell i.half { background: linear-gradient(90deg, var(--good) 50%, var(--panel) 50%); }
