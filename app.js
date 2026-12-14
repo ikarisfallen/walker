@@ -81,7 +81,7 @@
   const STAGES = ['s', '80', '100', '120', '160']; // stepped, then each tempo
   // The drum loops are four bars of 4/4 each. There is no 160 loop, so 160 plays the 180 one slowed down.
   const LOOPS = { 80: 'ballad-4-4-80bpm', 100: 'medium-4-4-100bpm', 120: 'medium-4-4-120bpm', 160: 'up-4-4-180bpm' };
-  const BUILD = '14 Dec, 8:58 am'; // when this version was made: shown in Settings, so it can be checked on the phone
+  const BUILD = '14 Dec, 9:13 am'; // when this version was made: shown in Settings, so it can be checked on the phone
   const ANY_INPUT = new URLSearchParams(location.search).has('any'); // ?any = accept the default input (for trying it on a laptop)
 
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } };
@@ -532,6 +532,7 @@
   // lowest string on the left, the open strings at the top and a row for each half step up to the octave. Every
   // note is named. A chord's notes carry a shape for the degree: diamond 1, circle 3, square 5, triangle 7. On a
   // progression each chord has its colour (ii green, V yellow, I red), and a note two chords share carries both shapes.
+  const FB_POS = [null, ['½', 0], ['1st', 1], ['up. 1st', 0], ['2nd', 1], ['3rd', 1], ['up. 3rd', 0], ['4th', 1], ['up. 4th', 0], ['5th', 1], ['up. 5th', 0], ['6th', 1], ['7th', 1]]; // by half steps above the open string: [name, is it a numbered position]
   const FB_COL = ['#4cc274', '#f0c93a', '#ef5350'], FB_ONE = '#6ea0ff';
   function fbShape(k, x, y, col) {
     const r = 10.5, at = 'fill="' + col + '" fill-opacity="0.2" stroke="' + col + '" stroke-width="2" stroke-linejoin="round"';
@@ -561,6 +562,7 @@
       let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + title + '">';
       s += '<rect x="' + (X0 - 13) + '" y="' + top + '" width="' + (W - 2 * X0 + 26) + '" height="' + (H - top - 2) + '" rx="4" fill="#0b0f14"/>';
       s += '<line x1="' + (X0 - 13) + '" x2="' + (W - X0 + 13) + '" y1="' + top + '" y2="' + top + '" stroke="#8b98a8" stroke-width="3"/>'; // the nut
+      for (let r = 1; r <= 12; r++) s += '<line x1="' + (X0 - 13) + '" x2="' + (W - X0 + 13) + '" y1="' + (Y0 + r * ROW) + '" y2="' + (Y0 + r * ROW) + '" stroke="' + (FB_POS[r][1] ? '#3b4b62' : '#263243') + '" stroke-width="1"' + (FB_POS[r][1] ? '' : ' stroke-dasharray="3 3"') + '/>'; // where the first finger sits in each position
       open.forEach((_, i) => { s += '<line x1="' + (X0 + i * GAP) + '" x2="' + (X0 + i * GAP) + '" y1="' + top + '" y2="' + (H - 2) + '" stroke="#3a485c" stroke-width="' + (2.6 - i * 0.35) + '"/>'; });
       open.forEach((o, i) => {
         for (let r = 0; r <= 12; r++) {
@@ -578,7 +580,18 @@
       return d;
     };
     const both = el('div', 'fbs'), key = el('p', 'fb-key'), degs = cur.prog ? ['1', '3', '5', '7'] : cur.degs;
-    const drawBoards = () => { both.textContent = ''; both.append(board([5, 0, 7, 2], 'F C G D'), board([5, 0, 7, 2, 9], 'F C G D A')); };
+    // The positions, named down the left: the row the first finger is on. The numbered ones are a major scale up
+    // the string (a whole step above the open string is 1st); a row between two of them is the upper form of the one below.
+    const posCol = () => {
+      const ROW = 27, Y0 = 16, W = 34, H = Y0 + 12 * ROW + 16;
+      let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Positions">';
+      for (let r = 1; r <= 12; r++) s += '<text x="' + (W - 1) + '" y="' + (Y0 + r * ROW + 3.2) + '" text-anchor="end" font-size="' + (FB_POS[r][1] ? 9.5 : 8.5) + '" fill="' + (FB_POS[r][1] ? '#aab6c5' : '#6f7d8f') + '">' + FB_POS[r][0] + '</text>';
+      const d = el('div', 'fb fb-pos');
+      d.innerHTML = s + '</svg>';
+      d.prepend(el('div', 'fb-title', 'pos.'));
+      return d;
+    };
+    const drawBoards = () => { both.textContent = ''; both.append(posCol(), board([5, 0, 7, 2], 'F C G D'), board([5, 0, 7, 2, 9], 'F C G D A')); };
     drawBoards();
     key.innerHTML = degs.map((d, k) => '<span><svg viewBox="-15 -15 30 30">' + fbShape(k, 0, 0, '#c8d2de') + '</svg>' + d + '</span>').join('') + (cur.prog ? chords.map((c) => '<b style="color:' + c.col + '">' + c.ch.name + '</b>').join('') : '');
     box.append(both, key);

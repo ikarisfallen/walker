@@ -356,3 +356,6 @@ h1.prog { font-size: 18px; line-height: 1.1; white-space: normal; }
 .fb-ms { flex: none; width: 44px; height: 36px; font-size: 14px; font-weight: 700; color: var(--dim); }
 .fb-ms.mute { border-color: var(--bad); color: #fff; background: var(--bad); }
 .fb-ms.solo { border-color: #f0c93a; color: #111; background: #f0c93a; }
+.fbs { gap: 6px; }
+.fb.fb-pos { flex: 34 1 0; background: none; border-color: transparent; padding-left: 0; padding-right: 0; }
+.fb.fb-pos .fb-title { letter-spacing: 0; text-align: right; }
