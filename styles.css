@@ -189,7 +189,7 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 .barwrap { min-width: 0; }
 .barname { height: 18px; padding-left: 2px; font-size: 13px; font-weight: 600; color: var(--dim); white-space: nowrap; overflow: hidden; }
 .barname.notes { color: #8fb0ff; }
-.bar { display: grid; grid-template-columns: repeat(4, 1fr); height: 56px; border: 2px solid var(--line); border-radius: 8px; background: var(--panel); }
+.bar { display: grid; grid-template-columns: repeat(4, 1fr); height: 46px; border: 2px solid var(--line); border-radius: 8px; background: var(--panel); }
 .bar.good { border-color: var(--good); }
 .bar.bad { border-color: var(--bad); }
 .bar.flash { animation: flash 0.6s 3; }
@@ -250,7 +250,7 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 0
 #undo { flex: none; width: 76px; font-size: 24px; }
 #show-notes.on { border-color: var(--accent); color: #8fb0ff; background: #1b2740; }
 #go { flex: 1; background: var(--accent); border-color: var(--accent); color: #fff; font-size: 18px; font-weight: 650; }
-#restart { flex: 1; font-size: 18px; font-weight: 650; }
+#restart { flex: 1; font-size: 18px; font-weight: 650; background: var(--accent); border-color: var(--accent); color: #fff; }
 #go.stop { background: var(--panel); border-color: var(--line); }
 /* The (i) screen draws its example cards the way the home page does. */
 .info-pic .cell { width: 52px; height: 56px; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 1fr auto; align-items: center; justify-items: start; gap: 2px; padding: 5px 3px 5px 5px; }
