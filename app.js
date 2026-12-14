@@ -81,7 +81,7 @@
   const STAGES = ['s', '80', '100', '120', '160']; // stepped, then each tempo
   // The drum loops are four bars of 4/4 each. There is no 160 loop, so 160 plays the 180 one slowed down.
   const LOOPS = { 80: 'ballad-4-4-80bpm', 100: 'medium-4-4-100bpm', 120: 'medium-4-4-120bpm', 160: 'up-4-4-180bpm' };
-  const BUILD = '14 Dec, 2:14 pm'; // when this version was made: shown in Settings, so it can be checked on the phone
+  const BUILD = '14 Dec, 2:37 pm'; // when this version was made: shown in Settings, so it can be checked on the phone
   const ANY_INPUT = new URLSearchParams(location.search).has('any'); // ?any = accept the default input (for trying it on a laptop)
 
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } };
@@ -216,7 +216,7 @@
   // the minor ii-V-i complete (the vii°). A key finished under the old rules counts too.
   const won = (k) => rowDone(k, false) || legacy.maj.includes(k);
   const wonMin = (k) => (minorSide(k) && known(pkeyOf(251, k, true))) || legacy.min.includes(k);
-  const openCount = () => TUNES.reduce((n, t) => n + KEYS.filter((k) => isOpenT(t, k)).length, 0) + ROOTS.reduce((n, _, r) => n + TYPES.filter((_t, t) => isOpen(r, t)).length, 0) + KEYS.reduce((n, k) => n + KINDS.filter((kind) => isOpenP(kind, k, false)).length + KINDS.filter((kind) => isOpenP(kind, k, true)).length, 0);
+  const openCount = () => TUNES.filter((t) => !t.free).reduce((n, t) => n + KEYS.filter((k) => isOpenT(t, k)).length, 0) + ROOTS.reduce((n, _, r) => n + TYPES.filter((_t, t) => isOpen(r, t)).length, 0) + KEYS.reduce((n, k) => n + KINDS.filter((kind) => isOpenP(kind, k, false)).length + KINDS.filter((kind) => isOpenP(kind, k, true)).length, 0);
   const mname = (k) => 'the three ' + ROOTS[k] + ' major progressions (ii–V, V–I and ii–V–I)';
   const touched = (chord) => EXERCISES.some((e) => progress[pre(e.id) + ':' + chord]); // played before: never locked again
   // What opens a chord: [is it met, how to say it]. In a key the I comes first, then its V and ii. Once the major
@@ -246,7 +246,12 @@
   // known, and nothing waits on it. Chord tones is not played on a tune: its score needs many bars on one chord.
   const TUNES = [
     { id: 'al', name: 'Autumn Leaves', minor: true, chords: { a: [2, 2], b: [7, 1], c: [0, 0], d: [5, 0], e: [11, 3], f: [4, 1], g: [9, 2] }, form: 'abcdefgg abcdefgg efggabcd efggdfgg' },
+    // For fun, not part of the path: always open, in its own key only, drawn under everything else and never offered
+    // as the next thing to do. The tune is 16 bars, most of them two chords; here every chord has a bar to itself, so
+    // the chorus is 32 bars at half the tune's harmonic speed.
+    { id: 'gs', name: 'Giant Steps', free: true, keys: [11], chords: { a: [0, 0], b: [3, 1], c: [8, 0], d: [11, 1], e: [4, 0], f: [10, 2], g: [7, 1], h: [6, 2], i: [2, 2] }, form: 'abcdeefb cdegaahd eefbccig aahdeeig' },
   ];
+  const tkeys = (t) => t.keys || KEYS, PATH_TUNES = () => TUNES.filter((t) => !t.free);
   const tuneSpec = (t, k) => t.form.replace(/ /g, '').split('').map((ch) => [(k + t.chords[ch][0]) % 12, t.chords[ch][1]]);
   const tkeyOf = (t, k) => 'pt-' + t.id + '-' + k;
   const isTune = (key) => key.startsWith('pt-');
@@ -256,7 +261,7 @@
     const need = Object.values(t.chords).map(([o, ty]) => [(k + o) % 12, ty]);
     return [need.every(([r, ty]) => knows(r, ty)), 'know ' + need.map(([r, ty]) => cname(r, ty)).join(', ')];
   }
-  const isOpenT = (t, k) => OPEN_ALL || touched(tkeyOf(t, k)) || gateT(t, k)[0];
+  const isOpenT = (t, k) => OPEN_ALL || !!t.free || touched(tkeyOf(t, k)) || gateT(t, k)[0];
   const TUNE_OK = ['approach', 'approachdown', 'called', 'climb', 'enclose', 'targets'];
   // Staying on the path. The Required exercises are the work; the Additional ones open for a card once it is complete.
   const REQUIRED = GATES.flatMap((g) => g.ids), isReq = (id) => REQUIRED.includes(id);
@@ -272,7 +277,7 @@
     const prog = (kind, k, minor) => cards.push({ key: pkeyOf(kind, k, minor), name: keyLabel(k, minor) + ' ' + pname(kind, minor), open: () => isOpenP(kind, k, minor), prog: true, kind, k, minor });
     KEYS.forEach((k) => { chord(k, 0); chord((k + 7) % 12, 1); prog(51, k, false); chord((k + 2) % 12, 2); prog(25, k, false); prog(251, k, false); });
     MINORS.forEach((k) => { chord((k + 2) % 12, 3); chord((k + 7) % 12, 1); chord(k, 2); prog(51, k, true); prog(25, k, true); prog(251, k, true); });
-    TUNES.forEach((t) => KEYS.forEach((k) => cards.push({ key: tkeyOf(t, k), name: tname(t, k), open: () => isOpenT(t, k), prog: true, tune: t, k })));
+    PATH_TUNES().forEach((t) => KEYS.forEach((k) => cards.push({ key: tkeyOf(t, k), name: tname(t, k), open: () => isOpenT(t, k), prog: true, tune: t, k })));
     MINORS.forEach((k) => chord((k + 11) % 12, 4));
     let wait = false;
     cards.forEach((c) => {
@@ -479,17 +484,18 @@
       KINDS.forEach((kind) => card(pkeyOf(kind, k, minor), pname(kind, minor), keyLabel(k, minor) + ' ' + pname(kind, minor), isOpenP(kind, k, minor), gateP(kind, k, minor)[1], () => { history.pushState({ chord: 1 }, ''); openProg(k, minor, kind); }, true));
     }));
     // The tunes: a row for each, one card a key, in the order of the keys. Only a name until one of them is open.
-    TUNES.forEach((t) => {
-      const any = KEYS.some((k) => isOpenT(t, k));
+    const tuneRow = (t) => {
+      const any = tkeys(t).some((k) => isOpenT(t, k));
       const lab = el(any ? 'div' : 'button', 'rowlabel' + (any ? '' : ' locked'), t.name);
       if (!any) {
         lab.insertAdjacentHTML('beforeend', LOCK);
         lab.setAttribute('aria-label', t.name + ', locked');
-        lab.onclick = () => toast(tname(t, KEYS[0]) + ' opens when you ' + gateT(t, KEYS[0])[1] + '.');
+        lab.onclick = () => toast(tname(t, tkeys(t)[0]) + ' opens when you ' + gateT(t, tkeys(t)[0])[1] + '.');
       }
       g.append(lab);
-      if (any) KEYS.forEach((k) => card(tkeyOf(t, k), tshort(t, k), tname(t, k), isOpenT(t, k), gateT(t, k)[1], () => { history.pushState({ chord: 1 }, ''); openTune(t, k); }, true));
-    });
+      if (any) tkeys(t).forEach((k) => card(tkeyOf(t, k), tshort(t, k), tname(t, k), isOpenT(t, k), gateT(t, k)[1], () => { history.pushState({ chord: 1 }, ''); openTune(t, k); }, true));
+    };
+    PATH_TUNES().forEach(tuneRow);
     // The diminished chords, in the order of the minor keys they lead to. Only a name until one of them is open.
     const dims = MINORS.map((k) => (k + 11) % 12), dimOpen = dims.some((r) => isOpen(r, 4));
     const dlab = el(dimOpen ? 'div' : 'button', 'rowlabel' + (dimOpen ? '' : ' locked'), 'Diminished');
@@ -500,6 +506,7 @@
     }
     g.append(dlab);
     if (dimOpen) dims.forEach((r) => card(r + '-dim7', cname(r, 4), cname(r, 4), isOpen(r, 4), gate(r, 4)[1], () => { history.pushState({ chord: 1 }, ''); openChord(r, TYPES[4]); }, false));
+    TUNES.filter((t) => t.free).forEach(tuneRow); // last of all: tunes that are there for fun
   }
 
   /* ---------------- chord screen ---------------- */
