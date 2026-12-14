@@ -81,7 +81,7 @@
   const STAGES = ['s', '80', '100', '120', '160']; // stepped, then each tempo
   // The drum loops are four bars of 4/4 each. There is no 160 loop, so 160 plays the 180 one slowed down.
   const LOOPS = { 80: 'ballad-4-4-80bpm', 100: 'medium-4-4-100bpm', 120: 'medium-4-4-120bpm', 160: 'up-4-4-180bpm' };
-  const BUILD = '14 Dec, 9:33 am'; // when this version was made: shown in Settings, so it can be checked on the phone
+  const BUILD = '14 Dec, 9:37 am'; // when this version was made: shown in Settings, so it can be checked on the phone
   const ANY_INPUT = new URLSearchParams(location.search).has('any'); // ?any = accept the default input (for trying it on a laptop)
 
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } };
@@ -715,7 +715,10 @@
     $('score').classList.toggle('pass', points >= passOf(ex));
     // A one-chord quiz played on the instrument shows which octaves of each note are used up, in place of the bar.
     const octs = !!(ex.quiz && cur.only && !prefs.kbd), grid = marks(ex) || octs;
-    $('scorebar').hidden = grid; $('tone-grid').hidden = !grid;
+    // Chord tones has two pictures of the same run, and a switch between them: the marks, or the sixteen bars.
+    const asBars = !!ex.moves && prefs.view === 'bars';
+    $('scorebar').hidden = grid; $('tone-grid').hidden = !grid || asBars; $('bar-grid').hidden = !grid || !asBars;
+    $('grid-view').hidden = !ex.moves; $('grid-view').textContent = asBars ? 'Marks' : 'Bars';
     $('tone-grid').classList.toggle('oct', octs);
     if (octs) octTally();
   }
@@ -848,8 +851,25 @@
         });
       });
     }
+    if (run.ex.moves) barGrid();
     run.good = points;
     score(points);
+  }
+  // Chord tones, the other picture: the sixteen bars that fill both grids (four shapes, each started on each of its
+  // notes in turn), and a box lit for each one played in this run. It shows what has not been played yet; the score
+  // is still the marks. A bar outside the sixteen, or one with a wrong or missing note, lights nothing.
+  const SHAPES = [['Up', [0, 1, 2, 3]], ['Down', [3, 2, 1, 0]], ['Skip up', [0, 2, 1, 3]], ['Skip down', [3, 1, 2, 0]]];
+  function barGrid() {
+    const box = $('bar-grid'), played = {};
+    run.bars.forEach((bar) => { if (bar.notes.every((n) => n && n.k >= 0 && n.state !== 'no' && n.state !== 'free')) { const s = bar.notes.map((n) => n.k).join(''); played[s] = (played[s] || 0) + 1; } });
+    box.textContent = '';
+    SHAPES.forEach(([name, sh]) => {
+      box.append(el('span', 'bg-name', name));
+      for (let r = 0; r < 4; r++) {
+        const ks = sh.map((_, j) => sh[(j + r) % 4]), n = played[ks.join('')] || 0;
+        box.append(el('span', 'bg-bar' + (n ? ' on' : ''), ks.map((k) => '1357'[k]).join(' ')));
+      }
+    });
   }
 
   function say(text, cls) { const s = $('status'); s.textContent = text; s.className = cls || ''; }
@@ -1535,6 +1555,11 @@
   $('go').onclick = () => (run ? stop() : start());
   $('restart').onclick = () => { if (endRun()) { say(''); start(); } };
   $('undo').onclick = backspace;
+  $('grid-view').onclick = () => {
+    prefs.view = prefs.view === 'bars' ? 'marks' : 'bars'; save('walker-prefs', prefs);
+    const asBars = prefs.view === 'bars'; // (works after the run too: both pictures are already drawn)
+    $('tone-grid').hidden = asBars; $('bar-grid').hidden = !asBars; $('grid-view').textContent = asBars ? 'Marks' : 'Bars';
+  };
   $('show-notes').onclick = () => { if (!cur || cur.quiz) return; history.pushState({ fb: 1 }, ''); fingerboards(); $('fb').hidden = false; $('fb-body').scrollTop = 0; };
   // An example line for the picker, drawn like the bars. 'C2:1 D2:any ...': note, then what it is (a degree, the
   // half-step approach, or "any" for a free beat, which is drawn white). Bars are split by ' | '.
