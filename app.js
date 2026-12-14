@@ -81,7 +81,7 @@
   const STAGES = ['s', '80', '100', '120', '160']; // stepped, then each tempo
   // The drum loops are four bars of 4/4 each. There is no 160 loop, so 160 plays the 180 one slowed down.
   const LOOPS = { 80: 'ballad-4-4-80bpm', 100: 'medium-4-4-100bpm', 120: 'medium-4-4-120bpm', 160: 'up-4-4-180bpm' };
-  const BUILD = '14 Dec, 10:57 am'; // when this version was made: shown in Settings, so it can be checked on the phone
+  const BUILD = '14 Dec, 11:58 am'; // when this version was made: shown in Settings, so it can be checked on the phone
   const ANY_INPUT = new URLSearchParams(location.search).has('any'); // ?any = accept the default input (for trying it on a laptop)
 
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } };
@@ -1227,7 +1227,15 @@
       const i = b * 4 + s, said = run.drops[i] || run.crowd[i - 1] || run.crowd[i + 1] || run.crowd[i];
       lost += ' Beat ' + (s + 1) + ': ' + (said || 'nothing was heard') + '.';
     });
-    note(b, why || soft ? 'Bar ' + (b + 1) + ': ' + (why || soft) + (lost ? '.' + lost : '') : '', why ? 'bad' : 'warn');
+    // A wrong note, or one taken as the chord's note from more than half a semitone away: how far off it was.
+    bar.notes.forEach((n, s) => {
+      if (!n || n.cents === undefined) return;
+      const c = n.cents, far = Math.abs(c) > 50;
+      if (n.state !== 'no' && !far) return;
+      lost += ' Beat ' + (s + 1) + ': ' + noteName(n.midi) + (far ? ' counted, ' : ', ') + (Math.abs(c) < 5 ? 'in tune' : Math.abs(c) + ' cents ' + (c > 0 ? 'sharp' : 'flat')) + '.';
+    });
+    const head = why || soft;
+    note(b, head ? 'Bar ' + (b + 1) + ': ' + head + (lost ? '.' + lost : '') : lost ? 'Bar ' + (b + 1) + ':' + lost : '', why ? 'bad' : 'warn');
     run.judged = b + 1;
     if (run.judged === BARS) finish();
   }
@@ -1245,12 +1253,31 @@
       : d.why === 'ring' ? what + ' was heard but taken for the note before it still ringing (level ×' + x(d.ratio) + ')'
       : what + ' was heard but its pitch was not clear (sure ' + x(d.conf) + ')';
   }
+  // Out of tune, but nearly there: a pitch is the semitone nearest to it, except that when that semitone is not a note
+  // of the chord and the one on its other side is, and is within NEAR of a semitone (65 cents), the chord's note is
+  // taken. Only where a beat wants a chord tone and nothing else: not the approach and line exercises, whose wanted
+  // notes sit a half step from chord tones, and not the quiz.
+  const NEAR = 0.65;
+  function nearer(i, exact) {
+    const m = Math.round(exact), off = exact - m, ex = run.ex;
+    if (ex.quiz || ex.join || ex.line || Math.abs(off) < 1 - NEAR) return m;
+    if (ex.beats && !ex.beats.includes(i & 3)) return m;
+    const ch = chordAt(i >> 2), is = (x) => { const k = ch.pcs.indexOf(((x % 12) + 12) % 12); return k >= 0 && k < ex.tones; };
+    const alt = m + (off > 0 ? 1 : -1);
+    return !is(m) && is(alt) ? alt : m;
+  }
+  // How far the pitch was from the note it was taken as, in cents, kept on the note for the bar's text. (A pitch that
+  // comes exactly on a semitone was not measured that finely: nothing is kept.)
+  function tuned(i, note, midi) {
+    const n = run.bars[i >> 2].notes[i & 3];
+    if (n && !note.key && !Number.isInteger(note.midi)) n.cents = Math.round((note.midi - midi) * 100);
+  }
   let keyed = false; // the note being taken was typed on the quiz keyboard, not played
   function heard(note) {
     if (!run) return;
     run.act = Date.now();
     keyed = !!note.key;
-    const midi = Math.round(note.midi);
+    let midi = Math.round(note.midi);
     if (midi < LOW || midi > HIGH) return;
     if (run.dead && midi === run.dead.midi && note.t - run.dead.at < 0.25) return;
     // Inside a bar the very same note twice in a row is never taken: that is how the note just played, still
@@ -1263,6 +1290,7 @@
     const sameAgain = (slot) => midi === run.last && !((slot === 0 || (slot === 3 && run.ex.join)) && note.t > (run.sameOkAfter || 0) && note.t - run.lastAt > 0.25);
     if (!run.rt) {
       const b = run.pos >> 2, bar = run.bars[b], slot = run.pos & 3;
+      midi = nearer(run.pos, note.midi);
       if (sameAgain(slot)) return;
       run.last = midi; run.lastAt = note.t; run.sameOkAfter = 0;
       place(run.pos, midi);
@@ -1294,6 +1322,7 @@
       if (off >= 2) return;
       i = b * 4; onBeat = off < 0.5;
     }
+    if (i >= 0 && i < BARS * 4) midi = nearer(i, note.midi);
     if (i >= 0 && i < BARS * 4 && !note.key && !run.ex.quiz && !run.crowd[i]) { // not taken: remember why, for the bar's own note
       if (run.bars[i >> 2].notes[i & 3]) run.crowd[i] = noteName(midi) + ' was heard too, but nearest to beat ' + ((i & 3) + 1) + ', which already had a note';
       else if (sameAgain(i & 3)) run.crowd[i] = noteName(midi) + ' was heard on beat ' + ((i & 3) + 1) + ' but is the same note as the one before it';
@@ -1302,6 +1331,7 @@
     run.last = midi; run.lastAt = note.t;
     if (!note.key && onBeat) latency = Math.max(0, Math.min(0.4, latency + 0.15 * (at - (run.start + i * run.spb)))); // (a quiz answer played late in its window says nothing about the delay)
     place(i, midi);
+    tuned(i, note, midi);
     if (marks(run.ex)) tally();
   }
 
