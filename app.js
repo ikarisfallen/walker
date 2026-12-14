@@ -81,7 +81,7 @@
   const STAGES = ['s', '80', '100', '120', '160']; // stepped, then each tempo
   // The drum loops are four bars of 4/4 each. There is no 160 loop, so 160 plays the 180 one slowed down.
   const LOOPS = { 80: 'ballad-4-4-80bpm', 100: 'medium-4-4-100bpm', 120: 'medium-4-4-120bpm', 160: 'up-4-4-180bpm' };
-  const BUILD = '14 Dec, 8:08 am'; // when this version was made: shown in Settings, so it can be checked on the phone
+  const BUILD = '14 Dec, 8:16 am'; // when this version was made: shown in Settings, so it can be checked on the phone
   const ANY_INPUT = new URLSearchParams(location.search).has('any'); // ?any = accept the default input (for trying it on a laptop)
 
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } };
@@ -528,7 +528,7 @@
   // A progression's page: the chord of each bar in a line of four.
   const progChords = (k, minor, kind) => PBARS[kind].map((i) => { const [r, t] = trio(k, minor)[i]; return chordOf(r, TYPES[t]); });
   const chordAt = (b) => (cur.prog ? cur.prog[b % cur.prog.length] : cur); // the chord bar b is on (a progression is four bars, round and round; a tune is its chorus)
-  // The info page's picture: two fingerboards tuned in fifths, four strings (F C G D) and five (F C G D A), the
+  // The lightbulb's picture, above the bars while it is on: two fingerboards tuned in fifths, four strings (F C G D) and five (F C G D A), the
   // lowest string on the left, the open strings at the top and a row for each half step up to the octave. Every
   // note is named. A chord's notes carry a shape for the degree: diamond 1, circle 3, square 5, triangle 7. On a
   // progression each chord has its colour (ii green, V yellow, I red), and a note two chords share carries both shapes.
@@ -540,8 +540,11 @@
     if (k === 2) return '<rect x="' + (x - r + 1) + '" y="' + (y - r + 1) + '" width="' + (2 * r - 2) + '" height="' + (2 * r - 2) + '" ' + at + '/>';
     return '<polygon points="' + x + ',' + (y - r - 2) + ' ' + (x + r + 2) + ',' + (y + r - 3) + ' ' + (x - r - 2) + ',' + (y + r - 3) + '" ' + at + '/>';
   }
-  function fingerboards(box) {
-    if (!cur || cur.quiz || cur.tune) return;
+  function fingerboards() {
+    const box = $('fb-panel');
+    box.textContent = '';
+    box.hidden = !showNotes || !cur || !!cur.quiz || !!cur.tune; // (a tune has too many chords for three colours)
+    if (box.hidden) return;
     let chords;
     if (cur.prog) { const tr = trio(cur.tonic, cur.minor); chords = [...new Set(PBARS[cur.kind])].sort().map((i) => ({ ch: chordOf(tr[i][0], TYPES[tr[i][1]]), col: FB_COL[i] })); }
     else chords = [{ ch: cur, col: FB_ONE }];
@@ -569,7 +572,7 @@
     const both = el('div', 'fbs'), key = el('p', 'fb-key'), degs = cur.prog ? ['1', '3', '5', '7'] : cur.degs;
     both.append(board([5, 0, 7, 2], 'F C G D'), board([5, 0, 7, 2, 9], 'F C G D A'));
     key.innerHTML = degs.map((d, k) => '<span><svg viewBox="-15 -15 30 30">' + fbShape(k, 0, 0, '#c8d2de') + '</svg>' + d + '</span>').join('') + (cur.prog ? chords.map((c) => '<b style="color:' + c.col + '">' + c.ch.name + '</b>').join('') : '');
-    box.append(el('h3', '', 'On the fingerboard'), both, key);
+    box.append(both, key);
   }
 
   function openProg(k, minor, kind) {
@@ -802,7 +805,7 @@
     barEls[b].classList.toggle('why', !!text);
   }
 
-  let slots = [], barEls = [], labels = [], showNotes = false;
+  let slots = [], barEls = [], labels = [], showNotes = false, fbFor = '';
   // Called tones: the chord tone each bar starts on. Bar 1 is the root; the other fifteen are each tone four times
   // (the root three times, since the last bar leads back to it), shuffled so that no note is called twice running.
   // seen = the last bar whose called note is showing: a bar's note is revealed when the bar before it begins.
@@ -885,7 +888,7 @@
   // Above each bar: its chord. With Show notes on, the bar being played shows the chord's notes there.
   function labelBars() {
     if (!cur) return;
-    if (cur.quiz) { labels.forEach((l, b) => { l.textContent = b > seen ? '' : qs[b].chord.name + (slots[b * 4].querySelector('.ghost') ? '' : ' · ' + qs[b].chord.degs[qs[b].k]); l.classList.remove('notes'); }); return; }
+    if (cur.quiz) { $('fb-panel').hidden = true; fbFor = ''; labels.forEach((l, b) => { l.textContent = b > seen ? '' : qs[b].chord.name + (slots[b * 4].querySelector('.ghost') ? '' : ' · ' + qs[b].chord.degs[qs[b].k]); l.classList.remove('notes'); }); return; }
     const active = nowSlot >= 0 ? nowSlot >> 2 : 0;
     labels.forEach((l, b) => {
       const notes = showNotes && b === active;
@@ -894,6 +897,7 @@
     });
     $('show-notes').classList.toggle('on', showNotes);
     $('show-notes').setAttribute('aria-pressed', showNotes);
+    if (fbFor !== cur.key + showNotes) { fbFor = cur.key + showNotes; fingerboards(); } // (drawn again only when the page or the lightbulb changes)
   }
 
   /* ---------------- the exercise ---------------- */
@@ -1599,7 +1603,6 @@
     if (ex) {
       const e = exercise(), box = $('info-ex');
       box.textContent = '';
-      fingerboards(box);
       box.append(el('h3', '', 'What to play'));
       if (cur.tune) box.append(el('p', '', 'This is one chorus of ' + cur.name + ': ' + BARS + ' bars, each on its own chord, written above the bar. What follows is the exercise as it is on one chord; here each bar uses the notes of its own chord, and the last bar leads back to the top.' + (e.join && !e.called ? ' The starting notes move round one step each line (1 3 5 7, then 3 5 7 1, and so on).' : '') + ' A chorus is twice as long as a run on a chord, so there are twice the marks to earn.'));
       else if (cur.prog) box.append(el('p', '', 'On a progression every bar is on its own chord, written above the bar: ' + cur.prog.map((c) => c.name).join(', ') + ', four times over. What follows is the exercise as it is on one chord; here each bar uses the notes of its own chord.' + (e.join && !e.called ? ' The starting notes move round one step each line (1 3 5 7, then 3 5 7 1, and so on), so every chord gets every starting note.' : '')));

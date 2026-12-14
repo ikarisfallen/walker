@@ -342,3 +342,8 @@ h1.prog { font-size: 18px; line-height: 1.1; white-space: normal; }
 .fb-key { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; font-size: 13px; margin: 0 0 12px; }
 .fb-key span { display: inline-flex; align-items: center; gap: 3px; }
 .fb-key svg { width: 18px; height: 18px; }
+#fb-panel[hidden] { display: none; }
+#fb-panel .fbs { justify-content: center; gap: 18px; margin-bottom: 2px; }
+#fb-panel .fb, #fb-panel .fb:last-child { flex: none; }
+#fb-panel .fb svg { width: auto; height: min(270px, 31vh); }
+#fb-panel .fb-key { justify-content: center; margin: 0; }
