@@ -81,7 +81,7 @@
   const STAGES = ['s', '80', '100', '120', '160']; // stepped, then each tempo
   // The drum loops are four bars of 4/4 each. There is no 160 loop, so 160 plays the 180 one slowed down.
   const LOOPS = { 80: 'ballad-4-4-80bpm', 100: 'medium-4-4-100bpm', 120: 'medium-4-4-120bpm', 160: 'up-4-4-180bpm' };
-  const BUILD = '14 Dec, 8:16 am'; // when this version was made: shown in Settings, so it can be checked on the phone
+  const BUILD = '14 Dec, 8:19 am'; // when this version was made: shown in Settings, so it can be checked on the phone
   const ANY_INPUT = new URLSearchParams(location.search).has('any'); // ?any = accept the default input (for trying it on a laptop)
 
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } };
@@ -528,7 +528,7 @@
   // A progression's page: the chord of each bar in a line of four.
   const progChords = (k, minor, kind) => PBARS[kind].map((i) => { const [r, t] = trio(k, minor)[i]; return chordOf(r, TYPES[t]); });
   const chordAt = (b) => (cur.prog ? cur.prog[b % cur.prog.length] : cur); // the chord bar b is on (a progression is four bars, round and round; a tune is its chorus)
-  // The lightbulb's picture, above the bars while it is on: two fingerboards tuned in fifths, four strings (F C G D) and five (F C G D A), the
+  // The lightbulb's page: two fingerboards tuned in fifths, four strings (F C G D) and five (F C G D A), the
   // lowest string on the left, the open strings at the top and a row for each half step up to the octave. Every
   // note is named. A chord's notes carry a shape for the degree: diamond 1, circle 3, square 5, triangle 7. On a
   // progression each chord has its colour (ii green, V yellow, I red), and a note two chords share carries both shapes.
@@ -540,12 +540,17 @@
     if (k === 2) return '<rect x="' + (x - r + 1) + '" y="' + (y - r + 1) + '" width="' + (2 * r - 2) + '" height="' + (2 * r - 2) + '" ' + at + '/>';
     return '<polygon points="' + x + ',' + (y - r - 2) + ' ' + (x + r + 2) + ',' + (y + r - 3) + ' ' + (x - r - 2) + ',' + (y + r - 3) + '" ' + at + '/>';
   }
+  // Under them, each chord's notes in words, and the switch for the note names above the bar being played.
+  // A tune has too many chords for three colours: its page is the list and the switch.
   function fingerboards() {
-    const box = $('fb-panel');
+    const box = $('fb-body');
     box.textContent = '';
-    box.hidden = !showNotes || !cur || !!cur.quiz || !!cur.tune; // (a tune has too many chords for three colours)
-    if (box.hidden) return;
+    $('fb-title').textContent = cur.name;
     let chords;
+    if (cur.tune) {
+      cur.prog.filter((ch, i) => cur.prog.findIndex((o) => o.key === ch.key) === i).forEach((ch) => { const p = el('p', 'fb-line'); p.append(el('b', '', ch.name), ' ' + ch.names.join(' ')); box.append(p); });
+      return box.append(namesSwitch());
+    }
     if (cur.prog) { const tr = trio(cur.tonic, cur.minor); chords = [...new Set(PBARS[cur.kind])].sort().map((i) => ({ ch: chordOf(tr[i][0], TYPES[tr[i][1]]), col: FB_COL[i] })); }
     else chords = [{ ch: cur, col: FB_ONE }];
     const board = (open, title) => {
@@ -573,6 +578,15 @@
     both.append(board([5, 0, 7, 2], 'F C G D'), board([5, 0, 7, 2, 9], 'F C G D A'));
     key.innerHTML = degs.map((d, k) => '<span><svg viewBox="-15 -15 30 30">' + fbShape(k, 0, 0, '#c8d2de') + '</svg>' + d + '</span>').join('') + (cur.prog ? chords.map((c) => '<b style="color:' + c.col + '">' + c.ch.name + '</b>').join('') : '');
     box.append(both, key);
+    chords.forEach((c) => { const p = el('p', 'fb-line'), b = el('b', '', c.ch.name); if (cur.prog) b.style.color = c.col; p.append(b, ' ' + c.ch.names.join(' ')); box.append(p); });
+    box.append(namesSwitch());
+  }
+  function namesSwitch() {
+    const b = el('button', 'fb-names');
+    const draw = () => { b.textContent = 'Note names above the bar being played: ' + (showNotes ? 'on' : 'off'); b.classList.toggle('on', showNotes); b.setAttribute('aria-pressed', showNotes); };
+    b.onclick = () => { showNotes = !showNotes; labelBars(); draw(); };
+    draw();
+    return b;
   }
 
   function openProg(k, minor, kind) {
@@ -805,7 +819,7 @@
     barEls[b].classList.toggle('why', !!text);
   }
 
-  let slots = [], barEls = [], labels = [], showNotes = false, fbFor = '';
+  let slots = [], barEls = [], labels = [], showNotes = false;
   // Called tones: the chord tone each bar starts on. Bar 1 is the root; the other fifteen are each tone four times
   // (the root three times, since the last bar leads back to it), shuffled so that no note is called twice running.
   // seen = the last bar whose called note is showing: a bar's note is revealed when the bar before it begins.
@@ -888,7 +902,7 @@
   // Above each bar: its chord. With Show notes on, the bar being played shows the chord's notes there.
   function labelBars() {
     if (!cur) return;
-    if (cur.quiz) { $('fb-panel').hidden = true; fbFor = ''; labels.forEach((l, b) => { l.textContent = b > seen ? '' : qs[b].chord.name + (slots[b * 4].querySelector('.ghost') ? '' : ' · ' + qs[b].chord.degs[qs[b].k]); l.classList.remove('notes'); }); return; }
+    if (cur.quiz) { labels.forEach((l, b) => { l.textContent = b > seen ? '' : qs[b].chord.name + (slots[b * 4].querySelector('.ghost') ? '' : ' · ' + qs[b].chord.degs[qs[b].k]); l.classList.remove('notes'); }); return; }
     const active = nowSlot >= 0 ? nowSlot >> 2 : 0;
     labels.forEach((l, b) => {
       const notes = showNotes && b === active;
@@ -897,7 +911,6 @@
     });
     $('show-notes').classList.toggle('on', showNotes);
     $('show-notes').setAttribute('aria-pressed', showNotes);
-    if (fbFor !== cur.key + showNotes) { fbFor = cur.key + showNotes; fingerboards(); } // (drawn again only when the page or the lightbulb changes)
   }
 
   /* ---------------- the exercise ---------------- */
@@ -1476,11 +1489,11 @@
   $('quiz').onclick = () => { history.pushState({ chord: 1 }, ''); openChord(); };
   $('chord-quiz').onclick = () => { if (run || !cur || cur.quiz || cur.prog) return; history.pushState({ quiz: 1 }, ''); openChord(null, null, cur); };
   $('today-btn').onclick = openToday;
-  window.addEventListener('popstate', () => { if (!$('today').hidden) $('today').hidden = true; else if (!$('backup').hidden) $('backup').hidden = true; else if (!$('info').hidden) $('info').hidden = true; else if (!$('picker').hidden) $('picker').hidden = true; else if (cur && cur.only) { stop(); openChord(cur.only.root, cur.only.type); } else if (cur) closeChord(); });
+  window.addEventListener('popstate', () => { if (!$('fb').hidden) $('fb').hidden = true; else if (!$('today').hidden) $('today').hidden = true; else if (!$('backup').hidden) $('backup').hidden = true; else if (!$('info').hidden) $('info').hidden = true; else if (!$('picker').hidden) $('picker').hidden = true; else if (cur && cur.only) { stop(); openChord(cur.only.root, cur.only.type); } else if (cur) closeChord(); });
   $('go').onclick = () => (run ? stop() : start());
   $('restart').onclick = () => { if (endRun()) { say(''); start(); } };
   $('undo').onclick = backspace;
-  $('show-notes').onclick = () => { showNotes = !showNotes; labelBars(); };
+  $('show-notes').onclick = () => { if (!cur || cur.quiz) return; history.pushState({ fb: 1 }, ''); fingerboards(); $('fb').hidden = false; $('fb-body').scrollTop = 0; };
   // An example line for the picker, drawn like the bars. 'C2:1 D2:any ...': note, then what it is (a degree, the
   // half-step approach, or "any" for a free beat, which is drawn white). Bars are split by ' | '.
   function demo(text) {
@@ -1540,7 +1553,7 @@
     const on = list.querySelector('.pick.on'); // open with the chosen exercise in view
     list.scrollTop = on ? on.offsetTop - list.offsetTop : 0;
   };
-  $('today-close').onclick = $('picker-close').onclick = $('info-close').onclick = $('backup-close').onclick = () => history.back();
+  $('today-close').onclick = $('picker-close').onclick = $('info-close').onclick = $('backup-close').onclick = $('fb-close').onclick = () => history.back();
 
   // Backup. Everything Walker keeps (scores, pass days, settings, the learned delay) goes into one small text file,
   // shared through the phone's share sheet or saved as a download. Importing a file replaces what is on this device.
