@@ -81,7 +81,7 @@
   const STAGES = ['s', '80', '100', '120', '160']; // stepped, then each tempo
   // The drum loops are four bars of 4/4 each. There is no 160 loop, so 160 plays the 180 one slowed down.
   const LOOPS = { 80: 'ballad-4-4-80bpm', 100: 'medium-4-4-100bpm', 120: 'medium-4-4-120bpm', 160: 'up-4-4-180bpm' };
-  const BUILD = '13 Dec, 8:31 pm'; // when this version was made: shown in Settings, so it can be checked on the phone
+  const BUILD = '13 Dec, 8:58 pm'; // when this version was made: shown in Settings, so it can be checked on the phone
   const ANY_INPUT = new URLSearchParams(location.search).has('any'); // ?any = accept the default input (for trying it on a laptop)
 
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } };
@@ -189,11 +189,11 @@
     legacy.swap = 2;
     save('walker-days', days); save('walker-legacy', legacy);
   }
-  // The home page: two rows for each key, the major and then its relative minor (C major, A minor), flat keys
-  // first. A row is three chords and then the three progressions made from them. Major: ii, V, I, then ii-V, V-I,
+  // The home page: two rows for each key, the major and then its relative minor (C major, A minor), the keys most
+  // tunes are in first. A row is three chords and then the three progressions made from them. Major: ii, V, I, then ii-V, V-I,
   // ii-V-I. Minor: iiø, V, i, then iiø-V, V-i, iiø-V-i. The twelve diminished chords have rows of their own at the
   // end, in the order of the minor keys they are the vii° of.
-  const KEYS = [0, 5, 10, 3, 8, 1, 7, 2, 9, 4, 11, 6]; // C F B♭ E♭ A♭ D♭, then G D A E B, then G♭: the flat keys first, where most tunes sit
+  const KEYS = [0, 5, 10, 3, 7, 8, 1, 2, 9, 4, 6, 11]; // C F B♭ E♭ G A♭ D♭ D A E G♭ B: roughly from the most common key for jazz standards to the least
   const KINDS = [25, 51, 251], PBARS = { 25: [0, 1, 0, 1], 51: [1, 2, 1, 2], 251: [0, 1, 2, 2] }; // the chord of each bar, as an index into the trio
   // A diminished chord is named as the vii° of its minor key, so five of them go by their sharp names (G♯°7 in A minor).
   const rootName = (root, type) => (type.id === 'dim7' && { 8: 'G♯', 1: 'C♯', 3: 'D♯', 6: 'F♯', 10: 'A♯' }[root]) || ROOTS[root];
