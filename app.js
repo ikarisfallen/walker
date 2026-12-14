@@ -81,7 +81,7 @@
   const STAGES = ['s', '80', '100', '120', '160']; // stepped, then each tempo
   // The drum loops are four bars of 4/4 each. There is no 160 loop, so 160 plays the 180 one slowed down.
   const LOOPS = { 80: 'ballad-4-4-80bpm', 100: 'medium-4-4-100bpm', 120: 'medium-4-4-120bpm', 160: 'up-4-4-180bpm' };
-  const BUILD = '14 Dec, 9:41 am'; // when this version was made: shown in Settings, so it can be checked on the phone
+  const BUILD = '14 Dec, 9:43 am'; // when this version was made: shown in Settings, so it can be checked on the phone
   const ANY_INPUT = new URLSearchParams(location.search).has('any'); // ?any = accept the default input (for trying it on a laptop)
 
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } };
@@ -858,7 +858,9 @@
   // Chord tones, the other picture: the sixteen bars that fill both grids (four shapes, each started on each of its
   // notes in turn), and a box lit for each one played in this run. It shows what has not been played yet; the score
   // is still the marks. A bar outside the sixteen, or one with a wrong or missing note, lights nothing.
-  const SHAPES = [['Up', [0, 1, 2, 3]], ['Down', [3, 2, 1, 0]], ['Skip up', [0, 2, 1, 3]], ['Skip down', [3, 1, 2, 0]]];
+  // The last two rows are the other eight orders, so all 24 are here. A 16-bar run cannot light them all; the first
+  // four rows are the ones that fill both grids.
+  const SHAPES = [['Up', [0, 1, 2, 3]], ['Down', [3, 2, 1, 0]], ['Skip up', [0, 2, 1, 3]], ['Skip down', [3, 1, 2, 0]], ['Turn up', [0, 1, 3, 2]], ['Turn down', [2, 3, 1, 0]]];
   function viewButtons(asBars) {
     document.querySelectorAll('#grid-view button').forEach((b) => { const on = (b.dataset.v === 'bars') === asBars; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   }

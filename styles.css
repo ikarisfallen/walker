@@ -362,10 +362,10 @@ h1.prog { font-size: 18px; line-height: 1.1; white-space: normal; }
 .best { display: grid; grid-template-columns: auto repeat(4, 1fr); gap: 5px 6px; align-items: center; margin: 2px 0 10px; }
 .best-name { font-size: 12px; color: var(--dim); padding-right: 2px; }
 .best-bar { text-align: center; font-size: 14px; font-weight: 600; padding: 7px 0; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); white-space: nowrap; }
-#bar-grid { flex: 1; display: grid; grid-template-columns: auto repeat(4, 1fr); gap: 4px 5px; align-items: center; }
+#bar-grid { flex: 1; display: grid; grid-template-columns: auto repeat(4, 1fr); gap: 3px 5px; align-items: center; }
 #bar-grid[hidden], #grid-view[hidden] { display: none; }
 .bg-name { font-size: 11px; color: var(--dim); padding-right: 2px; white-space: nowrap; }
-.bg-bar { text-align: center; font-size: 13px; font-weight: 600; padding: 4px 0; border: 1px solid var(--line); border-radius: 6px; color: var(--dim); background: var(--panel); white-space: nowrap; }
+.bg-bar { text-align: center; font-size: 13px; font-weight: 600; line-height: 1.2; padding: 2px 0; border: 1px solid var(--line); border-radius: 6px; color: var(--dim); background: var(--panel); white-space: nowrap; }
 .bg-bar.on { color: #fff; background: var(--good); border-color: #6fdc92; }
 #grid-view { flex: none; align-self: stretch; width: 44px; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; min-height: 84px; }
 #grid-view button { flex: 1; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 0; background: var(--panel); color: var(--dim); }
