@@ -398,3 +398,6 @@ h1.prog { font-size: 18px; line-height: 1.1; white-space: normal; }
 #fb .fb-line { flex: none; }
 .fb-switches { display: flex; gap: 8px; flex: none; }
 .fb-switches .fb-names { flex: 1; width: auto; margin-top: 4px; padding: 10px 6px; font-size: 13px; }
+.barname.two { display: grid; grid-template-columns: 1fr 1fr; padding-left: 0; }
+.barname.two span { padding-left: 2px; overflow: hidden; }
+.barname.two.notes { font-size: 9.5px; line-height: 18px; letter-spacing: -0.3px; }
