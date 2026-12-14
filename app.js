@@ -13,7 +13,7 @@
     { id: 'm7b5', label: 'ø7', iv: [0, 3, 6, 10], deg: ['1', '♭3', '♭5', '♭7'] },
     { id: 'dim7', label: '°7', iv: [0, 3, 6, 9], deg: ['1', '♭3', '♭5', '♭♭7'] },
   ];
-  const BARS = 16;
+  let BARS = 16; // the bars in a run: 16, or on a tune its whole chorus (set when a page opens)
   const CELL = 4;       // grid scoring: how many marks one square (a chord tone on a beat) holds
   // first = the chord tone every bar must start on (0 root, 1 third, 2 fifth), or null for any. (No exercise sets
   // one at the moment.)
@@ -81,7 +81,7 @@
   const STAGES = ['s', '80', '100', '120', '160']; // stepped, then each tempo
   // The drum loops are four bars of 4/4 each. There is no 160 loop, so 160 plays the 180 one slowed down.
   const LOOPS = { 80: 'ballad-4-4-80bpm', 100: 'medium-4-4-100bpm', 120: 'medium-4-4-120bpm', 160: 'up-4-4-180bpm' };
-  const BUILD = '13 Dec, 8:58 pm'; // when this version was made: shown in Settings, so it can be checked on the phone
+  const BUILD = '13 Dec, 10:29 pm'; // when this version was made: shown in Settings, so it can be checked on the phone
   const ANY_INPUT = new URLSearchParams(location.search).has('any'); // ?any = accept the default input (for trying it on a laptop)
 
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } };
@@ -95,7 +95,8 @@
   const cellOf = (ex) => ex.cell || CELL;
   const beatsOf = (ex) => ex.beats || [0, 1, 2, 3]; // the beats a grid exercise scores
   const marks = (ex) => !!(ex.grid || ex.join); // scored by marks in a grid drawn at the bottom, not by bars
-  const maxOf = (ex) => ex.max || BARS, passOf = (ex) => ex.pass || 14; // bar-scored exercises: 14 of 16 bars
+  const SCALE = () => BARS / 16; // a tune's chorus is longer than 16 bars: its marks and its pass mark grow with it
+  const maxOf = (ex) => (ex.max || 16) * SCALE(), passOf = (ex) => (ex.pass || 14) * SCALE(); // bar-scored exercises: 14 of 16 bars
   // Knowing a chord. A chord is known when each Required exercise (Chord tones, the two approach exercises,
   // Called tones) and the chord's quiz has been passed in real time on two different days. 'walker-days' keeps the
   // days of those passes per exercise and card. A pass from before the days were kept counts as one day.
@@ -135,7 +136,8 @@
   const fromOf = (id) => (id === 'quiz' ? '80' : '120');
   const daysAt = (ids, chord) => tempoDays(ids, chord, fromOf(ids[0]));
   const PGATES = GATES.filter((g) => g.ids[0] !== 'quiz');
-  const gatesOf = (key) => (key[0] === 'p' ? PGATES : GATES);
+  const TGATES = PGATES.filter((g) => g.ids[0] !== 'tones'); // a tune (its key starts with 'pt-'): the approach exercises and Called tones
+  const gatesOf = (key) => (key.startsWith('pt-') ? TGATES : key[0] === 'p' ? PGATES : GATES);
   const known = (key) => gatesOf(key).every((g) => daysAt(g.ids, key) === NEED);
   // A card's own medal is its lowest across what it requires (the quiz, once done, holds nothing back).
   const cardLevel = (key) => Math.min(...gatesOf(key).map((g) => (g.ids[0] === 'quiz' ? (daysAt(g.ids, key) === NEED ? 3 : 0) : levelOf(g.ids, key).lv)));
@@ -214,7 +216,7 @@
   // the minor ii-V-i complete (the vii°). A key finished under the old rules counts too.
   const won = (k) => rowDone(k, false) || legacy.maj.includes(k);
   const wonMin = (k) => (minorSide(k) && known(pkeyOf(251, k, true))) || legacy.min.includes(k);
-  const openCount = () => ROOTS.reduce((n, _, r) => n + TYPES.filter((_t, t) => isOpen(r, t)).length, 0) + KEYS.reduce((n, k) => n + KINDS.filter((kind) => isOpenP(kind, k, false)).length + KINDS.filter((kind) => isOpenP(kind, k, true)).length, 0);
+  const openCount = () => TUNES.reduce((n, t) => n + KEYS.filter((k) => isOpenT(t, k)).length, 0) + ROOTS.reduce((n, _, r) => n + TYPES.filter((_t, t) => isOpen(r, t)).length, 0) + KEYS.reduce((n, k) => n + KINDS.filter((kind) => isOpenP(kind, k, false)).length + KINDS.filter((kind) => isOpenP(kind, k, true)).length, 0);
   const mname = (k) => 'the three ' + ROOTS[k] + ' major progressions (ii–V, V–I and ii–V–I)';
   const touched = (chord) => EXERCISES.some((e) => progress[pre(e.id) + ':' + chord]); // played before: never locked again
   // What opens a chord: [is it met, how to say it]. In a key the I comes first, then its V and ii. Once the major
@@ -239,6 +241,23 @@
     return [need.every(([r, t]) => knows(r, t)), 'know ' + need.map(([r, t]) => cname(r, t)).join(need.length > 2 ? ', ' : ' and ')];
   }
   const isOpenP = (kind, k, minor) => OPEN_ALL || touched(pkeyOf(kind, k, minor)) || gateP(kind, k, minor)[0];
+  // Tunes: one chorus, a chord to each bar, in the major key k and its relative minor. A chord is [semitones above
+  // k, index into TYPES]; form is the chord of each bar, eight bars to a group. A tune opens when its chords are
+  // known, and nothing waits on it. Chord tones is not played on a tune: its score needs many bars on one chord.
+  const TUNES = [
+    { id: 'al', name: 'Autumn Leaves', minor: true, chords: { a: [2, 2], b: [7, 1], c: [0, 0], d: [5, 0], e: [11, 3], f: [4, 1], g: [9, 2] }, form: 'abcdefgg abcdefgg efggabcd efggdfgg' },
+  ];
+  const tuneSpec = (t, k) => t.form.replace(/ /g, '').split('').map((ch) => [(k + t.chords[ch][0]) % 12, t.chords[ch][1]]);
+  const tkeyOf = (t, k) => 'pt-' + t.id + '-' + k;
+  const isTune = (key) => key.startsWith('pt-');
+  const tname = (t, k) => t.name + ' in ' + keyLabel(t.minor ? REL(k) : k, t.minor);
+  const tshort = (t, k) => kroot(t.minor ? REL(k) : k, t.minor) + (t.minor ? 'm' : '');
+  function gateT(t, k) {
+    const need = Object.values(t.chords).map(([o, ty]) => [(k + o) % 12, ty]);
+    return [need.every(([r, ty]) => knows(r, ty)), 'know ' + need.map(([r, ty]) => cname(r, ty)).join(', ')];
+  }
+  const isOpenT = (t, k) => OPEN_ALL || touched(tkeyOf(t, k)) || gateT(t, k)[0];
+  const TUNE_OK = ['approach', 'approachdown', 'called', 'climb', 'enclose', 'targets'];
   // Staying on the path. The Required exercises are the work; the Additional ones open for a card once it is complete.
   const REQUIRED = GATES.flatMap((g) => g.ids), isReq = (id) => REQUIRED.includes(id);
   const openEx = (id) => isReq(id) || id === 'tones'; // never locked: the Required ones, and Chord tones, the warm-up
@@ -253,6 +272,7 @@
     const prog = (kind, k, minor) => cards.push({ key: pkeyOf(kind, k, minor), name: keyLabel(k, minor) + ' ' + pname(kind, minor), open: () => isOpenP(kind, k, minor), prog: true, kind, k, minor });
     KEYS.forEach((k) => { chord(k, 0); chord((k + 7) % 12, 1); prog(51, k, false); chord((k + 2) % 12, 2); prog(25, k, false); prog(251, k, false); });
     MINORS.forEach((k) => { chord((k + 2) % 12, 3); chord((k + 7) % 12, 1); chord(k, 2); prog(51, k, true); prog(25, k, true); prog(251, k, true); });
+    TUNES.forEach((t) => KEYS.forEach((k) => cards.push({ key: tkeyOf(t, k), name: tname(t, k), open: () => isOpenT(t, k), prog: true, tune: t, k })));
     MINORS.forEach((k) => chord((k + 11) % 12, 4));
     let wait = false;
     cards.forEach((c) => {
@@ -274,6 +294,7 @@
   function goTo(nx, replace) {
     if (nx.ex !== 'quiz') { prefs.exercise = nx.ex; save('walker-prefs', prefs); }
     if (replace) history.replaceState({ chord: 1 }, ''); else history.pushState({ chord: 1 }, '');
+    if (nx.tune) return openTune(nx.tune, nx.k);
     if (nx.prog) return openProg(nx.k, nx.minor, nx.kind);
     openChord(nx.root, TYPES[nx.t]);
     if (nx.ex === 'quiz') { prefs.kbd = true; prefs.mode = 'rt'; save('walker-prefs', prefs); history.pushState({ quiz: 1 }, ''); openChord(null, null, cur); } // the chord's page, then its quiz on top, keyboard open: only a typed pass counts
@@ -284,6 +305,8 @@
     const ex = EXERCISES.find((e) => pre(e.id) === p), type = TYPES.find((t) => t.id === b), m = /^p(25|51|251)-(maj|min)-(\d+)$/.exec(rest);
     const label = p === 'quiz' ? 'Quiz' : ex ? ex.label : p.startsWith('251') ? '2-5-1' : p;
     if (p === 'quiz' && rest.startsWith('quiz')) return 'Quiz on all the open chords';
+    const tm = /^pt-(\w+)-(\d+)$/.exec(rest), tt = tm && TUNES.find((t) => t.id === tm[1]);
+    if (tt) return label + ' on ' + tname(tt, +tm[2]);
     if (m) return label + ' on ' + keyLabel(+m[3], m[2] === 'min') + ' ' + pname(+m[1], m[2] === 'min');
     return label + ' on ' + (a === 'maj' || a === 'min' ? ROOTS[+b] + (a === 'min' ? ' minor' : ' major') : type ? ROOTS[+a] + type.label : rest);
   }
@@ -420,12 +443,13 @@
         g.append(b);
       };
       if (!open) return lock(full + ' is locked. It opens when you ' + clause + '.');
-      if (isProg && !PROG_OK.includes(prefs.exercise)) return lock(ex.label + ' is not played on a progression.');
+      // (A tune's card is never locked for the exercise chosen: its page changes to one that is played on a tune.)
+      if (isProg && !isTune(key) && !PROG_OK.includes(prefs.exercise)) return lock(ex.label + ' is not played on a progression.');
       if (!openEx(prefs.exercise) && !extraOpen(key)) return lock(ex.label + ' opens on ' + full + ' once it is complete: each Required exercise' + (isProg ? '' : ' and the chord’s quiz') + ' passed at 120 on two different days.');
       const waits = req && didToday(prefs.exercise, key, +fromOf(prefs.exercise)) && daysAt([prefs.exercise], key) < NEED; // day 1 was today
       const b = el('button', 'cell ' + (progress[pkey(key)] ? 'tried' : 'new') + ' lv' + cardLevel(key) + (waits ? ' waits' : '') + (isProg ? ' pcard' : ''));
       const pips = el('span', 'pips');
-      (req ? PGATES.map((x) => x.ids[0]) : [prefs.exercise]).forEach((id) => {
+      (req ? (isTune(key) ? TGATES : PGATES).map((x) => x.ids[0]) : [prefs.exercise]).forEach((id) => {
         const l = levelOf([id], key);
         pips.append(el('i', 'pip m' + l.lv + (l.half ? ' half n' + (l.lv + 1) : '') + (req && id === prefs.exercise ? ' sel' : '')));
       });
@@ -454,6 +478,18 @@
       chords.forEach(([r, t]) => card(r + '-' + TYPES[t].id, cname(r, t), cname(r, t), isOpen(r, t), gate(r, t)[1], () => { history.pushState({ chord: 1 }, ''); openChord(r, TYPES[t]); }, false));
       KINDS.forEach((kind) => card(pkeyOf(kind, k, minor), pname(kind, minor), keyLabel(k, minor) + ' ' + pname(kind, minor), isOpenP(kind, k, minor), gateP(kind, k, minor)[1], () => { history.pushState({ chord: 1 }, ''); openProg(k, minor, kind); }, true));
     }));
+    // The tunes: a row for each, one card a key, in the order of the keys. Only a name until one of them is open.
+    TUNES.forEach((t) => {
+      const any = KEYS.some((k) => isOpenT(t, k));
+      const lab = el(any ? 'div' : 'button', 'rowlabel' + (any ? '' : ' locked'), t.name);
+      if (!any) {
+        lab.insertAdjacentHTML('beforeend', LOCK);
+        lab.setAttribute('aria-label', t.name + ', locked');
+        lab.onclick = () => toast(tname(t, KEYS[0]) + ' opens when you ' + gateT(t, KEYS[0])[1] + '.');
+      }
+      g.append(lab);
+      if (any) KEYS.forEach((k) => card(tkeyOf(t, k), tshort(t, k), tname(t, k), isOpenT(t, k), gateT(t, k)[1], () => { history.pushState({ chord: 1 }, ''); openTune(t, k); }, true));
+    });
     // The diminished chords, in the order of the minor keys they lead to. Only a name until one of them is open.
     const dims = MINORS.map((k) => (k + 11) % 12), dimOpen = dims.some((r) => isOpen(r, 4));
     const dlab = el(dimOpen ? 'div' : 'button', 'rowlabel' + (dimOpen ? '' : ' locked'), 'Diminished');
@@ -475,6 +511,7 @@
   // openChord(root, type) is a chord's page. openChord() is the quiz over every open chord; openChord(null, null, chord)
   // is the quiz on that one chord, opened from its page (back returns there).
   function openChord(root, type, only) {
+    BARS = 16;
     if (type && !openEx(prefs.exercise) && !extraOpen(root + '-' + type.id)) { // back to the work that opens it
       toast(exercise().label + ' is locked on ' + ROOTS[root] + type.label + ' until the chord is complete.');
       prefs.exercise = 'tones'; save('walker-prefs', prefs);
@@ -490,13 +527,14 @@
 
   // A progression's page: the chord of each bar in a line of four.
   const progChords = (k, minor, kind) => PBARS[kind].map((i) => { const [r, t] = trio(k, minor)[i]; return chordOf(r, TYPES[t]); });
-  const chordAt = (b) => (cur.prog ? cur.prog[b & 3] : cur); // the chord bar b is on
+  const chordAt = (b) => (cur.prog ? cur.prog[b % cur.prog.length] : cur); // the chord bar b is on (a progression is four bars, round and round; a tune is its chorus)
   function openProg(k, minor, kind) {
     const key = pkeyOf(kind, k, minor), name = keyLabel(k, minor) + ' ' + pname(kind, minor);
     if (!PROG_OK.includes(prefs.exercise) || (!openEx(prefs.exercise) && !extraOpen(key))) { // back to the work that opens it
       toast(PROG_OK.includes(prefs.exercise) ? exercise().label + ' is locked on ' + name + ' until it is complete.' : exercise().label + ' is not played on a progression.');
       prefs.exercise = 'tones'; save('walker-prefs', prefs);
     }
+    BARS = 16;
     cur = { prog: progChords(k, minor, kind), tonic: k, minor, kind, key, name };
     $('title').textContent = kroot(k, minor) + (minor ? 'm ' : ' ') + pname(kind, minor).replace(/–/g, '–\u2060'); // (no break inside the numerals) short, to fit a phone: 'C V–I', 'Cm iiø–V–i'
     $('title').classList.add('prog'); // and smaller, on two lines if it must
@@ -507,9 +545,28 @@
     renderPrefs();
   }
 
+  // A tune's page: one chorus, the chord of each bar above it.
+  function openTune(t, k) {
+    const key = tkeyOf(t, k), name = tname(t, k);
+    if (!TUNE_OK.includes(prefs.exercise) || (!openEx(prefs.exercise) && !extraOpen(key))) { // back to the work that opens it
+      toast(TUNE_OK.includes(prefs.exercise) ? exercise().label + ' is locked on ' + name + ' until it is complete.' : exercise().label + ' is not played on a tune, so this is Approach notes, up.');
+      prefs.exercise = 'approach'; save('walker-prefs', prefs);
+    }
+    const spec = tuneSpec(t, k);
+    BARS = spec.length;
+    cur = { prog: spec.map(([r, ty]) => chordOf(r, TYPES[ty])), tune: t, tonic: k, key, name };
+    $('title').textContent = t.name + ', ' + tshort(t, k);
+    $('title').classList.add('prog');
+    $('home').hidden = true; $('chord').hidden = false; $('back').hidden = false; $('show-notes').hidden = false; $('info-btn').hidden = false; $('backup-btn').hidden = true;
+    buildBars();
+    say('');
+    $('score').hidden = true;
+    renderPrefs();
+  }
+
   function closeChord() {
     stop();
-    cur = null;
+    cur = null; BARS = 16;
     $('title').classList.remove('prog');
     $('title').innerHTML = LOGO; // the home page shows the app's icon in place of its name
     $('home').hidden = false; $('chord').hidden = true; $('back').hidden = true; $('show-notes').hidden = true; $('info-btn').hidden = $('backup-btn').hidden = false;
@@ -601,7 +658,7 @@
   // In Climb a landing counts only if the bar it leaves climbed properly on beats 2 and 3.
   // In Arpeggio, then exit there are 8 landings, two on each note (1 mark a square), and a landing counts only after a right arpeggio.
   const JOINCAP = 2, B3CAP = 4;
-  const joinCap = (ex) => (ex.two ? 1 : JOINCAP);
+  const joinCap = (ex) => (ex.two ? 1 : JOINCAP) * SCALE(), b3Cap = () => B3CAP * SCALE(); // (a 32-bar chorus: twice the marks a square)
   const good = (n) => !!n && n.state !== 'no';
   function joins() {
     const g = [[0, 0], [0, 0], [0, 0], [0, 0]];
@@ -633,7 +690,7 @@
   }
   function tallyJoin() {
     const one = !!(run.ex.beat3 || run.ex.called), box = $('tone-grid');
-    const g = one ? (run.ex.called ? landings() : beat3s()).map((v) => [v]) : joins(), cap = one ? B3CAP : joinCap(run.ex);
+    const g = one ? (run.ex.called ? landings() : beat3s()).map((v) => [v]) : joins(), cap = one ? b3Cap() : joinCap(run.ex);
     let points = 0;
     box.classList.toggle('one', one);
     box.textContent = '';
@@ -708,10 +765,11 @@
   let calls = [], seen = 0;
   function newCalls() {
     do {
-      calls = [0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3];
+      calls = [];
+      for (let k = 0; k < 4; k++) for (let n = k ? 0 : 1; n < BARS / 4; n++) calls.push(k); // (16 bars: the root three times, the others four)
       for (let i = calls.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [calls[i], calls[j]] = [calls[j], calls[i]]; }
       calls.unshift(0);
-    } while (calls.some((c, i) => c === calls[i + 1]) || calls[15] === 0);
+    } while (calls.some((c, i) => c === calls[i + 1]) || calls[BARS - 1] === 0);
   }
   // The quiz questions: for each box a chord that is open and one of its four notes, never the same question twice running.
   let qs = [];
@@ -752,7 +810,7 @@
     for (let b = 0; b < BARS; b++) {
       const bar = el('div', 'bar');
       for (let i = 0; i < 4; i++) { const s = el('div', 'slot'); slots.push(s); bar.append(s); }
-      const wrap = el('div', 'barwrap'), label = el('div', 'barname');
+      const wrap = el('div', 'barwrap' + (cur.tune && b >= 8 && !((b >> 2) & 1) ? ' sect' : '')), label = el('div', 'barname'); // a tune: a gap before each eight bars
       wrap.append(label, bar);
       bar.onclick = () => { if (!run && whys[b]) { say(whys[b].text, whys[b].cls); barEls.forEach((x) => x.classList.toggle('asked', x === bar)); } };
       barEls.push(bar); labels.push(label); box.append(wrap);
@@ -847,7 +905,7 @@
       state = k === (startOf(b) + slot) % 4 && (!prev || prev.k !== (k + 3) % 4 || (midi > prev.midi && midi - prev.midi < 12)) ? 'ok' : 'no';
     } else if (slot === 2 && ex.beat3) {
       const used = run.bars.filter((o, j) => j !== b && good(o.notes[2]) && o.notes[2].k === k).length;
-      state = k < 0 || k === startOf(b) ? 'no' : used >= B3CAP ? 'over' : 'ok';
+      state = k < 0 || k === startOf(b) ? 'no' : used >= b3Cap() ? 'over' : 'ok';
     } else if (ex.enc && slot >= 2) {
       // Enclosures: beats 3 and 4 sit either side of the note the next bar starts on, one a half or whole step above
       // it and one a half step below, in either order, and both around the same pitch.
@@ -1202,7 +1260,7 @@
     }
     if (cur.quiz && cur.only && r.rt && r.good >= pass && r.bass) star = ' Played on the bass, so this one is practice. A typed pass in real time is what counts toward knowing the chord.';
     else if ((!cur.quiz || cur.only) && r.rt && r.good >= pass) {
-      const id = r.ex.id, all = days[key] = dayList(days[key]), d = all[r.stage] = all[r.stage] || [], was = known(cur.key), before = todayCount(), rowWas = !!cur.prog && rowDone(cur.tonic, cur.minor), wasOpen = openCount(), lvWas = levelOf([id], cur.key).lv;
+      const id = r.ex.id, all = days[key] = dayList(days[key]), d = all[r.stage] = all[r.stage] || [], was = known(cur.key), before = todayCount(), rowWas = !!cur.prog && !cur.tune && rowDone(cur.tonic, cur.minor), wasOpen = openCount(), lvWas = levelOf([id], cur.key).lv;
       if (!d.includes(today())) { d.push(today()); save('walker-days', days); }
       const NAMES = ['', 'bronze', 'silver', 'gold'], lv = levelOf([id], cur.key).lv, mine = LEVELS.findIndex(([T]) => T === r.stage) + 1, dd = tempoDays([id], cur.key, r.stage); // mine: the medal this tempo earns
       if (r.ex.quiz) star = daysAt(['quiz'], cur.key) === NEED ? ' Day 2 of 2: the quiz is done on ' + cur.name + '.' : ' Day 1 of 2: pass it again on another day and it is done here. More passes today add nothing.';
@@ -1212,7 +1270,7 @@
       else star = ' You already have ' + NAMES[Math.max(lv, mine)] + ' here.';
       if (!r.ex.quiz && isReq(id) && lv < 2 && +r.stage < 120) star += ' Silver, at 120, is what completes the card.';
       const more = openCount() > wasOpen ? ' New cards are open.' : '';
-      if (cur.prog && !rowWas && rowDone(cur.tonic, cur.minor)) toast('The ' + keyLabel(cur.tonic, cur.minor) + ' row is finished.' + more);
+      if (cur.prog && !cur.tune && !rowWas && rowDone(cur.tonic, cur.minor)) toast('The ' + keyLabel(cur.tonic, cur.minor) + ' row is finished.' + more);
       else if (!was && known(cur.key)) toast(cur.name + ' is complete.' + more);
       else if (before < DAILY && todayCount() >= DAILY) toast('That is ' + DAILY + ' passes today. Done for today: go play some music.');
     }
@@ -1396,15 +1454,15 @@
     const list = $('picker-list');
     list.textContent = '';
     // Required first: the exercises a chord needs two stars in before it counts as known and opens others.
-    const req = (e) => isReq(e.id), shut = !extraOpen(cur && !cur.quiz ? cur.key : null), onProg = !!(cur && cur.prog); // are the Additional ones locked here?
+    const req = (e) => isReq(e.id), shut = !extraOpen(cur && !cur.quiz ? cur.key : null), onProg = !!(cur && cur.prog), okHere = cur && cur.tune ? TUNE_OK : PROG_OK; // are the Additional ones locked here?
     const either = GATES.filter((g) => g.ids.length > 1).flatMap((g) => g.ids);
     let group = null;
     REQUIRED.map((id) => EXERCISES.find((e) => e.id === id)).filter(Boolean).concat(EXERCISES.filter((e) => !req(e))).forEach((e) => { // the Required ones in the order a card takes them
       if (group !== req(e)) {
         group = req(e);
-        list.append(el('h3', 'pick-group', group ? 'Required' : 'Additional'), el('p', 'pick-note', group ? (onProg ? 'Pass each of these at 120 on two different days (silver) and the progression is complete. 160 on two days is gold.' : 'Pass each of these at 120 on two different days (silver), and the chord’s own quiz, typed in real time, on two days, and the chord is complete. 160 on two days is gold.') : shut ? (cur ? 'Locked here until this card is complete.' : 'Locked until a chord is complete. They open card by card.') : 'More practice. These open nothing.'));
+        list.append(el('h3', 'pick-group', group ? 'Required' : 'Additional'), el('p', 'pick-note', group ? (onProg ? (cur.tune ? 'Pass each of these but Chord tones at 120 on two different days (silver) and the tune is complete. 160 on two days is gold.' : 'Pass each of these at 120 on two different days (silver) and the progression is complete. 160 on two days is gold.') : 'Pass each of these at 120 on two different days (silver), and the chord’s own quiz, typed in real time, on two days, and the chord is complete. 160 on two days is gold.') : shut ? (cur ? 'Locked here until this card is complete.' : 'Locked until a chord is complete. They open card by card.') : 'More practice. These open nothing.'));
       }
-      const off = onProg && !PROG_OK.includes(e.id), locked = off || (shut && !openEx(e.id)); // off: not played on a progression
+      const off = onProg && !okHere.includes(e.id), locked = off || (shut && !openEx(e.id)); // off: not played on a progression
       const b = el('button', 'pick' + (e.id === exercise().id ? ' on' : '') + (locked ? ' locked' : ''));
       // Top right: how many of the 60 chords are at gold in this exercise, and how many are started.
       const st = el('div', 'pick-stats');
@@ -1498,7 +1556,8 @@
       const e = exercise(), box = $('info-ex');
       box.textContent = '';
       box.append(el('h3', '', 'What to play'));
-      if (cur.prog) box.append(el('p', '', 'On a progression every bar is on its own chord, written above the bar: ' + cur.prog.map((c) => c.name).join(', ') + ', four times over. What follows is the exercise as it is on one chord; here each bar uses the notes of its own chord.' + (e.join && !e.called ? ' The starting notes move round one step each line (1 3 5 7, then 3 5 7 1, and so on), so every chord gets every starting note.' : '')));
+      if (cur.tune) box.append(el('p', '', 'This is one chorus of ' + cur.name + ': ' + BARS + ' bars, each on its own chord, written above the bar. What follows is the exercise as it is on one chord; here each bar uses the notes of its own chord, and the last bar leads back to the top.' + (e.join && !e.called ? ' The starting notes move round one step each line (1 3 5 7, then 3 5 7 1, and so on).' : '') + ' A chorus is twice as long as a run on a chord, so there are twice the marks to earn.'));
+      else if (cur.prog) box.append(el('p', '', 'On a progression every bar is on its own chord, written above the bar: ' + cur.prog.map((c) => c.name).join(', ') + ', four times over. What follows is the exercise as it is on one chord; here each bar uses the notes of its own chord.' + (e.join && !e.called ? ' The starting notes move round one step each line (1 3 5 7, then 3 5 7 1, and so on), so every chord gets every starting note.' : '')));
       box.append(el('p', '', e.play));
       if (e.demo) box.append(el('p', 'cap', e.cap || 'Example in C△7:'), demo(e.demo));
       box.append(el('h3', '', 'Passing'), el('p', '', 'A pass is ' + passOf(e) + ' of ' + maxOf(e) + (marks(e) ? ' marks.' : ' bars.') + ' Stepped earns nothing. Real time earns medals: bronze at 100, silver at 120 and gold at 160, each for a pass on two different days. A faster pass counts for the slower medals too.'));

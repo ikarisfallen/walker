@@ -333,3 +333,4 @@ h1.prog { font-size: 18px; line-height: 1.1; white-space: normal; }
 #score-text b { font-weight: 650; padding: 0 4px 2px; border-bottom: 2px solid currentColor; }
 #score-text span { font-size: 15px; font-weight: 500; padding-top: 3px; color: var(--dim); }
 #build { margin-left: 8px; font-size: 12px; font-weight: 500; color: var(--dim); }
+.barwrap.sect { margin-top: 10px; }
