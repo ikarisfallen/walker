@@ -384,11 +384,6 @@ h1.prog { font-size: 18px; line-height: 1.1; white-space: normal; }
 #grids.both #bar-grid { position: absolute; inset: 0; grid-auto-rows: 1fr; align-items: stretch; }
 #grids.both .bg-name { display: flex; align-items: center; }
 #grids:not(.both):not(:has(> :not([hidden]))) { display: none; }
-.bg-bar:has(.bg-dots) { flex-direction: column; gap: 3px; }
-.bg-bar.some { color: var(--text); border-color: #4a5a70; }
-.bg-dots { display: flex; gap: 4px; }
-.bg-dots i { width: 6px; height: 6px; border-radius: 50%; background: #2a3544; }
-.bg-bar.on .bg-dots i { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35); }
 .slot.near { color: #1a1206; background: var(--warn); }
 .tg-cell i.half { background: linear-gradient(90deg, var(--good) 50%, var(--panel) 50%); }
 #fb-body { display: flex; flex-direction: column; padding-bottom: 8px; }

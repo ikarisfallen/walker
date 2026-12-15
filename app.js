@@ -83,7 +83,7 @@
   const STAGES = ['s', '80', '100', '120', '160']; // stepped, then each tempo
   // The drum loops are four bars of 4/4 each. There is no 160 loop, so 160 plays the 180 one slowed down.
   const LOOPS = { 80: 'ballad-4-4-80bpm', 100: 'medium-4-4-100bpm', 120: 'medium-4-4-120bpm', 160: 'up-4-4-180bpm' };
-  const BUILD = '14 Dec, 3:13 pm'; // when this version was made: shown in Settings, so it can be checked on the phone
+  const BUILD = '14 Dec, 3:40 pm'; // when this version was made: shown in Settings, so it can be checked on the phone
   const ANY_INPUT = new URLSearchParams(location.search).has('any'); // ?any = accept the default input (for trying it on a laptop)
 
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } };
@@ -890,28 +890,20 @@
   function viewButtons(asBars) {
     document.querySelectorAll('#grid-view button').forEach((b) => { const on = (b.dataset.v === 'bars') === asBars; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   }
-  // On a progression a box also has a dot for each chord (ii green, V yellow, I red, as on the fingerboards), lit when
-  // the bar was played on that chord; the box fills only when it has been played on all of them.
+  // A box is lit once its bar has been played, on any chord: the marks count the chord tones (1 3 5 7), not the
+  // chord, so the same shape on a second chord adds nothing. (Boxes used to have a dot for each chord, which read as
+  // if every shape had to be played on every chord; a 16-bar run has no room for that.)
   function barGrid() {
-    const box = $('bar-grid'), played = {};
-    const which = cur.prog && !cur.tune ? PBARS[cur.kind] : null, chs = which ? [...new Set(which)].sort() : [];
-    run.bars.forEach((bar, b) => {
-      if (!bar.notes.every((n) => n && n.k >= 0 && n.state !== 'no' && n.state !== 'free')) return;
-      const key = bar.notes.map((n) => n.k).join('');
-      (played[key] = played[key] || new Set()).add(which ? which[b % which.length] : 0);
+    const box = $('bar-grid'), played = new Set();
+    run.bars.forEach((bar) => {
+      if (bar.notes.every((n) => n && n.k >= 0 && n.state !== 'no' && n.state !== 'free')) played.add(bar.notes.map((n) => n.k).join(''));
     });
     box.textContent = '';
     SHAPES.forEach(([name, sh]) => {
       box.append(el('span', 'bg-name', name));
       for (let r = 0; r < 4; r++) {
-        const ks = sh.map((_, j) => sh[(j + r) % 4]), on = played[ks.join('')], all = !!on && (!which || chs.every((i) => on.has(i)));
-        const cell = el('span', 'bg-bar' + (all ? ' on' : on ? ' some' : ''), ks.map((k) => '1357'[k]).join(' '));
-        if (which) {
-          const dots = el('span', 'bg-dots');
-          chs.forEach((i) => { const d = el('i'); if (on && on.has(i)) d.style.background = FB_COL[i]; dots.append(d); });
-          cell.append(dots);
-        }
-        box.append(cell);
+        const ks = sh.map((_, j) => sh[(j + r) % 4]);
+        box.append(el('span', 'bg-bar' + (played.has(ks.join('')) ? ' on' : ''), ks.map((k) => '1357'[k]).join(' ')));
       }
     });
   }
@@ -1841,7 +1833,7 @@
           t.append(el('span', 'best-name', name));
           for (let r = 0; r < 4; r++) t.append(el('span', 'best-bar' + (i > 3 ? ' more' : ''), sh.map((_, j) => dg[sh[(j + r) % 4]]).join(' ')));
         });
-        box.append(el('h3', '', 'The highest score'), el('p', '', 'The first four rows, sixteen bars, one to each bar of the run and in any order, score 100. Each row is one shape; each bar is the one before it with its first note moved to the end. The numbers are the notes of the chord' + (cur.prog ? ', each bar on its own chord.' : '.')), t,
+        box.append(el('h3', '', 'The highest score'), el('p', '', 'The first four rows, sixteen bars, one to each bar of the run and in any order, score 100. Each row is one shape; each bar is the one before it with its first note moved to the end. The numbers are the notes of the chord' + (cur.prog ? ', each bar on its own chord. The chord does not matter to the score: a shape played again on the next chord adds almost nothing, so play sixteen different bars.' : '.')), t,
           el('p', '', 'Every note lands on every beat four times, which fills the first grid, and every move from one note to another is made three times, which fills the second. A note played a fifth time on the same beat adds nothing, so if you lose your place, start the row again. The last two rows, Turn up and Turn down, are the other eight orders the four notes can take. They earn marks too, but a run of the first four rows needs none of them.'));
       }
       box.append(el('h3', '', 'Passing'), el('p', '', 'A pass is ' + passOf(e) + ' of ' + maxOf(e) + (marks(e) ? ' marks.' : ' bars.') + ' Stepped earns nothing. Real time earns medals: bronze at 100, silver at 120 and gold at 160, each for a pass on two different days. A faster pass counts for the slower medals too.'));
