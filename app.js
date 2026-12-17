@@ -83,7 +83,7 @@
   const STAGES = ['s', '80', '100', '120', '160']; // stepped, then each tempo
   // The drum loops are four bars of 4/4 each. There is no 160 loop, so 160 plays the 180 one slowed down.
   const LOOPS = { 80: 'ballad-4-4-80bpm', 100: 'medium-4-4-100bpm', 120: 'medium-4-4-120bpm', 160: 'up-4-4-180bpm' };
-  const BUILD = '15 Dec, 12:26 pm'; // when this version was made: shown in Settings, so it can be checked on the phone
+  const BUILD = '17 Dec, 11:16 am'; // when this version was made: shown in Settings, so it can be checked on the phone
   const ANY_INPUT = new URLSearchParams(location.search).has('any'); // ?any = accept the default input (for trying it on a laptop)
 
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } };
@@ -274,9 +274,11 @@
   // to do. Order: the major rows key by key (I, V, V-I, ii, ii-V, ii-V-I), then the minor rows, then the diminished chords.
   // Today's list, over every open card in that order. left: what can still count today (not finished, and not
   // already passed today with a pass that counts). done: what was passed today. wait: an open card is not complete yet.
-  // next: what is still unfinished after today, which is tomorrow's list.
+  // next: what is still unfinished after today, which is tomorrow's list. gold, extra, tunes: what is worth playing
+  // once the day is done, none of it needing a new day (the Keep going list): a silver exercise not yet gold, the
+  // first Additional exercise not yet silver on a complete card, and Walking on a tune.
   function todayList() {
-    const cards = [], seen = new Set(), left = [], done = [], next = [];
+    const cards = [], seen = new Set(), left = [], done = [], next = [], gold = [], extra = [], tunes = [];
     const chord = (root, t) => cards.push({ key: root + '-' + TYPES[t].id, name: cname(root, t), open: () => isOpen(root, t), root, t });
     const prog = (kind, k, minor) => cards.push({ key: pkeyOf(kind, k, minor), name: keyLabel(k, minor) + ' ' + pname(kind, minor), open: () => isOpenP(kind, k, minor), prog: true, kind, k, minor });
     KEYS.forEach((k) => { chord(k, 0); chord((k + 7) % 12, 1); prog(51, k, false); chord((k + 2) % 12, 2); prog(25, k, false); prog(251, k, false); });
@@ -292,9 +294,15 @@
         const it = Object.assign({ ex: g.ids[0], label: g.label }, c);
         if (didToday(g.ids[0], c.key, +fromOf(g.ids[0]))) done.push(it); else if (daysAt(g.ids, c.key) < NEED) left.push(it);
         if (daysAt(g.ids, c.key) < NEED) next.push(it);
+        if (c.tune) { if (!didToday('walk', c.key)) tunes.push(it); }
+        else if (g.ids[0] !== 'quiz' && levelOf(g.ids, c.key).lv === 2 && !didToday(g.ids[0], c.key, 160)) gold.push(Object.assign({ tempo: '160' }, it));
       });
+      if (c.tune || !known(c.key)) return;
+      const e = EXERCISES.find((x) => !isReq(x.id) && (!c.prog || PROG_OK.includes(x.id)) && levelOf([x.id], c.key).lv < 2 && !didToday(x.id, c.key));
+      if (e) extra.push(Object.assign({ ex: e.id, label: e.label }, c));
     });
-    return { left, done, wait, next };
+    TUNES.filter((t) => t.free).forEach((t) => tkeys(t).forEach((k) => { if (!didToday('walk', tkeyOf(t, k))) tunes.push({ ex: 'walk', label: 'Walking', key: tkeyOf(t, k), name: tname(t, k), prog: true, tune: t, k }); }));
+    return { left, done, wait, next, gold, extra, tunes };
   }
   function nextUp() {
     const l = todayList();
@@ -303,6 +311,7 @@
   // Open an exercise (or the chord's quiz) on a card, from Next or from the Today list.
   function goTo(nx, replace) {
     if (nx.ex !== 'quiz') { prefs.exercise = nx.ex; save('walker-prefs', prefs); }
+    if (nx.tempo) { prefs.tempo = nx.tempo; prefs.mode = 'rt'; save('walker-prefs', prefs); } // (a gold pass is at 160, in real time)
     if (replace) history.replaceState({ chord: 1 }, ''); else history.pushState({ chord: 1 }, '');
     if (nx.tune) return openTune(nx.tune, nx.k);
     if (nx.prog) return openProg(nx.k, nx.minor, nx.kind);
@@ -369,7 +378,17 @@
       list.append(el('h3', 'pick-group', 'Passed today'));
       list.append(...lines(today()));
     }
-    if (!room || !l.left.length) { // done for today: tomorrow's ten, card by card, as things stand now
+    if (!room || !l.left.length) { // done for today: what else is worth playing, then tomorrow's ten
+      const more = [['At 160, for gold', l.gold.slice(0, 4)], ['Additional exercises', l.extra.slice(0, 4)], ['Tunes', l.tunes.slice(0, 2)]].filter((m) => m[1].length);
+      if (more.length) list.append(el('h3', 'day-head', 'Keep going'), el('p', 'pick-note', 'Today’s work is done, and none of this needs a new day. Tap one to open it.'));
+      more.forEach(([title, items]) => {
+        list.append(el('h3', 'pick-group', title));
+        items.forEach((it) => {
+          const b = el('button', 'pick today-item', it.label + ' on ' + it.name);
+          b.onclick = () => { $('today').hidden = true; goTo(it, true); };
+          list.append(b);
+        });
+      });
       const plan = l.next.slice(0, DAILY), cards = [];
       plan.forEach((it) => { const c = cards.find((x) => x.name === it.name); if (c) c.labels.push(it.label); else cards.push({ name: it.name, labels: [it.label] }); });
       list.append(el('h3', 'day-head', 'Tomorrow'));
