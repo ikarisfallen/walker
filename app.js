@@ -83,7 +83,7 @@
   const STAGES = ['s', '80', '100', '120', '160']; // stepped, then each tempo
   // The drum loops are four bars of 4/4 each. There is no 160 loop, so 160 plays the 180 one slowed down.
   const LOOPS = { 80: 'ballad-4-4-80bpm', 100: 'medium-4-4-100bpm', 120: 'medium-4-4-120bpm', 160: 'up-4-4-180bpm' };
-  const BUILD = '17 Dec, 8:43 pm'; // when this version was made: shown in Settings, so it can be checked on the phone
+  const BUILD = '17 Dec, 8:47 pm'; // when this version was made: shown in Settings, so it can be checked on the phone
   const ANY_INPUT = new URLSearchParams(location.search).has('any'); // ?any = accept the default input (for trying it on a laptop)
 
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } };
@@ -1585,7 +1585,7 @@
     const open = prefs.fbA === 'off' ? [29, 36, 43, 50] : [29, 36, 43, 50, 57], f = (v) => Math.round(v * 10) / 10; // the open strings, as pitches
     const GAP = open.length > 4 ? 30 : 36, ROW = 19, X0 = 20, Y0 = 14, W = X0 * 2 + (open.length - 1) * GAP, H = Y0 + 12 * ROW + 14, L = X0 - 14, R = W - X0 + 14;
     list.textContent = '';
-    list.append(el('p', 'pick-note', (r.round > 1 ? r.round - 1 + ' full round' + (r.round > 2 ? 's' : '') + ' and part of another' : 'Part of one round') + ' · ' + r.total + ' chord tones. Each chord’s notes on the fingerboard: the brighter, the more often you played it there. A dim outline was never played. A note that sits on two strings is lit on both, since the app hears the pitch and not the string.'));
+    list.append(el('p', 'pick-note', (r.round > 1 ? r.round - 1 + ' full round' + (r.round > 2 ? 's' : '') + ' and part of another' : 'Part of one round') + ' · ' + r.total + ' chord tones. Each chord’s notes on the fingerboard: the brighter, the more often you played it there. A dim outline was never played. Under each board, the same as a share of the chord tones you played on that chord, by octave (the column). A note that sits on two strings is lit on both, since the app hears the pitch and not the string.'));
     list.append(grid);
     for (let i = 0; i < BARS * 4; i += 2) {
       const ch = chordOn(i);
@@ -1609,6 +1609,21 @@
       const card = el('div', 'rep-card');
       card.append(el('h3', '', ch.name));
       card.insertAdjacentHTML('beforeend', s + '</svg>');
+      // Under the board, the same in numbers: each note's share of the chord tones played on this chord, octave by
+      // octave (a column for each octave on the board; no number where the board has no such note).
+      const sum = Object.values(st.n).reduce((x, y) => x + y, 0), lo = open[0], hi = open[open.length - 1] + 12, o1 = Math.floor(lo / 12) - 1, o2 = Math.floor(hi / 12) - 1;
+      const tb = el('div', 'rep-pct');
+      tb.style.gridTemplateColumns = '1.3fr repeat(' + (o2 - o1 + 1) + ', 1fr)';
+      tb.append(el('span', 'h', ''));
+      for (let o = o1; o <= o2; o++) tb.append(el('span', 'h', String(o)));
+      ch.pcs.forEach((pc, k) => {
+        tb.append(el('b', '', ch.names[k]));
+        for (let o = o1; o <= o2; o++) {
+          const m = (o + 1) * 12 + pc, n = st.n[m] || 0;
+          tb.append(m < lo || m > hi ? el('span', '', '') : el('span', n ? '' : 'zero', (sum ? Math.round(n / sum * 100) : 0) + '%'));
+        }
+      });
+      card.append(tb);
       grid.append(card);
     }
     lastReport = { html: list.innerHTML, name: cur.name }; // kept ('walker-report'), for the button beside Start
@@ -1620,7 +1635,7 @@
     if (!lastReport) return;
     const list = $('report-list');
     list.innerHTML = lastReport.html;
-    document.querySelector('#report h2').textContent = 'Walking report · ' + lastReport.name;
+    document.querySelector('#report h2').textContent = lastReport.name;
     history.pushState({ report: 1 }, '');
     $('report').hidden = false;
     list.scrollTop = 0;
