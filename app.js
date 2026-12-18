@@ -36,7 +36,7 @@
     { id: 'enclose', demo: 'C2:1 G2:any F2:↑ D♯2:↓ | E2:3 C3:any F♯2:↓ A2:↑ | G2:5', label: 'Enclosures', tones: 4, first: null, noRepeat: 0, join: true, enc: true, max: 16, pass: 14,
       play: 'In each line of four bars, the bars start on the 1, the 3, the 5, then the 7. Beat 2 is free: play anything. Beats 3 and 4 enclose the note that starts the next bar: one of them is just above it (a half step or a whole step), the other a half step below it, in either order, and then you land on that very note. The last bar leads back to the 1. Every landing adds a mark. Fill the grid: land on each of 1, 3, 5 and 7 twice from above-then-below and twice from below-then-above.' },
     { id: 'walk', demo: 'C2:ct A2:any G2:ct D♯2:½ | E2:ct D2:any B2:ct F♯2:½ | G2:ct', label: 'Walking', tones: 4, first: null, noRepeat: 0, walk: true, max: 16, pass: 14,
-      play: 'Beat 1 is a chord tone, any one. Beat 2 is free: play anything. Beat 3 is a chord tone again. Beat 4 is an approach note, a half step above or below the note you play next, and that next note, beat 1 of the following bar, is a chord tone of your choosing. So the approach note cannot be judged when you play it: it stays white until you land, and then turns green or red. A bar earns its point when all of that is right, and the last bar leads back to the first chord.' },
+      play: 'Beat 1 is a chord tone, any one. Beat 2 is free: play anything. Beat 3 is a chord tone again. Beat 4 is an approach note, a half step above or below the note you play next, and that next note, beat 1 of the following bar, is a chord tone of your choosing. So the approach note cannot be judged when you play it: it stays white until you land, and then turns green or red. A bar earns its point when all of that is right. It does not end: after the last bar it goes straight back to the first, the bars are cleared, and each time round is scored on its own (a round that passes counts as a pass). Press Stop when you have had enough, and a report shows each chord’s notes on a small fingerboard, brighter the more often you played them, so you can see which ones you never reach for.' },
     { id: 'targets', demo: 'C2:1 D2:any G2:5 F2:½ | E2:3 G♭2:any B2:7 A♭2:½ | G2:5', label: 'Targets on 1 and 3', tones: 4, first: null, noRepeat: 0, join: true, beat3: true, max: 16, pass: 14,
       play: 'In each line of four bars, the bars start on the 1, the 3, the 5, then the 7. Beat 2 is free: play anything. Beat 3 is a chord tone, any one but the note the bar started on. Beat 4 is an approach note, a half step above or below the note that starts the next bar, and then you land on that very note. The last bar leads back to the 1. Every bar that gets all of that right adds a mark for its beat 3 note. Fill the grid: put each of the four notes on beat 3 four times.' },
     { id: 'arpexit', demo: 'C2:1 E2:3 G2:5 B2:7 | A2:any G2:any D2:any D♯2:½ | E2:3 G2:5 B2:7 C3:1', label: 'Arpeggio, then exit', tones: 4, first: null, noRepeat: 0, join: true, two: true, units: [0, 1, 2, 3, 3, 2, 1, 0], max: 8, pass: 7,
@@ -83,7 +83,7 @@
   const STAGES = ['s', '80', '100', '120', '160']; // stepped, then each tempo
   // The drum loops are four bars of 4/4 each. There is no 160 loop, so 160 plays the 180 one slowed down.
   const LOOPS = { 80: 'ballad-4-4-80bpm', 100: 'medium-4-4-100bpm', 120: 'medium-4-4-120bpm', 160: 'up-4-4-180bpm' };
-  const BUILD = '17 Dec, 11:16 am'; // when this version was made: shown in Settings, so it can be checked on the phone
+  const BUILD = '17 Dec, 8:33 pm'; // when this version was made: shown in Settings, so it can be checked on the phone
   const ANY_INPUT = new URLSearchParams(location.search).has('any'); // ?any = accept the default input (for trying it on a laptop)
 
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } };
@@ -1209,7 +1209,7 @@
   function landWalk(b) {
     const from = b > 0 ? run.bars[b - 1] : null, prev = from && from.notes[3];
     if (!prev || prev.state !== 'wait') return;
-    const n = b < BARS ? run.bars[b].notes[0] : null, ch = chordOn((b % BARS) * 4), i = (b - 1) * 4 + 3;
+    const n = b < BARS ? run.bars[b].notes[0] : run.carry || null, ch = chordOn((b % BARS) * 4), i = (b - 1) * 4 + 3;
     let ok, up;
     if (n && n.state !== 'no') {
       ok = Math.abs(n.midi - prev.midi) === 1;
@@ -1279,11 +1279,12 @@
       if (b === BARS - 1) judge(b);
       late = false;
       run.judged = b + 1;
-      if (run.judged === BARS) finish();
+      if (run.judged === BARS) again();
       return;
     }
     if (run.ex.walk) {
       landWalk(b + 1); // (if the landing never came)
+      countBar(run, b);
       const bad = (n) => !n || n.state === 'no', there = cur.prog ? ' of ' : '';
       why = bar.notes.some((n) => !n) ? 'missed a beat'
         : bad(bar.notes[0]) ? 'beat 1 has to be a chord tone' + (there && there + chordOn(b * 4).name)
@@ -1439,6 +1440,12 @@
       if (off >= 2) return;
       i = b * 4; onBeat = off < 0.5;
     }
+    if (run.ex.walk && i >= BARS * 4 && i < BARS * 8) { // Walking goes round: this note belongs to the next time, so close this one first
+      if (i === BARS * 4) run.carry = { midi, pc: midi % 12, state: chordOn(0).pcs.includes(midi % 12) ? 'ok' : 'no' }; // the landing the last bar's approach note was waiting for
+      const round = run.round;
+      while (run.round === round) judge(run.judged);
+      i -= BARS * 4;
+    }
     if (i >= 0 && i < BARS * 4 && !note.key && !run.ex.quiz && !run.crowd[i]) { // not taken: remember why, for the bar's own note
       if (run.bars[i >> 2].notes[i & 3]) run.crowd[i] = noteName(midi) + ' was heard too, but nearest to beat ' + ((i & 3) + 1) + ', which already had a note';
       else if (sameAgain(i & 3)) run.crowd[i] = noteName(midi) + ' was heard on beat ' + ((i & 3) + 1) + ' but is the same note as the one before it';
@@ -1497,7 +1504,7 @@
       let loop = null;
       if (rt && prefs.backing === 'drums') { try { loop = await drumLoop(tempo); } catch (e) { /* falls back to the metronome */ } }
       buildBars();
-      run = { rt, act: Date.now(), ex: exercise(), stage: rt ? prefs.tempo : 's', pos: 0, good: 0, judged: 0, drops: [], crowd: [], bars: Array.from({ length: BARS }, () => ({ notes: [null, null, null, null], order: null })) };
+      run = { rt, act: Date.now(), ex: exercise(), stage: rt ? prefs.tempo : 's', pos: 0, good: 0, judged: 0, round: 1, stats: {}, hi: 0, total: 0, drops: [], crowd: [], bars: Array.from({ length: BARS }, () => ({ notes: [null, null, null, null], order: null })) };
       if (marks(run.ex)) tally(); else score(0);
       if (rt) {
         if (latency === null) latency = (c.outputLatency || 0.04) + 0.02;
@@ -1505,7 +1512,8 @@
         run.spb = spb; run.start = first;
         run.bus = c.createGain(); run.bus.connect(c.destination);
         for (let i = 0; i < 4; i++) click(run.bus, t0 + i * spb, i === 0);
-        if (loop) drums(run.bus, loop, tempo, first, end);
+        if (loop) drums(run.bus, loop, tempo, first, run.ex.walk ? null : end); // (Walking goes round until Stop)
+        else if (run.ex.walk) run.metro = { from: first, n: 0 }; // its clicks are laid down as it goes: see tick
         else for (let i = 0; i < BARS * 4; i++) click(run.bus, first + i * spb, i % 4 === 0);
         requestAnimationFrame(tick);
       } else markNow(0);
@@ -1520,7 +1528,8 @@
     const c = getCtx(), beat = Math.floor((c.currentTime - (c.outputLatency || 0) - run.start) / run.spb);
     if (beat < 0) say(String(Math.max(1, beat + 5)), 'big');
     else if ($('status').className === 'big') say('');
-    markNow(beat < BARS * 4 ? beat : -1);
+    markNow(run.ex.walk && beat >= 0 ? beat % (BARS * 4) : beat < BARS * 4 ? beat : -1);
+    if (run.metro) while (run.metro.from + run.metro.n * run.spb < c.currentTime + 1.5) { click(run.bus, run.metro.from + run.metro.n * run.spb, run.metro.n % 4 === 0); run.metro.n++; }
     while (run && run.judged < BARS && c.currentTime - latency > run.start + (run.ex.quiz ? run.judged * 4 + 2 : (run.judged + 1) * 4) * run.spb + (run.ex.quiz ? 0.25 : 0.4)) judge(run.judged);
     if (run) requestAnimationFrame(tick);
   }
@@ -1536,8 +1545,81 @@
     return r;
   }
 
+  // Walking: one time round is done. It is scored and recorded like any finished run, then the bars are cleared and
+  // it goes round again, until Stop.
+  function again() {
+    const r = run, m = record(r);
+    r.round++; r.good = 0; r.judged = 0; r.pos = 0; r.drops = []; r.crowd = []; r.carry = null;
+    r.bars = Array.from({ length: BARS }, () => ({ notes: [null, null, null, null], order: null }));
+    if (r.rt) r.start += BARS * 4 * r.spb;
+    markNow(-1);
+    buildBars();
+    score(0);
+    say('Round ' + r.round + '. Last round: ' + m[0], m[1]);
+    renderPrefs();
+    if (!r.rt) markNow(0);
+  }
+  // Walking's report. Every chord tone played on a chord, by pitch: stats[chord name] = { ch, n: { midi: count } }.
+  function countBar(r, b) {
+    const bar = r.bars[b];
+    if (bar.counted) return;
+    bar.counted = true;
+    bar.notes.forEach((n, s) => {
+      if (!n) return;
+      const ch = chordOn(b * 4 + s);
+      if (!ch.pcs.includes(n.pc)) return;
+      const st = r.stats[ch.name] = r.stats[ch.name] || { n: {} };
+      st.n[n.midi] = (st.n[n.midi] || 0) + 1; r.total++; r.hi = Math.max(r.hi, n.midi);
+    });
+  }
+  // On Stop: each chord in the order it comes, as a small fingerboard, two to a row: only the chord's own notes are
+  // drawn (in the degree's shape, see fbShape), and the heel line. A note is filled more strongly the more often it
+  // was played on that chord, and one never played is a dim outline. The listener hears a pitch, not a string, so a
+  // pitch that can be played on two strings is filled the same on both.
+  function openReport(r) {
+    for (let b = 0; b < BARS; b++) countBar(r, b); // (the bars of the round that was stopped)
+    if (!r.total) return;
+    const list = $('report-list'), names = [], grid = el('div', 'rep-grid');
+    const open = prefs.fbA === 'off' ? [29, 36, 43, 50] : [29, 36, 43, 50, 57], f = (v) => Math.round(v * 10) / 10; // the open strings, as pitches
+    const GAP = open.length > 4 ? 30 : 36, ROW = 19, X0 = 20, Y0 = 14, W = X0 * 2 + (open.length - 1) * GAP, H = Y0 + 12 * ROW + 14, L = X0 - 14, R = W - X0 + 14;
+    list.textContent = '';
+    list.append(el('p', 'pick-note', (r.round > 1 ? r.round - 1 + ' full round' + (r.round > 2 ? 's' : '') + ' and part of another' : 'Part of one round') + ' · ' + r.total + ' chord tones. Each chord’s notes on the fingerboard: the brighter, the more often you played it there. A dim outline was never played. A note that sits on two strings is lit on both, since the app hears the pitch and not the string.'));
+    list.append(grid);
+    for (let i = 0; i < BARS * 4; i += 2) {
+      const ch = chordOn(i);
+      if (names.includes(ch.name)) continue;
+      names.push(ch.name);
+      const st = r.stats[ch.name] || { n: {} }, most = Math.max(0, ...Object.values(st.n));
+      let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + ch.name + ' on the fingerboard">';
+      s += '<rect x="' + L + '" y="' + Y0 + '" width="' + (R - L) + '" height="' + (H - Y0 - 4) + '" rx="3" fill="#0b0f14"/>';
+      s += '<line x1="' + L + '" x2="' + R + '" y1="' + Y0 + '" y2="' + Y0 + '" stroke="#8b98a8" stroke-width="2.5"/>'; // the nut
+      s += '<line x1="' + (L - 4) + '" x2="' + (R + 4) + '" y1="' + f(Y0 + 6.5 * ROW) + '" y2="' + f(Y0 + 6.5 * ROW) + '" stroke="#b08a5a" stroke-width="1.5"/>'; // the heel
+      open.forEach((_, i) => { s += '<line x1="' + (X0 + i * GAP) + '" x2="' + (X0 + i * GAP) + '" y1="' + Y0 + '" y2="' + (H - 4) + '" stroke="#3a485c" stroke-width="' + (2.4 - i * 0.3) + '"/>'; });
+      open.forEach((o, i) => {
+        for (let row = 0; row <= 12; row++) {
+          const k = ch.pcs.indexOf((o + row) % 12), n = st.n[o + row] || 0, x = X0 + i * GAP, y = f(Y0 + row * ROW);
+          if (k < 0) continue;
+          s += '<circle cx="' + x + '" cy="' + y + '" r="8" fill="' + (row ? '#0b0f14' : '#1a222c') + '"/>';
+          s += fbShape(k, x, y, n ? '#4d8dff' : '#4a5668', 0, 0.8).replace('fill-opacity="0.2"', 'fill-opacity="' + (n ? f(0.15 + 0.85 * n / most) : 0) + '"').replace('stroke-width="2"', 'stroke-width="1.5"');
+          s += '<text x="' + x + '" y="' + f(y + 3.2) + '" text-anchor="middle" font-size="9" font-weight="700" fill="' + (n ? '#fff' : '#6f7d8f') + '">' + ch.names[k] + '</text>';
+        }
+      });
+      const card = el('div', 'rep-card');
+      card.append(el('h3', '', ch.name));
+      card.insertAdjacentHTML('beforeend', s + '</svg>');
+      grid.append(card);
+    }
+    history.pushState({ report: 1 }, '');
+    $('report').hidden = false;
+    list.scrollTop = 0;
+  }
   function finish() {
-    const r = endRun(), key = pkey(cur.key), p = progress[key] = progress[key] || {};
+    const r = endRun(), m = record(r);
+    say(m[0] + (whys.some(Boolean) ? ' Tap a red or orange ' + (r.ex.quiz ? 'box' : 'bar') + ' to see why.' : ''), m[1]);
+    renderPrefs();
+  }
+  function record(r) {
+    const key = pkey(cur.key), p = progress[key] = progress[key] || {};
     p[r.stage] = Math.max(p[r.stage] || 0, r.good);
     save('walker-progress', progress);
     const pass = passOf(r.ex);
@@ -1562,11 +1644,10 @@
       else if (!was && known(cur.key)) toast(cur.name + ' is complete.' + more);
       else if (before < DAILY && todayCount() >= DAILY) toast('That is ' + DAILY + ' passes today. Done for today: go play some music.');
     }
-    say(r.good + ' of ' + maxOf(r.ex) + (r.ex.quiz ? ' points' : marks(r.ex) ? ' marks' : ' bars') + (r.good >= pass ? '. Passed ✓' + star : '. ' + pass + ' to pass.') + (whys.some(Boolean) ? ' Tap a red or orange ' + (r.ex.quiz ? 'box' : 'bar') + ' to see why.' : ''), r.good >= pass ? '' : 'bad');
-    renderPrefs();
+    return [r.good + ' of ' + maxOf(r.ex) + (r.ex.quiz ? ' points' : marks(r.ex) ? ' marks' : ' bars') + (r.good >= pass ? '. Passed ✓' + star : '. ' + pass + ' to pass.'), r.good >= pass ? '' : 'bad'];
   }
 
-  function stop() { if (endRun()) { say('Stopped.' + (whys.some(Boolean) ? ' Tap a red or orange ' + (cur && cur.quiz ? 'box' : 'bar') + ' to see why.' : '')); renderPrefs(); } }
+  function stop(report) { const r = endRun(); if (r) { if (report && r.ex.walk) openReport(r); say('Stopped.' + (whys.some(Boolean) ? ' Tap a red or orange ' + (cur && cur.quiz ? 'box' : 'bar') + ' to see why.' : '')); renderPrefs(); } }
 
   /* ---------------- sound out: metronome and drums ---------------- */
 
@@ -1597,7 +1678,7 @@
     src.buffer = buf; src.loop = true; src.playbackRate.value = tempo / (60 * 16 / buf.duration);
     g.gain.value = 0.4;
     src.connect(g); g.connect(out);
-    src.start(when); src.stop(until);
+    src.start(when); if (until !== null) src.stop(until);
   }
 
   /* ---------------- sound in: the USB input ---------------- */
@@ -1716,8 +1797,8 @@
   $('quiz').onclick = () => { history.pushState({ chord: 1 }, ''); openChord(); };
   $('chord-quiz').onclick = () => { if (run || !cur || cur.quiz || cur.prog) return; history.pushState({ quiz: 1 }, ''); openChord(null, null, cur); };
   $('today-btn').onclick = openToday;
-  window.addEventListener('popstate', () => { if (!$('fb').hidden) $('fb').hidden = true; else if (!$('today').hidden) $('today').hidden = true; else if (!$('backup').hidden) $('backup').hidden = true; else if (!$('info').hidden) $('info').hidden = true; else if (!$('picker').hidden) $('picker').hidden = true; else if (cur && cur.only) { stop(); openChord(cur.only.root, cur.only.type); } else if (cur) closeChord(); });
-  $('go').onclick = () => (run ? stop() : start());
+  window.addEventListener('popstate', () => { if (!$('report').hidden) $('report').hidden = true; else if (!$('fb').hidden) $('fb').hidden = true; else if (!$('today').hidden) $('today').hidden = true; else if (!$('backup').hidden) $('backup').hidden = true; else if (!$('info').hidden) $('info').hidden = true; else if (!$('picker').hidden) $('picker').hidden = true; else if (cur && cur.only) { stop(); openChord(cur.only.root, cur.only.type); } else if (cur) closeChord(); });
+  $('go').onclick = () => (run ? stop(true) : start());
   $('restart').onclick = () => { if (endRun()) { say(''); start(); } };
   $('undo').onclick = backspace;
   document.querySelectorAll('#grid-view button').forEach((b) => {
@@ -1787,7 +1868,7 @@
     const on = list.querySelector('.pick.on'); // open with the chosen exercise in view
     list.scrollTop = on ? on.offsetTop - list.offsetTop : 0;
   };
-  $('today-close').onclick = $('picker-close').onclick = $('info-close').onclick = $('backup-close').onclick = $('fb-close').onclick = () => history.back();
+  $('report-close').onclick = $('today-close').onclick = $('picker-close').onclick = $('info-close').onclick = $('backup-close').onclick = $('fb-close').onclick = () => history.back();
 
   // Backup. Everything Walker keeps (scores, pass days, settings, the learned delay) goes into one small text file,
   // shared through the phone's share sheet or saved as a download. Importing a file replaces what is on this device.
