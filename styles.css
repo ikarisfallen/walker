@@ -422,3 +422,9 @@ h1.prog { font-size: 18px; line-height: 1.1; white-space: normal; }
 #report-ci:empty { display: none; }
 #report-ci .pick-note { margin: 0 2px; }
 #report-ci .pick { font-size: 15px; font-weight: 600; }
+.rep-card svg { max-width: none; }
+.rep-sub { margin: 0 0 4px; font-size: 12px; text-align: center; color: var(--dim); }
+.rep-sub .rep-d { margin-left: 6px; font-size: 12px; }
+.rep-tg { color: #f0c93a; }
+.rep-won { color: #8fd0a4; }
+.rep-card { padding: 6px 6px 4px; }

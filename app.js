@@ -36,7 +36,7 @@
     { id: 'enclose', demo: 'C2:1 G2:any F2:↑ D♯2:↓ | E2:3 C3:any F♯2:↓ A2:↑ | G2:5', label: 'Enclosures', tones: 4, first: null, noRepeat: 0, join: true, enc: true, max: 16, pass: 14,
       play: 'In each line of four bars, the bars start on the 1, the 3, the 5, then the 7. Beat 2 is free: play anything. Beats 3 and 4 enclose the note that starts the next bar: one of them is just above it (a half step or a whole step), the other a half step below it, in either order, and then you land on that very note. The last bar leads back to the 1. Every landing adds a mark. Fill the grid: land on each of 1, 3, 5 and 7 twice from above-then-below and twice from below-then-above.' },
     { id: 'walk', demo: 'C2:ct A2:any G2:ct D♯2:½ | E2:ct D2:any B2:ct F♯2:½ | G2:ct', label: 'Walking', tones: 4, first: null, noRepeat: 0, walk: true, max: 16, pass: 14,
-      play: 'Beat 1 is a chord tone, any one. Beat 2 is free: play anything. Beat 3 is a chord tone again. Beat 4 is an approach note, a half step above or below the note you play next, and that next note, beat 1 of the following bar, is a chord tone of your choosing. So the approach note cannot be judged when you play it: it stays white until you land, and then turns green or red. A bar earns its point when all of that is right. It is four times round: after the last bar it goes straight back to the first, the bars are cleared, and each round is scored on its own (a round that passes counts as a pass). After the fourth round, or when you press Stop, a report compares the session with your earlier ones, says what to work on, and shows each chord’s notes on a small fingerboard, brighter the more often you played them, so you can see which ones you never reach for.' },
+      play: 'Beat 1 is a chord tone, any one. Beat 2 is free: play anything. Beat 3 is a chord tone again. Beat 4 is an approach note, a half step above or below the note you play next, and that next note, beat 1 of the following bar, is a chord tone of your choosing. So the approach note cannot be judged when you play it: it stays white until you land, and then turns green or red. A bar earns its point when all of that is right. It is four times round: after the last bar it goes straight back to the first, the bars are cleared, and each round is scored on its own (a round that passes counts as a pass). After the fourth round, or when you press Stop, a report compares the session with your earlier ones, sets a couple of notes to start using and follows them from session to session, and shows, chord by chord, which of its notes you played in each session.' },
     { id: 'targets', demo: 'C2:1 D2:any G2:5 F2:½ | E2:3 G♭2:any B2:7 A♭2:½ | G2:5', label: 'Targets on 1 and 3', tones: 4, first: null, noRepeat: 0, join: true, beat3: true, max: 16, pass: 14,
       play: 'In each line of four bars, the bars start on the 1, the 3, the 5, then the 7. Beat 2 is free: play anything. Beat 3 is a chord tone, any one but the note the bar started on. Beat 4 is an approach note, a half step above or below the note that starts the next bar, and then you land on that very note. The last bar leads back to the 1. Every bar that gets all of that right adds a mark for its beat 3 note. Fill the grid: put each of the four notes on beat 3 four times.' },
     { id: 'arpexit', demo: 'C2:1 E2:3 G2:5 B2:7 | A2:any G2:any D2:any D♯2:½ | E2:3 G2:5 B2:7 C3:1', label: 'Arpeggio, then exit', tones: 4, first: null, noRepeat: 0, join: true, two: true, units: [0, 1, 2, 3, 3, 2, 1, 0], max: 8, pass: 7,
@@ -83,7 +83,7 @@
   const STAGES = ['s', '80', '100', '120', '160']; // stepped, then each tempo
   // The drum loops are four bars of 4/4 each. There is no 160 loop, so 160 plays the 180 one slowed down.
   const LOOPS = { 80: 'ballad-4-4-80bpm', 100: 'medium-4-4-100bpm', 120: 'medium-4-4-120bpm', 160: 'up-4-4-180bpm' };
-  const BUILD = '17 Dec, 9:04 pm'; // when this version was made: shown in Settings, so it can be checked on the phone
+  const BUILD = '17 Dec, 9:16 pm'; // when this version was made: shown in Settings, so it can be checked on the phone
   const ANY_INPUT = new URLSearchParams(location.search).has('any'); // ?any = accept the default input (for trying it on a laptop)
 
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } };
@@ -1593,120 +1593,122 @@
   // pitch that can be played on two strings is filled the same on both.
   // Am I better than I was? Every Walking session of eight bars or more leaves a summary ('walker-sessions'): the
   // card and tempo, the share of bars that were right, the share of notes within 20 cents (when played, not typed),
-  // and how many of the card's chord tones, counting each octave from F1 to E4, were played at all. The report opens
-  // with these, each against the average of the last seven sessions on the same card at the same tempo, and then
-  // with what to work on: what cost the most bars, and a note never played an octave from one played a lot.
-  const sessions = load('walker-sessions', []);
-  function summary(r, list) {
+  // how many of the card's chord tones, counting each octave from F1 to E4, were played at all, and n, how often
+  // each was played: { chord name: { pitch: count } }. The report, top to bottom:
+  //   This session: the three numbers, each against the average of the last seven sessions on the same card at the
+  //     same tempo, and a small chart of each over those sessions.
+  //   Targets ('walker-targets', by card and tempo): two notes to start using, each a note never played an octave
+  //     from one played a lot. A target stays, with a chart of its share of its chord session by session, until it
+  //     has been played in three sessions running; then another takes its place.
+  //   What cost bars.
+  //   Each chord: a grid, a row for each of its notes from low to high and a column a session, brighter the more
+  //     that note was played on that chord in that session.
+  const sessions = load('walker-sessions', []), targets = load('walker-targets', {});
+  function openReport(r) {
+    for (let b = 0; b < BARS; b++) countBar(r, b); // (the bars of the round that was stopped)
+    if (!r.total) return;
+    const list = $('report-list');
+    list.textContent = '';
     const chords = [], tries = [], spell = (ch, m) => { const nm = ch.scale[m % 12]; return nm + (Math.floor(m / 12) - 1 + (nm[0] === 'C' && m % 12 === 11 ? 1 : 0)); };
     for (let i = 0; i < BARS * 4; i += 2) { const ch = chordOn(i); if (!chords.some((o) => o.name === ch.name)) chords.push(ch); }
+    const rows = (ch) => { const out = []; for (let m = LOW; m <= HIGH; m++) if (ch.pcs.includes(m % 12)) out.push(m); return out; }; // a chord's notes, every octave
+    const n = {};
     let used = 0, of = 0;
     chords.forEach((ch) => {
       const st = (r.stats[ch.name] || { n: {} }).n;
       let top = null;
-      for (let m = LOW; m <= HIGH; m++) { if (!ch.pcs.includes(m % 12)) continue; of++; if (st[m]) { used++; if (top === null || st[m] > st[top]) top = m; } }
+      rows(ch).forEach((m) => { of++; if (st[m]) { used++; (n[ch.name] = n[ch.name] || {})[m] = st[m]; if (top === null || st[m] > st[top]) top = m; } });
       if (top !== null) [top + 12, top - 12].forEach((o) => { if (o >= LOW && o <= HIGH && !st[o]) tries.push({ ch, m: o, from: top, n: st[top] }); });
     });
     tries.sort((x, y) => y.n - x.n);
-    const s = { d: today(), key: cur.key, stage: r.stage, rounds: r.done ? ROUNDS : r.round - 1, bars: r.sBars, acc: r.sBars ? Math.round(r.sGood / r.sBars * 100) : null, tune: r.cN ? Math.round(r.cIn / r.cN * 100) : null, cents: r.cN ? Math.round(r.cSum / r.cN) : null, used, of };
-    const prev = sessions.filter((x) => x.key === s.key && x.stage === s.stage).slice(-7), keep = r.sBars >= 8;
-    if (keep) { sessions.push(s); if (sessions.length > 600) sessions.shift(); save('walker-sessions', sessions); }
-    const avg = (f) => { const v = prev.map(f).filter((x) => x !== null && x !== undefined); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; };
+    const s = { d: today(), t: Date.now(), key: cur.key, stage: r.stage, rounds: r.done ? ROUNDS : r.round - 1, bars: r.sBars, acc: r.sBars ? Math.round(r.sGood / r.sBars * 100) : null, tune: r.cN ? Math.round(r.cIn / r.cN * 100) : null, cents: r.cN ? Math.round(r.cSum / r.cN) : null, used, of, n };
+    const same = (x) => x.key === s.key && x.stage === s.stage, prev = sessions.filter(same).slice(-7), keep = r.sBars >= 8;
+    if (keep) { sessions.push(s); if (sessions.length > 400) sessions.shift(); save('walker-sessions', sessions); }
+    const avg = (list7, f) => { const v = list7.map(f).filter((x) => x !== null && x !== undefined); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; };
+    const delta = (now, was, fmt, step) => { const d = now - was, cls = d >= step ? 'up' : d <= -step ? 'down' : 'same'; return el('span', 'rep-d ' + cls, (cls === 'up' ? '▲ up from ' : cls === 'down' ? '▼ down from ' : '= level with ') + fmt(was)); };
     const line = (label, text, now, was, fmt, step) => {
       const p = el('p', 'rep-line');
       p.append(el('span', 'rep-k', label), el('b', '', text));
-      if (now !== null && was !== null) { const d = now - was, cls = d >= step ? 'up' : d <= -step ? 'down' : 'same'; p.append(el('span', 'rep-d ' + cls, (cls === 'up' ? '▲ up from ' : cls === 'down' ? '▼ down from ' : '= level with ') + fmt(was))); }
+      if (now !== null && was !== null) p.append(delta(now, was, fmt, step));
       list.append(p);
     };
+    // A small line chart: a point a session, the last one in white with its value.
+    const chart = (label, v, fmt, hot) => {
+      const got = v.filter((x) => x !== null && x !== undefined);
+      if (got.length < 2) return;
+      const W = 360, H = 60, L = 6, R = 52, lo = Math.min(...got), hi = Math.max(...got), pad = Math.max(1, (hi - lo) * 0.15), y0 = lo - pad, y1 = hi + pad, col = hot ? '#f0c93a' : '#6ea0ff';
+      const X = (i) => Math.round((L + (W - L - R) * (v.length > 1 ? i / (v.length - 1) : 0)) * 10) / 10, Y = (x) => Math.round((H - 8 - (H - 16) * (x - y0) / (y1 - y0)) * 10) / 10;
+      const pts = v.map((x, i) => (x === null || x === undefined ? null : [X(i), Y(x)])).filter(Boolean), last = pts[pts.length - 1];
+      let g = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + label + ' over your sessions"><line x1="' + L + '" x2="' + (W - R) + '" y1="' + (H - 4) + '" y2="' + (H - 4) + '" stroke="#263243"/>';
+      g += '<polyline points="' + pts.map((p) => p.join(',')).join(' ') + '" fill="none" stroke="' + col + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+      pts.forEach((p, i) => { g += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (i === pts.length - 1 ? 4 : 2.5) + '" fill="' + (i === pts.length - 1 ? '#fff' : col) + '"/>'; });
+      g += '<text x="' + (last[0] + 9) + '" y="' + (last[1] + 4) + '" font-size="13" font-weight="700" fill="#fff">' + fmt(got[got.length - 1]) + '</text></svg>';
+      const box = el('div', 'rep-chart');
+      box.append(el('span', 'rep-k', label));
+      box.insertAdjacentHTML('beforeend', g);
+      list.append(box);
+    };
     const pct = (v) => Math.round(v) + '%', what = r.stage === 's' ? 'stepped' : 'at ' + r.stage;
-    list.append(el('h3', 'day-head', 'This session'), el('p', 'pick-note', !keep ? 'Under eight bars, so this one is not kept or compared.' : prev.length ? 'Against the average of your last ' + (prev.length > 1 ? prev.length + ' sessions' : 'session') + ' on this card ' + what + '.' : 'Your first session on this card ' + what + ': this is the baseline the next one is compared with.'));
-    line('Bars right', s.acc === null ? 'no bar finished' : s.acc + '%', keep ? s.acc : null, avg((x) => x.acc), pct, 2);
-    line('In tune', s.tune === null ? 'not measured (typed notes)' : s.tune + '% within 20 cents', keep ? s.tune : null, avg((x) => x.tune), pct, 2);
-    line('Notes used', used + ' of ' + of, keep ? used : null, avg((x) => x.used), (v) => String(Math.round(v)), 1);
-    // The trend: a small chart for each of the three, a point a session on this card at this tempo (the last 30).
-    const all = sessions.filter((x) => x.key === s.key && x.stage === s.stage).slice(-30);
+    list.append(el('h3', 'day-head', 'This session'), el('p', 'pick-note', (r.done ? 'All ' + ROUNDS + ' rounds. ' : r.round > 1 ? r.round - 1 + ' full round' + (r.round > 2 ? 's' : '') + ' and part of another. ' : 'Part of one round. ') + (!keep ? 'Under eight bars, so this one is not kept or compared.' : prev.length ? 'Against the average of your last ' + (prev.length > 1 ? prev.length + ' sessions' : 'session') + ' on this card ' + what + '.' : 'Your first session on this card ' + what + ': this is the baseline the next one is compared with.')));
+    line('Bars right', s.acc === null ? 'no bar finished' : s.acc + '%', keep ? s.acc : null, avg(prev, (x) => x.acc), pct, 2);
+    line('In tune', s.tune === null ? 'not measured (typed notes)' : s.tune + '% within 20 cents', keep ? s.tune : null, avg(prev, (x) => x.tune), pct, 2);
+    line('Notes used', used + ' of ' + of, keep ? used : null, avg(prev, (x) => x.used), (v) => String(Math.round(v)), 1);
+    const all = sessions.filter(same).slice(-30);
     if (keep && all.length > 1) {
-      const chart = (label, f, fmt) => {
-        const v = all.map(f), got = v.filter((x) => x !== null && x !== undefined);
-        if (got.length < 2) return;
-        const W = 360, H = 60, L = 6, R = 52, lo = Math.min(...got), hi = Math.max(...got), pad = Math.max(1, (hi - lo) * 0.15), y0 = lo - pad, y1 = hi + pad;
-        const X = (i) => Math.round((L + (W - L - R) * (all.length > 1 ? i / (all.length - 1) : 0)) * 10) / 10, Y = (x) => Math.round((H - 8 - (H - 16) * (x - y0) / (y1 - y0)) * 10) / 10;
-        const pts = v.map((x, i) => (x === null || x === undefined ? null : [X(i), Y(x)])).filter(Boolean), last = pts[pts.length - 1];
-        let g = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + label + ' over your sessions"><line x1="' + L + '" x2="' + (W - R) + '" y1="' + (H - 4) + '" y2="' + (H - 4) + '" stroke="#263243"/>';
-        g += '<polyline points="' + pts.map((p) => p.join(',')).join(' ') + '" fill="none" stroke="#6ea0ff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
-        pts.forEach((p, i) => { g += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (i === pts.length - 1 ? 4 : 2.5) + '" fill="' + (i === pts.length - 1 ? '#fff' : '#6ea0ff') + '"/>'; });
-        g += '<text x="' + (last[0] + 9) + '" y="' + (last[1] + 4) + '" font-size="13" font-weight="700" fill="#fff">' + fmt(got[got.length - 1]) + '</text></svg>';
-        const box = el('div', 'rep-chart');
-        box.append(el('span', 'rep-k', label));
-        box.insertAdjacentHTML('beforeend', g);
-        list.append(box);
-      };
-      list.append(el('h3', 'day-head', 'Trend'), el('p', 'pick-note', 'A point for each session on this card ' + what + ', oldest on the left, this one in white.'));
-      chart('Bars right', (x) => x.acc, pct);
-      chart('In tune', (x) => x.tune, pct);
-      chart('Notes used', (x) => x.used, (x) => String(x));
+      chart('Bars right', all.map((x) => x.acc), pct);
+      chart('In tune', all.map((x) => x.tune), pct);
+      chart('Notes used', all.map((x) => x.used), (x) => String(x));
     }
-    // What to work on.
+    // The sessions that have their notes, this one last (kept or not): for the targets and the grids.
+    const hist = sessions.filter((x) => same(x) && x.n && x !== s).concat([s]);
+    const cnt = (x, c, m) => (x.n[c] || {})[m] || 0, sumOf = (x, c) => Object.values(x.n[c] || {}).reduce((p, q) => p + q, 0), share = (x, c, m) => { const t = sumOf(x, c); return t ? Math.round(cnt(x, c, m) / t * 100) : 0; };
+    // Targets.
+    const tk = s.key + '@' + s.stage, fresh = [], won = [];
+    let tg = (targets[tk] || []).filter((t) => chords.some((ch) => ch.name === t.c));
+    if (keep) {
+      tg = tg.filter((t) => { const since = hist.filter((x) => x.t > t.t).slice(-3); if (since.length === 3 && since.every((x) => cnt(x, t.c, t.m))) { won.push(t); return false; } return true; });
+      tries.forEach((t) => { if (tg.length < 2 && !tg.some((o) => o.c === t.ch.name && o.m === t.m) && !won.some((o) => o.c === t.ch.name && o.m === t.m)) { const o = { c: t.ch.name, m: t.m, t: s.t, from: t.from }; tg.push(o); fresh.push(o); } });
+      targets[tk] = tg; save('walker-targets', targets);
+    }
+    const chordOf2 = (name) => chords.find((ch) => ch.name === name);
+    if (tg.length || won.length) list.append(el('h3', 'day-head', 'Your targets'), el('p', 'pick-note', 'Notes to start using. A target stays until you have played it in three sessions running. Each chart is the note’s share of everything you played on its chord.'));
+    won.forEach((t) => list.append(el('p', 'rep-line rep-won', '✓ ' + spell(chordOf2(t.c), t.m) + ' over ' + t.c + ' is part of your playing now: three sessions running.')));
+    tg.forEach((t) => {
+      const ch = chordOf2(t.c), nm = spell(ch, t.m), k = cnt(s, t.c, t.m), p = el('p', 'rep-line');
+      p.append(el('b', 'rep-tg', nm + ' over ' + t.c), fresh.includes(t) ? ' · new: you played ' + spell(ch, t.from) + ' ' + cnt(s, t.c, t.from) + ' time' + (cnt(s, t.c, t.from) > 1 ? 's' : '') + ' and ' + nm + ' never.' : k ? ' · played ' + k + ' time' + (k > 1 ? 's' : '') + ' this session, ' + share(s, t.c, t.m) + '% of ' + t.c + '.' : ' · not played this session.');
+      list.append(p);
+      chart(nm, hist.slice(-30).map((x) => share(x, t.c, t.m)), pct, true);
+    });
+    // What cost bars.
     const WHY = { slip: 'a wrong note came before the right one', miss: 'a beat had no note', b1: 'beat 1 was not a chord tone', b3: 'beat 3 was not a chord tone', b4: 'beat 4 was not a half step from the note you landed on' };
     const lost = Object.keys(WHY).reduce((x, k) => x + (r.sWhy[k] || 0), 0), worst = Object.keys(WHY).sort((x, y) => (r.sWhy[y] || 0) - (r.sWhy[x] || 0))[0], tips = [];
     if (lost) tips.push('Most lost bars: ' + WHY[worst] + ' (' + r.sWhy[worst] + ' of ' + lost + ').');
     if (r.sWhy.half) tips.push(r.sWhy.half + ' bar' + (r.sWhy.half > 1 ? 's' : '') + ' earned half for a note 50 to 75 cents out.');
     if (s.tune !== null && s.tune < 70) { const lean = r.cLean / r.cN; tips.push('Intonation: on average ' + s.cents + ' cents off' + (Math.abs(lean) >= 5 ? ', leaning ' + (lean > 0 ? 'sharp' : 'flat') : '') + '.'); }
-    tries.slice(0, 2).forEach((t) => tips.push('Try ' + spell(t.ch, t.m) + ' over ' + t.ch.name + ': you played ' + spell(t.ch, t.from) + ' ' + t.n + ' time' + (t.n > 1 ? 's' : '') + ' and ' + spell(t.ch, t.m) + ' never.'));
-    if (!lost && r.sBars) tips.push('No bar was lost. A faster tempo, or the notes you never play, is the next step.');
-    if (tips.length) list.append(el('h3', 'day-head', 'What to work on'));
+    if (!lost && r.sBars) tips.push('No bar was lost. A faster tempo, or your targets, is the next step.');
+    if (tips.length) list.append(el('h3', 'day-head', 'What cost you bars'));
     tips.forEach((t) => list.append(el('p', 'rep-line', t)));
-    list.append(el('h3', 'day-head', 'The notes you played'));
-  }
-  function openReport(r) {
-    for (let b = 0; b < BARS; b++) countBar(r, b); // (the bars of the round that was stopped)
-    if (!r.total) return;
-    const list = $('report-list'), names = [], grid = el('div', 'rep-grid');
-    const open = prefs.fbA === 'off' ? [29, 36, 43, 50] : [29, 36, 43, 50, 57], f = (v) => Math.round(v * 10) / 10; // the open strings, as pitches
-    const GAP = open.length > 4 ? 30 : 36, ROW = 19, X0 = 20, Y0 = 14, W = X0 * 2 + (open.length - 1) * GAP, H = Y0 + 12 * ROW + 14, L = X0 - 14, R = W - X0 + 14;
-    list.textContent = '';
-    summary(r, list);
-    list.append(el('p', 'pick-note', (r.done ? 'All ' + ROUNDS + ' rounds' : r.round > 1 ? r.round - 1 + ' full round' + (r.round > 2 ? 's' : '') + ' and part of another' : 'Part of one round') + ' · ' + r.total + ' chord tones. Each chord’s notes on the fingerboard: the brighter, the more often you played it there. A dim outline was never played. Under each board, the same as a share of the chord tones you played on that chord, by octave (the column). A note that sits on two strings is lit on both, since the app hears the pitch and not the string.'));
+    // Each chord's notes, session by session.
+    const cols = hist.slice(-10), CW = 15, CH = 13, LW = 36, W = LW + 10 * CW + 2, grid = el('div', 'rep-grid');
+    list.append(el('h3', 'day-head', 'Each chord, session by session'), el('p', 'pick-note', 'A row for each of the chord’s notes, low to high. A column for each session on this card ' + what + ', oldest on the left, this one on the right. Brighter is played more; a dot is not played. Targets are in yellow.'));
     list.append(grid);
-    for (let i = 0; i < BARS * 4; i += 2) {
-      const ch = chordOn(i);
-      if (names.includes(ch.name)) continue;
-      names.push(ch.name);
-      const st = r.stats[ch.name] || { n: {} }, most = Math.max(0, ...Object.values(st.n));
-      let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + ch.name + ' on the fingerboard">';
-      s += '<rect x="' + L + '" y="' + Y0 + '" width="' + (R - L) + '" height="' + (H - Y0 - 4) + '" rx="3" fill="#0b0f14"/>';
-      s += '<line x1="' + L + '" x2="' + R + '" y1="' + Y0 + '" y2="' + Y0 + '" stroke="#8b98a8" stroke-width="2.5"/>'; // the nut
-      s += '<line x1="' + (L - 4) + '" x2="' + (R + 4) + '" y1="' + f(Y0 + 6.5 * ROW) + '" y2="' + f(Y0 + 6.5 * ROW) + '" stroke="#b08a5a" stroke-width="1.5"/>'; // the heel
-      open.forEach((_, i) => { s += '<line x1="' + (X0 + i * GAP) + '" x2="' + (X0 + i * GAP) + '" y1="' + Y0 + '" y2="' + (H - 4) + '" stroke="#3a485c" stroke-width="' + (2.4 - i * 0.3) + '"/>'; });
-      open.forEach((o, i) => {
-        for (let row = 0; row <= 12; row++) {
-          const k = ch.pcs.indexOf((o + row) % 12), n = st.n[o + row] || 0, x = X0 + i * GAP, y = f(Y0 + row * ROW);
-          if (k < 0) continue;
-          s += '<circle cx="' + x + '" cy="' + y + '" r="8" fill="' + (row ? '#0b0f14' : '#1a222c') + '"/>';
-          s += fbShape(k, x, y, n ? '#4d8dff' : '#4a5668', 0, 0.8).replace('fill-opacity="0.2"', 'fill-opacity="' + (n ? f(0.15 + 0.85 * n / most) : 0) + '"').replace('stroke-width="2"', 'stroke-width="1.5"');
-          s += '<text x="' + x + '" y="' + f(y + 3.2) + '" text-anchor="middle" font-size="9" font-weight="700" fill="' + (n ? '#fff' : '#6f7d8f') + '">' + ch.names[k] + '</text>';
-        }
+    chords.forEach((ch) => {
+      const rs = rows(ch), H = rs.length * CH + 4, f = (v) => Math.round(v * 10) / 10;
+      let g = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + ch.name + ', its notes over your sessions">';
+      rs.forEach((m, i) => {
+        const y = 2 + i * CH, hot = tg.some((t) => t.c === ch.name && t.m === m);
+        g += '<text x="0" y="' + (y + 10) + '" font-size="10.5" font-weight="' + (hot ? 700 : 500) + '" fill="' + (hot ? '#f0c93a' : '#aab6c5') + '">' + spell(ch, m) + '</text>';
+        cols.forEach((x, j) => {
+          const k = cnt(x, ch.name, m), most = Math.max(1, ...Object.values(x.n[ch.name] || {})), cx = LW + j * CW;
+          g += k ? '<rect x="' + (cx + 1) + '" y="' + (y + 1) + '" width="' + (CW - 2) + '" height="' + (CH - 2) + '" rx="2.5" fill="' + (hot ? '#f0c93a' : '#4d8dff') + '" fill-opacity="' + f(0.25 + 0.75 * k / most) + '"/>' : '<circle cx="' + (cx + CW / 2) + '" cy="' + (y + CH / 2) + '" r="1.3" fill="#2f3b4d"/>';
+        });
       });
-      const card = el('div', 'rep-card');
-      card.append(el('h3', '', ch.name));
-      card.insertAdjacentHTML('beforeend', s + '</svg>');
-      // Under the board, the same in numbers: each note's share of the chord tones played on this chord, octave by
-      // octave (a column for each octave on the board; no number where the board has no such note).
-      const sum = Object.values(st.n).reduce((x, y) => x + y, 0), lo = open[0], hi = open[open.length - 1] + 12, o1 = Math.floor(lo / 12) - 1, o2 = Math.floor(hi / 12) - 1;
-      const tb = el('div', 'rep-pct');
-      tb.style.gridTemplateColumns = '1.3fr repeat(' + (o2 - o1 + 1) + ', 1fr)';
-      tb.append(el('span', 'h', ''));
-      for (let o = o1; o <= o2; o++) tb.append(el('span', 'h', String(o)));
-      ch.pcs.forEach((pc, k) => {
-        tb.append(el('b', '', ch.names[k]));
-        for (let o = o1; o <= o2; o++) {
-          const m = (o + 1) * 12 + pc, n = st.n[m] || 0;
-          tb.append(m < lo || m > hi ? el('span', '', '') : el('span', n ? '' : 'zero', (sum ? Math.round(n / sum * 100) : 0) + '%'));
-        }
-      });
-      card.append(tb);
+      const card = el('div', 'rep-card'), mine = Object.keys(n[ch.name] || {}).length, before = avg(hist.slice(0, -1).slice(-7), (x) => Object.keys(x.n[ch.name] || {}).length), sub = el('p', 'rep-sub', mine + ' of ' + rs.length + ' notes');
+      if (before !== null) sub.append(delta(mine, before, (v) => String(Math.round(v)), 1));
+      card.append(el('h3', '', ch.name), sub);
+      card.insertAdjacentHTML('beforeend', g + '</svg>');
       grid.append(card);
-    }
+    });
     lastReport = { html: list.innerHTML, name: cur.name, key: cur.key, stage: r.stage }; // kept ('walker-report'), for the button beside Start
     save('walker-report', lastReport);
     showReport();
@@ -1995,7 +1997,7 @@
 
   // Backup. Everything Walker keeps (scores, pass days, settings, the learned delay) goes into one small text file,
   // shared through the phone's share sheet or saved as a download. Importing a file replaces what is on this device.
-  const KEPT = ['walker-progress', 'walker-days', 'walker-prefs', 'walker-latency', 'walker-time', 'walker-log', 'walker-legacy', 'walker-sessions'];
+  const KEPT = ['walker-progress', 'walker-days', 'walker-prefs', 'walker-latency', 'walker-time', 'walker-log', 'walker-legacy', 'walker-sessions', 'walker-targets'];
   const backupSay = (text, bad) => { $('backup-msg').textContent = text; $('backup-msg').className = bad ? 'bad' : ''; };
   function backupFile() {
     const data = {};
