@@ -415,3 +415,10 @@ h1.prog { font-size: 18px; line-height: 1.1; white-space: normal; }
 .rep-k { display: inline-block; min-width: 82px; color: var(--dim); }
 .rep-d { margin-left: 8px; font-size: 13px; white-space: nowrap; }
 .rep-d.up { color: #8fd0a4; } .rep-d.down { color: #ff9b94; } .rep-d.same { color: var(--dim); }
+.rep-chart { display: flex; align-items: center; gap: 4px; margin: 0 2px; }
+.rep-chart .rep-k { flex: none; font-size: 13px; }
+.rep-chart svg { flex: 1; min-width: 0; height: auto; }
+#report-ci { display: flex; flex-direction: column; gap: 6px; padding: 8px 0 10px; border-top: 1px solid var(--line); }
+#report-ci:empty { display: none; }
+#report-ci .pick-note { margin: 0 2px; }
+#report-ci .pick { font-size: 15px; font-weight: 600; }
