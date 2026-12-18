@@ -411,3 +411,7 @@ h1.prog { font-size: 18px; line-height: 1.1; white-space: normal; }
 .rep-pct b { text-align: left; padding-left: 4px; font-weight: 650; }
 .rep-pct .h { color: var(--dim); font-size: 11px; }
 .rep-pct .zero { color: #ff9b94; }
+.rep-line { margin: 0 2px; font-size: 14px; line-height: 1.35; }
+.rep-k { display: inline-block; min-width: 82px; color: var(--dim); }
+.rep-d { margin-left: 8px; font-size: 13px; white-space: nowrap; }
+.rep-d.up { color: #8fd0a4; } .rep-d.down { color: #ff9b94; } .rep-d.same { color: var(--dim); }

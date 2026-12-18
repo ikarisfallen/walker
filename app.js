@@ -83,7 +83,7 @@
   const STAGES = ['s', '80', '100', '120', '160']; // stepped, then each tempo
   // The drum loops are four bars of 4/4 each. There is no 160 loop, so 160 plays the 180 one slowed down.
   const LOOPS = { 80: 'ballad-4-4-80bpm', 100: 'medium-4-4-100bpm', 120: 'medium-4-4-120bpm', 160: 'up-4-4-180bpm' };
-  const BUILD = '17 Dec, 8:47 pm'; // when this version was made: shown in Settings, so it can be checked on the phone
+  const BUILD = '17 Dec, 8:58 pm'; // when this version was made: shown in Settings, so it can be checked on the phone
   const ANY_INPUT = new URLSearchParams(location.search).has('any'); // ?any = accept the default input (for trying it on a laptop)
 
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } };
@@ -1322,6 +1322,11 @@
       const points = bar.points = why || bar.flawed || bar.slips ? 0 : soft || bar.notes.some((n) => n.state === 'rep' || n.near) ? 0.5 : 1;
       barEls[b].classList.add(points === 1 ? 'good' : points ? 'part' : 'bad');
       run.good += points;
+      if (run.ex.walk) { // for the session's summary: bars judged, what they earned, and what cost a bar its point
+        run.sBars++; run.sGood += points;
+        const w = !why ? (bar.slips || bar.flawed ? 'slip' : points < 1 ? 'half' : '') : why.startsWith('missed') ? 'miss' : why.startsWith('beat 1') ? 'b1' : why.startsWith('beat 3') ? 'b3' : 'b4';
+        if (w) run.sWhy[w] = (run.sWhy[w] || 0) + 1;
+      }
       score(run.good);
     }
     // A beat with no note: what was heard there, or next to it, and why it did not count.
@@ -1506,7 +1511,7 @@
       let loop = null;
       if (rt && prefs.backing === 'drums') { try { loop = await drumLoop(tempo); } catch (e) { /* falls back to the metronome */ } }
       buildBars();
-      run = { rt, act: Date.now(), ex: exercise(), stage: rt ? prefs.tempo : 's', pos: 0, good: 0, judged: 0, round: 1, stats: {}, hi: 0, total: 0, drops: [], crowd: [], bars: Array.from({ length: BARS }, () => ({ notes: [null, null, null, null], order: null })) };
+      run = { rt, act: Date.now(), ex: exercise(), stage: rt ? prefs.tempo : 's', pos: 0, good: 0, judged: 0, round: 1, stats: {}, hi: 0, total: 0, sBars: 0, sGood: 0, sWhy: {}, cN: 0, cSum: 0, cIn: 0, cLean: 0, drops: [], crowd: [], bars: Array.from({ length: BARS }, () => ({ notes: [null, null, null, null], order: null })) };
       if (marks(run.ex)) tally(); else score(0);
       if (rt) {
         if (latency === null) latency = (c.outputLatency || 0.04) + 0.02;
@@ -1569,6 +1574,7 @@
     bar.notes.forEach((n, s) => {
       if (!n) return;
       const ch = chordOn(b * 4 + s);
+      if (n.cents !== undefined) { r.cN++; r.cSum += Math.abs(n.cents); r.cLean += n.cents; if (Math.abs(n.cents) <= 20) r.cIn++; } // intonation: every note whose pitch was measured
       if (!ch.pcs.includes(n.pc)) return;
       const st = r.stats[ch.name] = r.stats[ch.name] || { n: {} };
       st.n[n.midi] = (st.n[n.midi] || 0) + 1; r.total++; r.hi = Math.max(r.hi, n.midi);
@@ -1578,6 +1584,50 @@
   // drawn (in the degree's shape, see fbShape), and the heel line. A note is filled more strongly the more often it
   // was played on that chord, and one never played is a dim outline. The listener hears a pitch, not a string, so a
   // pitch that can be played on two strings is filled the same on both.
+  // Am I better than I was? Every Walking session of eight bars or more leaves a summary ('walker-sessions'): the
+  // card and tempo, the share of bars that were right, the share of notes within 20 cents (when played, not typed),
+  // and how many of the card's chord tones, counting each octave from F1 to E4, were played at all. The report opens
+  // with these, each against the average of the last seven sessions on the same card at the same tempo, and then
+  // with what to work on: what cost the most bars, and a note never played an octave from one played a lot.
+  const sessions = load('walker-sessions', []);
+  function summary(r, list) {
+    const chords = [], tries = [], spell = (ch, m) => { const nm = ch.scale[m % 12]; return nm + (Math.floor(m / 12) - 1 + (nm[0] === 'C' && m % 12 === 11 ? 1 : 0)); };
+    for (let i = 0; i < BARS * 4; i += 2) { const ch = chordOn(i); if (!chords.some((o) => o.name === ch.name)) chords.push(ch); }
+    let used = 0, of = 0;
+    chords.forEach((ch) => {
+      const st = (r.stats[ch.name] || { n: {} }).n;
+      let top = null;
+      for (let m = LOW; m <= HIGH; m++) { if (!ch.pcs.includes(m % 12)) continue; of++; if (st[m]) { used++; if (top === null || st[m] > st[top]) top = m; } }
+      if (top !== null) [top + 12, top - 12].forEach((o) => { if (o >= LOW && o <= HIGH && !st[o]) tries.push({ ch, m: o, from: top, n: st[top] }); });
+    });
+    tries.sort((x, y) => y.n - x.n);
+    const s = { d: today(), key: cur.key, stage: r.stage, rounds: r.round - 1, bars: r.sBars, acc: r.sBars ? Math.round(r.sGood / r.sBars * 100) : null, tune: r.cN ? Math.round(r.cIn / r.cN * 100) : null, cents: r.cN ? Math.round(r.cSum / r.cN) : null, used, of };
+    const prev = sessions.filter((x) => x.key === s.key && x.stage === s.stage).slice(-7), keep = r.sBars >= 8;
+    if (keep) { sessions.push(s); if (sessions.length > 600) sessions.shift(); save('walker-sessions', sessions); }
+    const avg = (f) => { const v = prev.map(f).filter((x) => x !== null && x !== undefined); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; };
+    const line = (label, text, now, was, fmt, step) => {
+      const p = el('p', 'rep-line');
+      p.append(el('span', 'rep-k', label), el('b', '', text));
+      if (now !== null && was !== null) { const d = now - was, cls = d >= step ? 'up' : d <= -step ? 'down' : 'same'; p.append(el('span', 'rep-d ' + cls, (cls === 'up' ? '▲ up from ' : cls === 'down' ? '▼ down from ' : '= level with ') + fmt(was))); }
+      list.append(p);
+    };
+    const pct = (v) => Math.round(v) + '%', what = r.stage === 's' ? 'stepped' : 'at ' + r.stage;
+    list.append(el('h3', 'day-head', 'This session'), el('p', 'pick-note', !keep ? 'Under eight bars, so this one is not kept or compared.' : prev.length ? 'Against the average of your last ' + (prev.length > 1 ? prev.length + ' sessions' : 'session') + ' on this card ' + what + '.' : 'Your first session on this card ' + what + ': this is the baseline the next one is compared with.'));
+    line('Bars right', s.acc === null ? 'no bar finished' : s.acc + '%', keep ? s.acc : null, avg((x) => x.acc), pct, 2);
+    line('In tune', s.tune === null ? 'not measured (typed notes)' : s.tune + '% within 20 cents', keep ? s.tune : null, avg((x) => x.tune), pct, 2);
+    line('Notes used', used + ' of ' + of, keep ? used : null, avg((x) => x.used), (v) => String(Math.round(v)), 1);
+    // What to work on.
+    const WHY = { slip: 'a wrong note came before the right one', miss: 'a beat had no note', b1: 'beat 1 was not a chord tone', b3: 'beat 3 was not a chord tone', b4: 'beat 4 was not a half step from the note you landed on' };
+    const lost = Object.keys(WHY).reduce((x, k) => x + (r.sWhy[k] || 0), 0), worst = Object.keys(WHY).sort((x, y) => (r.sWhy[y] || 0) - (r.sWhy[x] || 0))[0], tips = [];
+    if (lost) tips.push('Most lost bars: ' + WHY[worst] + ' (' + r.sWhy[worst] + ' of ' + lost + ').');
+    if (r.sWhy.half) tips.push(r.sWhy.half + ' bar' + (r.sWhy.half > 1 ? 's' : '') + ' earned half for a note 50 to 75 cents out.');
+    if (s.tune !== null && s.tune < 70) { const lean = r.cLean / r.cN; tips.push('Intonation: on average ' + s.cents + ' cents off' + (Math.abs(lean) >= 5 ? ', leaning ' + (lean > 0 ? 'sharp' : 'flat') : '') + '.'); }
+    tries.slice(0, 2).forEach((t) => tips.push('Try ' + spell(t.ch, t.m) + ' over ' + t.ch.name + ': you played ' + spell(t.ch, t.from) + ' ' + t.n + ' time' + (t.n > 1 ? 's' : '') + ' and ' + spell(t.ch, t.m) + ' never.'));
+    if (!lost && r.sBars) tips.push('No bar was lost. A faster tempo, or the notes you never play, is the next step.');
+    if (tips.length) list.append(el('h3', 'day-head', 'What to work on'));
+    tips.forEach((t) => list.append(el('p', 'rep-line', t)));
+    list.append(el('h3', 'day-head', 'The notes you played'));
+  }
   function openReport(r) {
     for (let b = 0; b < BARS; b++) countBar(r, b); // (the bars of the round that was stopped)
     if (!r.total) return;
@@ -1585,6 +1635,7 @@
     const open = prefs.fbA === 'off' ? [29, 36, 43, 50] : [29, 36, 43, 50, 57], f = (v) => Math.round(v * 10) / 10; // the open strings, as pitches
     const GAP = open.length > 4 ? 30 : 36, ROW = 19, X0 = 20, Y0 = 14, W = X0 * 2 + (open.length - 1) * GAP, H = Y0 + 12 * ROW + 14, L = X0 - 14, R = W - X0 + 14;
     list.textContent = '';
+    summary(r, list);
     list.append(el('p', 'pick-note', (r.round > 1 ? r.round - 1 + ' full round' + (r.round > 2 ? 's' : '') + ' and part of another' : 'Part of one round') + ' · ' + r.total + ' chord tones. Each chord’s notes on the fingerboard: the brighter, the more often you played it there. A dim outline was never played. Under each board, the same as a share of the chord tones you played on that chord, by octave (the column). A note that sits on two strings is lit on both, since the app hears the pitch and not the string.'));
     list.append(grid);
     for (let i = 0; i < BARS * 4; i += 2) {
@@ -1900,7 +1951,7 @@
 
   // Backup. Everything Walker keeps (scores, pass days, settings, the learned delay) goes into one small text file,
   // shared through the phone's share sheet or saved as a download. Importing a file replaces what is on this device.
-  const KEPT = ['walker-progress', 'walker-days', 'walker-prefs', 'walker-latency', 'walker-time', 'walker-log', 'walker-legacy'];
+  const KEPT = ['walker-progress', 'walker-days', 'walker-prefs', 'walker-latency', 'walker-time', 'walker-log', 'walker-legacy', 'walker-sessions'];
   const backupSay = (text, bad) => { $('backup-msg').textContent = text; $('backup-msg').className = bad ? 'bad' : ''; };
   function backupFile() {
     const data = {};
