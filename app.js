@@ -36,7 +36,7 @@
     { id: 'enclose', demo: 'C2:1 G2:any F2:↑ D♯2:↓ | E2:3 C3:any F♯2:↓ A2:↑ | G2:5', label: 'Enclosures', tones: 4, first: null, noRepeat: 0, join: true, enc: true, max: 16, pass: 14,
       play: 'In each line of four bars, the bars start on the 1, the 3, the 5, then the 7. Beat 2 is free: play anything. Beats 3 and 4 enclose the note that starts the next bar: one of them is just above it (a half step or a whole step), the other a half step below it, in either order, and then you land on that very note. The last bar leads back to the 1. Every landing adds a mark. Fill the grid: land on each of 1, 3, 5 and 7 twice from above-then-below and twice from below-then-above.' },
     { id: 'walk', demo: 'C2:ct A2:any G2:ct D♯2:½ | E2:ct D2:any B2:ct F♯2:½ | G2:ct', label: 'Walking', tones: 4, first: null, noRepeat: 0, walk: true, max: 16, pass: 14,
-      play: 'Beat 1 is a chord tone, any one. Beat 2 is free: play anything. Beat 3 is a chord tone again. Beat 4 is an approach note, a half step above or below the note you play next, and that next note, beat 1 of the following bar, is a chord tone of your choosing. So the approach note cannot be judged when you play it: it stays white until you land, and then turns green or red. A bar earns its point when all of that is right. It is four times round: after the last bar it goes straight back to the first, the bars are cleared, and each round is scored on its own (a round that passes counts as a pass). After the fourth round, or when you press Stop, a report compares the session with your earlier ones, sets a couple of notes to start using and follows them from session to session, and shows, chord by chord, which of its notes you played in each session.' },
+      play: 'Beat 1 is a chord tone, any one. Beat 2 is free: play anything. Beat 3 is a chord tone again. Beat 4 is an approach note, a half step above or below the note you play next, and that next note, beat 1 of the following bar, is a chord tone of your choosing. So the approach note cannot be judged when you play it: it stays white until you land, and then turns green or red. A bar earns its point when all of that is right. It is four times round: after the last bar it goes straight back to the first, the bars are cleared, and each round is scored on its own (on a chord or a progression, a round that passes counts as a pass). After the fourth round, or when you press Stop, a report compares the session with your earlier ones, sets a couple of notes to start using and follows them from session to session, and shows, chord by chord, which of its notes you played in each session.' },
     { id: 'targets', demo: 'C2:1 D2:any G2:5 F2:½ | E2:3 G♭2:any B2:7 A♭2:½ | G2:5', label: 'Targets on 1 and 3', tones: 4, first: null, noRepeat: 0, join: true, beat3: true, max: 16, pass: 14,
       play: 'In each line of four bars, the bars start on the 1, the 3, the 5, then the 7. Beat 2 is free: play anything. Beat 3 is a chord tone, any one but the note the bar started on. Beat 4 is an approach note, a half step above or below the note that starts the next bar, and then you land on that very note. The last bar leads back to the 1. Every bar that gets all of that right adds a mark for its beat 3 note. Fill the grid: put each of the four notes on beat 3 four times.' },
     { id: 'arpexit', demo: 'C2:1 E2:3 G2:5 B2:7 | A2:any G2:any D2:any D♯2:½ | E2:3 G2:5 B2:7 C3:1', label: 'Arpeggio, then exit', tones: 4, first: null, noRepeat: 0, join: true, two: true, units: [0, 1, 2, 3, 3, 2, 1, 0], max: 8, pass: 7,
@@ -83,7 +83,7 @@
   const STAGES = ['s', '80', '100', '120', '160']; // stepped, then each tempo
   // The drum loops are four bars of 4/4 each. There is no 160 loop, so 160 plays the 180 one slowed down.
   const LOOPS = { 80: 'ballad-4-4-80bpm', 100: 'medium-4-4-100bpm', 120: 'medium-4-4-120bpm', 160: 'up-4-4-180bpm' };
-  const BUILD = '17 Dec, 9:16 pm'; // when this version was made: shown in Settings, so it can be checked on the phone
+  const BUILD = '17 Dec, 9:18 pm'; // when this version was made: shown in Settings, so it can be checked on the phone
   const ANY_INPUT = new URLSearchParams(location.search).has('any'); // ?any = accept the default input (for trying it on a laptop)
 
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } };
@@ -278,6 +278,7 @@
   // next: what is still unfinished after today, which is tomorrow's list. gold, extra, tunes: what is worth playing
   // once the day is done, none of it needing a new day (the Keep going list): a silver exercise not yet gold, the
   // first Additional exercise not yet silver on a complete card, and Walking on a tune.
+  const playedToday = (key) => sessions.some((x) => x.key === key && x.d === today()); // a tune: a Walking session on it today
   function todayList() {
     const cards = [], seen = new Set(), left = [], done = [], next = [], gold = [], extra = [], tunes = [];
     const chord = (root, t) => cards.push({ key: root + '-' + TYPES[t].id, name: cname(root, t), open: () => isOpen(root, t), root, t });
@@ -290,19 +291,19 @@
     cards.forEach((c) => {
       if (seen.has(c.key) || !c.open()) return; // (a minor seventh chord sits in two rows)
       seen.add(c.key);
+      if (c.tune) { if (!playedToday(c.key)) tunes.push(Object.assign({ ex: 'walk', label: 'Walking' }, c)); return; } // a tune is never finished, so it is not on the path: only in Keep going
       if (!known(c.key)) wait = true;
       gatesOf(c.key).forEach((g) => {
         const it = Object.assign({ ex: g.ids[0], label: g.label }, c);
         if (didToday(g.ids[0], c.key, +fromOf(g.ids[0]))) done.push(it); else if (daysAt(g.ids, c.key) < NEED) left.push(it);
         if (daysAt(g.ids, c.key) < NEED) next.push(it);
-        if (c.tune) { if (!didToday('walk', c.key)) tunes.push(it); }
-        else if (g.ids[0] !== 'quiz' && levelOf(g.ids, c.key).lv === 2 && !didToday(g.ids[0], c.key, 160)) gold.push(Object.assign({ tempo: '160' }, it));
+        if (g.ids[0] !== 'quiz' && levelOf(g.ids, c.key).lv === 2 && !didToday(g.ids[0], c.key, 160)) gold.push(Object.assign({ tempo: '160' }, it));
       });
       if (c.tune || !known(c.key)) return;
       const e = EXERCISES.find((x) => !isReq(x.id) && (!c.prog || PROG_OK.includes(x.id)) && levelOf([x.id], c.key).lv < 2 && !didToday(x.id, c.key));
       if (e) extra.push(Object.assign({ ex: e.id, label: e.label }, c));
     });
-    TUNES.filter((t) => t.free).forEach((t) => tkeys(t).forEach((k) => { if (!didToday('walk', tkeyOf(t, k))) tunes.push({ ex: 'walk', label: 'Walking', key: tkeyOf(t, k), name: tname(t, k), prog: true, tune: t, k }); }));
+    TUNES.filter((t) => t.free).forEach((t) => tkeys(t).forEach((k) => { if (!playedToday(tkeyOf(t, k))) tunes.push({ ex: 'walk', label: 'Walking', key: tkeyOf(t, k), name: tname(t, k), prog: true, tune: t, k }); }));
     return { left, done, wait, next, gold, extra, tunes };
   }
   function nextUp() {
@@ -488,10 +489,11 @@
       // (A tune's card is never locked for the exercise chosen: its page changes to one that is played on a tune.)
       if (isProg && !isTune(key) && !PROG_OK.includes(prefs.exercise)) return lock(ex.label + ' is not played on a progression.');
       if (!openEx(prefs.exercise) && !extraOpen(key) && !isTune(key)) return lock(ex.label + ' opens on ' + full + ' once it is complete: each Required exercise' + (isProg ? '' : ' and the chord’s quiz') + ' passed at 120 on two different days.');
-      const waits = req && didToday(prefs.exercise, key, +fromOf(prefs.exercise)) && daysAt([prefs.exercise], key) < NEED; // day 1 was today
-      const b = el('button', 'cell ' + (progress[pkey(key)] ? 'tried' : 'new') + ' lv' + cardLevel(key) + (waits ? ' waits' : '') + (isProg ? ' pcard' : ''));
+      const tune = isTune(key); // a tune's card has no medals
+      const waits = !tune && req && didToday(prefs.exercise, key, +fromOf(prefs.exercise)) && daysAt([prefs.exercise], key) < NEED; // day 1 was today
+      const b = el('button', 'cell ' + ((tune ? sessions.some((x) => x.key === key) : progress[pkey(key)]) ? 'tried' : 'new') + ' lv' + (tune ? 0 : cardLevel(key)) + (waits ? ' waits' : '') + (isProg ? ' pcard' : ''));
       const pips = el('span', 'pips');
-      (req ? (isTune(key) ? TGATES : PGATES).map((x) => x.ids[0]) : [prefs.exercise]).forEach((id) => {
+      (tune ? [] : req ? PGATES.map((x) => x.ids[0]) : [prefs.exercise]).forEach((id) => {
         const l = levelOf([id], key);
         pips.append(el('i', 'pip m' + l.lv + (l.half ? ' half n' + (l.lv + 1) : '') + (req && id === prefs.exercise ? ' sel' : '')));
       });
@@ -742,7 +744,7 @@
         // In an exercise a tempo shows the medal it earns (100 bronze, 120 silver, 160 gold): a ring until it has
         // a day, half filled after one day, filled after two. 80 earns none.
         if (!b.dataset.icon) b.textContent = b.dataset.label; // (an icon button keeps its drawing)
-        const lv = pref === 'tempo' && cur && !cur.quiz ? LEVELS.findIndex(([T]) => T === v) + 1 : 0;
+        const lv = pref === 'tempo' && cur && !cur.quiz && !cur.tune ? LEVELS.findIndex(([T]) => T === v) + 1 : 0;
         if (lv) { const d = tempoDays([exercise().id], cur.key, v); b.append(el('i', 'tmedal n' + lv + ' d' + d)); b.setAttribute('aria-label', v + ', ' + LEVELS[lv - 1][1] + ', ' + d + ' of 2 days'); } else b.removeAttribute('aria-label');
       });
     });
@@ -1743,6 +1745,11 @@
     renderPrefs();
   }
   function record(r) {
+    if (cur.tune) { // a tune has no medals and is never complete: its sessions are compared in the report instead
+      const how = r.stage, d = log[today()] = log[today()] || {}, l = d[pkey(cur.key)] = d[pkey(cur.key)] || [];
+      if (!l.includes(how)) { l.push(how); save('walker-log', log); }
+      return [r.good + ' of ' + maxOf(r.ex) + ' bars.', ''];
+    }
     const key = pkey(cur.key), p = progress[key] = progress[key] || {};
     p[r.stage] = Math.max(p[r.stage] || 0, r.good);
     save('walker-progress', progress);
@@ -1961,7 +1968,7 @@
     REQUIRED.map((id) => EXERCISES.find((e) => e.id === id)).filter(Boolean).concat(EXERCISES.filter((e) => !req(e))).forEach((e) => { // the Required ones in the order a card takes them
       if (group !== req(e)) {
         group = req(e);
-        list.append(el('h3', 'pick-group', group ? 'Required' : 'Additional'), el('p', 'pick-note', group ? (onProg ? (cur.tune ? 'On a tune Walking, further down, is the one exercise. Pass it at 120 on two different days (silver) and the tune is complete. 160 on two days is gold.' : 'Pass each of these at 120 on two different days (silver) and the progression is complete. 160 on two days is gold.') : 'Pass each of these at 120 on two different days (silver), and the chord’s own quiz, typed in real time, on two days, and the chord is complete. 160 on two days is gold.') : shut ? (cur ? 'Locked here until this card is complete.' : 'Locked until a chord is complete. They open card by card.') : 'More practice. These open nothing.'));
+        list.append(el('h3', 'pick-group', group ? 'Required' : 'Additional'), el('p', 'pick-note', group ? (onProg ? (cur.tune ? 'On a tune Walking, further down, is the one exercise. A tune has no medals and is never complete: each session’s report compares you with your earlier ones.' : 'Pass each of these at 120 on two different days (silver) and the progression is complete. 160 on two days is gold.') : 'Pass each of these at 120 on two different days (silver), and the chord’s own quiz, typed in real time, on two days, and the chord is complete. 160 on two days is gold.') : shut ? (cur ? 'Locked here until this card is complete.' : 'Locked until a chord is complete. They open card by card.') : 'More practice. These open nothing.'));
       }
       const off = onProg && !okHere.includes(e.id), locked = off || (shut && !openEx(e.id) && !(cur && cur.tune && TUNE_OK.includes(e.id))); // off: not played on a progression (a tune's own exercise is never locked on it)
       const b = el('button', 'pick' + (e.id === exercise().id ? ' on' : '') + (locked ? ' locked' : ''));
@@ -2057,7 +2064,7 @@
       const e = exercise(), box = $('info-ex');
       box.textContent = '';
       box.append(el('h3', '', 'What to play'));
-      if (cur.tune) box.append(el('p', '', 'This is one chorus of ' + cur.name + ': ' + BARS + ' bars, the chords written above them.' + (cur.half.some(Boolean) ? ' A bar with two chords changes on beat 3: beats 1 and 2 are notes of the first chord, beats 3 and 4 notes of the second.' : '') + ' Every beat uses the chord it is on.' + (BARS > 16 ? ' The chorus is ' + BARS + ' bars, a point a bar: ' + passOf(e) + ' of ' + maxOf(e) + ' to pass.': '')));
+      if (cur.tune) box.append(el('p', '', 'This is one chorus of ' + cur.name + ': ' + BARS + ' bars, the chords written above them.' + (cur.half.some(Boolean) ? ' A bar with two chords changes on beat 3: beats 1 and 2 are notes of the first chord, beats 3 and 4 notes of the second.' : '') + ' Every beat uses the chord it is on. The chorus is ' + BARS + ' bars, a point a bar. A tune earns no medals: the report after each session is how you tell whether you are getting better at it.'));
       else if (cur.prog) box.append(el('p', '', 'On a progression every bar is on its own chord, written above the bar: ' + cur.prog.map((c) => c.name).join(', ') + ', four times over. What follows is the exercise as it is on one chord; here each bar uses the notes of its own chord.' + (e.join && !e.called ? ' The starting notes move round one step each line (1 3 5 7, then 3 5 7 1, and so on), so every chord gets every starting note.' : '')));
       box.append(el('p', '', e.play));
       if (e.demo) box.append(el('p', 'cap', e.cap || 'Example in C△7:'), demo(e.demo));
