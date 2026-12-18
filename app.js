@@ -83,13 +83,14 @@
   const STAGES = ['s', '80', '100', '120', '160']; // stepped, then each tempo
   // The drum loops are four bars of 4/4 each. There is no 160 loop, so 160 plays the 180 one slowed down.
   const LOOPS = { 80: 'ballad-4-4-80bpm', 100: 'medium-4-4-100bpm', 120: 'medium-4-4-120bpm', 160: 'up-4-4-180bpm' };
-  const BUILD = '17 Dec, 8:33 pm'; // when this version was made: shown in Settings, so it can be checked on the phone
+  const BUILD = '17 Dec, 8:43 pm'; // when this version was made: shown in Settings, so it can be checked on the phone
   const ANY_INPUT = new URLSearchParams(location.search).has('any'); // ?any = accept the default input (for trying it on a laptop)
 
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } };
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage full or off */ } };
   const progress = load('walker-progress', {}); // { '0-maj7': { s: 16, 80: 12 } } = best bars per stage
   const prefs = Object.assign({ exercise: 'tones', mode: 'step', backing: 'click', tempo: '80', tone: 'maj', style: 'app', ask: 'all' }, load('walker-prefs', {}));
+  if (prefs.from) { if (prefs.exercise === 'walk') prefs.exercise = prefs.from; delete prefs.from; } // the app was closed on a tune's page: the exercise chosen before it
   const exercise = () => (cur && cur.quiz ? QUIZ : EXERCISES.find((e) => e.id === prefs.exercise) || EXERCISES[0]);
   // Each exercise keeps its own progress for a chord. (Chord tones has the bare chord key, as it always had.)
   // (Chord tones is 'g:' since it went to grid scoring; its old bar scores sit under the bare chord key, unused.)
@@ -698,7 +699,7 @@
     const key = tkeyOf(t, k), name = tname(t, k);
     if (!TUNE_OK.includes(prefs.exercise)) {
       toast(exercise().label + ' is not played on a tune, so this is Walking.');
-      tuneFrom = prefs.exercise; // (put back on the way out: on the home page Walking would show most cards as locked)
+      tuneFrom = prefs.from = prefs.exercise; // (put back on the way out: on the home page Walking would show most cards as locked)
       prefs.exercise = 'walk'; save('walker-prefs', prefs);
     }
     const spec = tuneSpec(t, k);
@@ -717,7 +718,7 @@
   let tuneFrom = null; // the exercise that was chosen when a tune's page switched to its own
   function closeChord() {
     stop();
-    if (tuneFrom) { if (prefs.exercise === 'walk') { prefs.exercise = tuneFrom; save('walker-prefs', prefs); } tuneFrom = null; }
+    if (tuneFrom) { if (prefs.exercise === 'walk') prefs.exercise = tuneFrom; delete prefs.from; save('walker-prefs', prefs); tuneFrom = null; }
     cur = null; BARS = 16;
     $('title').classList.remove('prog');
     $('title').innerHTML = LOGO; // the home page shows the app's icon in place of its name
@@ -747,6 +748,7 @@
     $('go').textContent = run ? 'Stop' : 'Start';
     $('go').classList.toggle('stop', !!run);
     $('restart').hidden = !run; // while a run is on, Start becomes Stop and Restart
+    $('report-btn').hidden = !!run || !lastReport || !exercise().walk; // the last Walking report, whichever card it was on
     $('undo').hidden = !run || run.rt;
     const quiz = !!(cur && cur.quiz), keys = quiz && !!prefs.kbd;
     $('kbd-toggle').hidden = !quiz; $('kbd-toggle').classList.toggle('on', keys);
@@ -1609,6 +1611,16 @@
       card.insertAdjacentHTML('beforeend', s + '</svg>');
       grid.append(card);
     }
+    lastReport = { html: list.innerHTML, name: cur.name }; // kept ('walker-report'), for the button beside Start
+    save('walker-report', lastReport);
+    showReport();
+  }
+  let lastReport = load('walker-report', null);
+  function showReport() {
+    if (!lastReport) return;
+    const list = $('report-list');
+    list.innerHTML = lastReport.html;
+    document.querySelector('#report h2').textContent = 'Walking report · ' + lastReport.name;
     history.pushState({ report: 1 }, '');
     $('report').hidden = false;
     list.scrollTop = 0;
@@ -1799,6 +1811,7 @@
   $('today-btn').onclick = openToday;
   window.addEventListener('popstate', () => { if (!$('report').hidden) $('report').hidden = true; else if (!$('fb').hidden) $('fb').hidden = true; else if (!$('today').hidden) $('today').hidden = true; else if (!$('backup').hidden) $('backup').hidden = true; else if (!$('info').hidden) $('info').hidden = true; else if (!$('picker').hidden) $('picker').hidden = true; else if (cur && cur.only) { stop(); openChord(cur.only.root, cur.only.type); } else if (cur) closeChord(); });
   $('go').onclick = () => (run ? stop(true) : start());
+  $('report-btn').onclick = showReport;
   $('restart').onclick = () => { if (endRun()) { say(''); start(); } };
   $('undo').onclick = backspace;
   document.querySelectorAll('#grid-view button').forEach((b) => {

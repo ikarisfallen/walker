@@ -404,3 +404,6 @@ h1.prog { font-size: 18px; line-height: 1.1; white-space: normal; }
 .rep-card { padding: 6px 4px 2px; border: 1px solid var(--line); border-radius: 10px; background: #141a22; }
 .rep-card h3 { margin: 0 0 2px; font-size: 15px; text-align: center; }
 .rep-card svg { display: block; width: 100%; max-width: 190px; height: auto; margin: 0 auto; }
+#report-btn { flex: none; width: 56px; padding: 0; display: flex; align-items: center; justify-content: center; }
+#report-btn[hidden] { display: none; }
+#report-btn svg { width: 26px; height: 26px; color: #8fb0ff; }
